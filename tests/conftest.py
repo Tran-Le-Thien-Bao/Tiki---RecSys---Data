@@ -1,4 +1,4 @@
-"""Dữ liệu giả nhỏ dùng chung cho test recsys (không đọc data/raw)."""
+"""Dữ liệu giả nhỏ dùng chung cho test recsys và bigdata (không đọc data/raw)."""
 from __future__ import annotations
 
 import pandas as pd

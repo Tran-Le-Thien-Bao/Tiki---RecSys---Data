@@ -17,13 +17,14 @@
 | Hình cho báo cáo (h1–h5) | Xong | `results/figures/` |
 | Gán nhãn tay → λ | **Đang làm** (An Bình, Phúc Bảo) | `data/labels/` (chỉ trên máy) |
 | Báo cáo giữa kỳ | **Đang viết** | mục 2 bên dưới |
-| BPR, MF-BCE, LightFM, tấn công, giai đoạn 1–2 | Chưa | mục 5 |
+| Big data IE212 (PySpark ETL, Spark ALS, runner, benchmark) | Có code (chạy Colab), chưa có kết quả | `bigdata/`, `bigdata/README.md` |
+| BPR, MF-BCE, LightFM, tấn công, giai đoạn 1–2 | Chưa | mục 5 (`docs/Lộ trình dự án.md`) |
 
-Code và kết quả nằm trên nhánh `feat/pilot`. `pytest -q` phải ra **68 passed**.
+Code và kết quả nằm trên nhánh `main`. `pytest -q` phải ra **73 passed, 2 skipped** trên máy chưa cài PySpark (75 passed khi có PySpark + Java).
 
 ### Chuẩn bị máy (ai cần chạy code)
 ```powershell
-git clone <repo>; cd <repo>; git checkout feat/pilot
+git clone <repo>; cd <repo>
 py -3.9 -m venv .venv; .venv\Scripts\Activate.ps1
 pip install -r requirements.txt -r requirements-recsys.txt matplotlib
 # lấy data/raw/*.jsonl từ Thiên Bảo qua kênh riêng (không qua GitHub)
@@ -35,7 +36,7 @@ pytest -q
 
 ## 2. Phân công báo cáo giữa kỳ
 
-**Thiên Bảo không viết, chỉ duyệt cuối và nộp.** Mỗi người viết đúng phần của mình, mở PR vào nhánh `feat/pilot`.
+**Thiên Bảo không viết, chỉ duyệt cuối và nộp.** Mỗi người viết đúng phần của mình, mở PR vào nhánh `main`.
 
 | Chương / mục | Người viết |
 |---|---|
@@ -224,9 +225,11 @@ Nội dung dài > 20 ký tự lặp ≥ 5 lần: 202 nội dung / 1.823 review k
 
 ### 4.4 Cấu trúc code
 ```
-recsys/ config.py (mọi tham số) · schema.py (quy ước bảng, RunConfig)
-        prep/ · models/ · attacks/ · mitigation/ · evaluation/ · experiments/ · notebooks/
-tests/recsys/ (dữ liệu giả, không đọc data/raw) · results/{pilot,stage1,stage2,figures}/
+recsys/  config.py (mọi tham số) · schema.py (quy ước bảng, RunConfig)
+         prep/ · models/ · attacks/ · mitigation/ · evaluation/ · experiments/ · notebooks/
+bigdata/ config.py · etl.py · spark_als.py · runner.py · benchmark.py · notebooks/ie212_colab.ipynb
+tests/   conftest.py · recsys/ · bigdata/ (dữ liệu giả, không đọc data/raw)
+results/ {pilot,stage1,stage2,bigdata,figures}/
 ```
 
 ### 4.5 Đặc tả từng phần
@@ -263,7 +266,7 @@ tests/recsys/ (dữ liệu giả, không đọc data/raw) · results/{pilot,stag
 Thiếu thời gian: giai đoạn 2 giảm từ 5 xuống 3 seed.
 
 ### 4.7 Quy ước code
-Python có type hint, docstring tiếng Việt ngắn, `pathlib`, `logging` (không `print` dữ liệu cá nhân); hàm thuần, chỉ phụ thuộc `config.py`; test trong `tests/recsys/` chạy `pytest -q`; quy trình PR trong `CONTRIBUTING.md`.
+Python có type hint, docstring tiếng Việt ngắn, `pathlib`, `logging` (không `print` dữ liệu cá nhân); hàm thuần, chỉ phụ thuộc `config.py`; test trong `tests/recsys/` và `tests/bigdata/` chạy `pytest -q` (không thêm `__init__.py` vào thư mục test con); quy trình PR trong `CONTRIBUTING.md`.
 
 ### 4.8 Công thức
 - ALS (Hu và cs. 2008): min Σ c_ui (p_ui − x_uᵀy_i)² + λ(‖x‖² + ‖y‖²), p_ui = 1 nếu có tương tác, c_ui = 1 + α·r_ui.
@@ -273,7 +276,13 @@ Python có type hint, docstring tiếng Việt ngắn, `pathlib`, `logging` (kh�
 - Recall@K = |top-K ∩ G_u| / |G_u|. NDCG@K = DCG@K / IDCG@K, DCG@K = Σ_{k=1..K} rel_k / log₂(k + 1).
 - Jaccard = |A ∩ B| / |A ∪ B|. Hit ratio@K = tỉ lệ user thật có ≥ 1 sản phẩm mục tiêu trong top-K.
 
+---
 
+## 5. Lộ trình và việc tiếp theo
+
+Kế hoạch chi tiết các bước tiếp theo (B0–B8: dọn nền, gán nhãn tay chốt λ, cài 3 mô hình còn thiếu, giai đoạn 1–2, tấn công, 3 biện pháp, big data IE212 và báo cáo cuối kỳ), sơ đồ phụ thuộc và các quyết định đang chờ được theo dõi tại: **[docs/Lộ trình dự án.md](L%E1%BB%99%20tr%C3%ACnh%20d%E1%BB%B1%20%C3%A1n.md)**.
+
+---
 
 ## 6. Tài liệu tham khảo
 
