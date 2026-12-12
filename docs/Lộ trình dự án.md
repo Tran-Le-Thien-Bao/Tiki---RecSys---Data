@@ -11,16 +11,16 @@
 |---|---|---|---|
 | — | Làm sạch, chia dữ liệu · metric, bootstrap · Popular, ItemKNN, ALS · bộ gắn cờ · pilot · hình h1–h5 | ✅ Xong | — |
 | B0 | Dọn nền (sửa `pytest`, cập nhật tài liệu, chốt hướng AI) | 🟨 Đã sửa `pytest` (73 passed, 2 skipped) và `DO_AN.md`, **chưa commit**; còn chốt hướng AI | Thiên Bảo |
-| **B1** | **Gán nhãn tay → chốt λ** | 🟨 **Đang giao việc** (0/300 và 0/90 dòng) · `docs/Giao việc B1 - An Bình, Phúc Bảo - Gán nhãn tay.md` | An Bình, Phúc Bảo |
+| **B1** | **Gán nhãn tay → chốt λ** | ✅ **Xong** (12/2026): λ dup_content 0 · promo 0,13 · burst 0,033; kappa 0,626 (68 dòng) · `docs/Giao việc B1 - An Bình, Phúc Bảo - Gán nhãn tay.md` | An Bình, Phúc Bảo |
 | B2 | Cài BPR, MF-BCE, LightFM | 🟨 Đã giao · `docs/Giao việc B2 - Cài BPR, MF-BCE, LightFM.md` | ____ (Thiên Bảo điền) |
-| B3 | Giai đoạn 1: chọn bản dữ liệu (144 lần huấn luyện) | ⬜ Chưa làm | chưa phân công |
+| B3 | Giai đoạn 1: chọn bản dữ liệu (144 lần huấn luyện) | 🟨 Đã giao (chạy ngay 72 lần với 3 mô hình, chốt khi B2 xong) · `docs/Giao việc B3 - An Bình - Giai đoạn 1 và trọng số tin cậy.md` | An Bình |
 | B4 | Sinh dữ liệu tấn công | 🟨 Đã giao viết code (chạy thật **chờ B1, B3**) · `docs/Giao việc B4 - Phú Cường - Viết code tấn công.md` | Phú Cường |
-| B5 | Cài 3 biện pháp | 🟨 T-CE/R-CE đã giao · `docs/Giao việc B5 - Nhật Bảo - T-CE và R-CE.md`; lọc cứng + trọng số tin cậy chưa giao | Nhật Bảo (T-CE/R-CE) |
+| B5 | Cài 3 biện pháp | 🟨 Đã giao: T-CE/R-CE · `docs/Giao việc B5 - Nhật Bảo - T-CE và R-CE.md`; lọc cứng + trọng số tin cậy nằm trong file giao việc B3 (phần B) | Nhật Bảo (T-CE/R-CE), An Bình (lọc cứng, trọng số) |
 | B6 | Giai đoạn 2: thí nghiệm chính (810 lần huấn luyện) | ⬜ Chưa làm | chưa phân công |
-| B7 | Big data IE212 | 🟨 Có code, chưa có kết quả trong `results/bigdata/` | Phúc Bảo |
+| B7 | Big data IE212 | 🟨 Đã giao: chạy notebook ra kết quả thật, đo tăng tốc giai đoạn 1, sửa Chương 4 · `docs/Giao việc B7 - Phúc Bảo - Big data IE212.md` | Phúc Bảo |
 | B8 | Báo cáo và slide cuối kỳ (DS300 + IE212) | ⬜ Chưa làm | chưa phân công |
 
-**Tóm tắt:** phần chuẩn bị và pilot đã xong. Việc gấp nhất là **B1 (gán nhãn)**, vì nó chặn toàn bộ nửa sau của đồ án. **B0, B2 và B7** làm song song được ngay.
+**Tóm tắt:** phần chuẩn bị, pilot và B1 (chốt λ) đã xong. Việc gấp nhất bây giờ là **B2 và B3**: B4 chỉ chạy thật được khi B3 chọn xong bản dữ liệu, mà B3 cần đủ 6 mô hình của B2. **B5 và B7** làm song song.
 
 ---
 
@@ -30,9 +30,9 @@
 flowchart LR
     X["Đã xong<br/>làm sạch dữ liệu · metric<br/>3 mô hình · bộ gắn cờ · pilot"]:::done
     B0["B0. Dọn nền"]:::doing
-    B1["B1. Gán nhãn tay → chốt λ<br/>⬅ ĐANG Ở ĐÂY"]:::here
+    B1["B1. Gán nhãn tay → chốt λ<br/>XONG"]:::done
     B2["B2. Cài BPR, MF-BCE, LightFM"]:::doing
-    B3["B3. Giai đoạn 1<br/>chọn bản dữ liệu"]:::todo
+    B3["B3. Giai đoạn 1<br/>chọn bản dữ liệu<br/>⬅ ĐANG Ở ĐÂY"]:::here
     B4["B4. Sinh dữ liệu tấn công"]:::doing
     B5["B5. Cài 3 biện pháp"]:::doing
     B6["B6. Giai đoạn 2<br/>thí nghiệm chính"]:::todo

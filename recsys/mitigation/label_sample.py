@@ -21,6 +21,19 @@ from recsys.mitigation.flags import flag_reviews
 SAMPLE_PATH = config.LABELS_DIR / "mau_gan_nhan.csv"
 
 
+def _read_labels(path) -> pd.DataFrame:
+    """Đọc file nhãn; tự nhận dấu phân cách ',' hoặc ';' (Excel máy Việt hay lưu ';')."""
+    with open(path, encoding="utf-8-sig") as f:
+        header = f.readline()
+    sep = ";" if header.count(";") > header.count(",") else ","
+    return pd.read_csv(path, encoding="utf-8-sig", sep=sep, dtype={"review_id": str})
+
+
+def _nhan(s: pd.Series) -> pd.Series:
+    """Cột nhãn → số 0/1; ô trống hoặc giá trị lạ thành NaN (đọc được cả '1', 1, 1.0)."""
+    return pd.to_numeric(s, errors="coerce")
+
+
 def make_sample(n_per_flag: int = 100, seed: int = 2026) -> pd.DataFrame:
     """Mỗi dấu hiệu lấy ngẫu nhiên tối đa n review bị gắn cờ (seed cố định); một review có thể thuộc nhiều dấu hiệu."""
     rev = pd.read_parquet(config.REVIEWS_CLEAN_PATH,
@@ -39,11 +52,11 @@ def make_sample(n_per_flag: int = 100, seed: int = 2026) -> pd.DataFrame:
 
 def compute_lambda(path=SAMPLE_PATH) -> dict[str, dict]:
     """precision = tỉ lệ nhãn 1 trong các review đã gán của từng dấu hiệu."""
-    df = pd.read_csv(path, encoding="utf-8-sig")
-    df = df[df["nhan"].astype(str).str.strip().isin(["0", "1"])]
+    df = _read_labels(path)
+    df = df[_nhan(df["nhan"]).isin([0, 1])]
     out = {}
     for flag, g in df.groupby("dau_hieu"):
-        y = g["nhan"].astype(int)
+        y = _nhan(g["nhan"]).astype(int)
         out[flag] = {"n_da_gan": int(len(g)), "precision": round(float(y.mean()), 3)}
     return out
 
@@ -62,14 +75,14 @@ def make_cross(n_per_flag: int = 30) -> pd.DataFrame:
 
 def cohen_kappa(path_a=SAMPLE_PATH, path_b=CROSS_PATH) -> dict:
     """Độ đồng thuận giữa hai người gán trên các dòng cả hai đã gán (0/1)."""
-    a = pd.read_csv(path_a, encoding="utf-8-sig")
-    b = pd.read_csv(path_b, encoding="utf-8-sig")
+    a = _read_labels(path_a)
+    b = _read_labels(path_b)
     m = a.merge(b, on=["dau_hieu", "review_id"], suffixes=("_a", "_b"))
-    ok = m["nhan_a"].astype(str).str.strip().isin(["0", "1"]) & m["nhan_b"].astype(str).str.strip().isin(["0", "1"])
+    ok = _nhan(m["nhan_a"]).isin([0, 1]) & _nhan(m["nhan_b"]).isin([0, 1])
     m = m[ok]
     if m.empty:
         return {"n": 0}
-    ya, yb = m["nhan_a"].astype(int), m["nhan_b"].astype(int)
+    ya, yb = _nhan(m["nhan_a"]).astype(int), _nhan(m["nhan_b"]).astype(int)
     po = float((ya == yb).mean())
     pe = float(ya.mean() * yb.mean() + (1 - ya.mean()) * (1 - yb.mean()))
     kappa = (po - pe) / (1 - pe) if pe < 1 else 1.0

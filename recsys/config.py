@@ -88,20 +88,22 @@ PILOT_FLAGS: tuple[str, ...] = ("dup_content", "promo")
 DUP_MIN_LEN: int = 20          # nội dung chuẩn hóa dài > 20 ký tự
 DUP_MIN_COUNT: int = 5         # và xuất hiện >= 5 lần trên toàn bộ dữ liệu
 PROMO_KEYWORDS: tuple[str, ...] = (
-    # TẠM — nhóm rà soát/bổ sung rồi chốt trước giai đoạn 2. So khớp trên văn bản đã lowercase.
+    # ĐÃ CHỐT 12/2026 (λ đo trên đúng bộ từ khóa này — đổi từ khóa thì phải gán nhãn lại). So khớp trên văn bản đã lowercase.
     "săn sale", "trả công", "inbox", "zalo", "ib mình", "liên hệ", "kết bạn", "nhận quà", "mã giảm giá",
 )
 PROMO_USE_PHONE: bool = True   # có SĐT trong title/content TRƯỚC khi scrub cũng tính là promo
 BURST_SAME_PRODUCT_MIN: int = 2   # cùng user >= 2 review cho cùng sản phẩm
-BURST_N_PRODUCTS: int = 5         # TẠM: hoặc >= N sản phẩm ...
-BURST_WINDOW_MIN: int = 60        # TẠM: ... trong cửa sổ T phút
+BURST_N_PRODUCTS: int = 5         # ĐÃ CHỐT: hoặc >= N sản phẩm ...
+BURST_WINDOW_MIN: int = 60        # ĐÃ CHỐT: ... trong cửa sổ T phút
 FLAG_NAMES: tuple[str, ...] = ("dup_content", "promo", "burst")
 
 # ---------------------------------------------------------------- trọng số tin cậy (mục 6.5)
 # w_ui = max(ε, 1 − min(1, Σ_k λ_k · s_k(u,i)))
 TRUST_EPS: float = 0.05
-TRUST_LAMBDA: dict[str, float] = {"dup_content": 0.5, "promo": 0.5, "burst": 0.5}
-TRUST_LAMBDA_IS_PROVISIONAL: bool = True   # TẠM: thay bằng precision trên data/labels/ rồi đặt False
+# λ = precision trên nhãn tay (`label_sample lambda`, 12/2026): dup_content 0/100, promo 13/100,
+# burst 1/30 (70/100 dòng burst không có nội dung nên không gán được). Kappa 0,626 trên 68 dòng chéo.
+TRUST_LAMBDA: dict[str, float] = {"dup_content": 0.0, "promo": 0.13, "burst": 0.033}
+TRUST_LAMBDA_IS_PROVISIONAL: bool = False
 
 # ---------------------------------------------------------------- tấn công (mục 6.7)
 ATTACK_TYPES: tuple[str, ...] = ("random", "average", "bandwagon", "observed")

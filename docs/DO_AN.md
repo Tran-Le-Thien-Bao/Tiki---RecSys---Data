@@ -12,10 +12,10 @@
 | Làm sạch, chia dữ liệu (8 biến thể) | Xong | `recsys/prep/`, `results/prep_summary.json` |
 | Metric, bootstrap | Xong | `recsys/evaluation/` |
 | Popular, ItemKNN, ALS | Xong | `recsys/models/` |
-| Bộ gắn cờ 3 dấu hiệu | Xong (từ khóa, ngưỡng, λ còn **tạm**) | `recsys/mitigation/flags.py` |
+| Bộ gắn cờ 3 dấu hiệu | Xong; từ khóa, ngưỡng và λ **đã chốt** | `recsys/mitigation/flags.py`, `recsys/config.py` |
 | Pilot → quyết định **giữ RQ3** | Xong | `recsys/experiments/pilot.py`, `results/pilot/` |
 | Hình cho báo cáo (h1–h5) | Xong | `results/figures/` |
-| Gán nhãn tay → λ | **Đang làm** (An Bình, Phúc Bảo) | `data/labels/` (chỉ trên máy) |
+| Gán nhãn tay → λ | Xong: λ dup_content 0 · promo 0,13 · burst 0,033; kappa 0,626 (68 dòng) | `data/labels/` (chỉ trên máy) |
 | Báo cáo giữa kỳ | **Đang viết** | mục 2 bên dưới |
 | Big data IE212 (PySpark ETL, Spark ALS, runner, benchmark) | Có code (chạy Colab), chưa có kết quả | `bigdata/`, `bigdata/README.md` |
 | BPR, MF-BCE, LightFM, tấn công, giai đoạn 1–2 | Chưa | mục 5 (`docs/Lộ trình dự án.md`) |
@@ -70,7 +70,7 @@ pytest -q
 - **2.1** Phản hồi ngầm (r = 1 nếu đã review), ma trận thưa, lọc cộng tác lân cận và nhân tố ẩn.
 - **2.2** 6 mô hình kèm công thức (mục 4.8), nhấn mạnh 3 mô hình đã cài và tham số pilot: ItemKNN k = 100; ALS 64 chiều, regularization 0,01, α = 1, 15 vòng, 1 luồng.
 - **2.3** Recall@K, NDCG@K, hit ratio, prediction shift, Jaccard@10, Kendall tau; bootstrap 1.000 lần, CI 95%, bootstrap cặp.
-- **3.4–3.7** Pipeline 6 bước; bộ gắn cờ và công thức trọng số tin cậy (nói rõ giá trị đang tạm); thiết kế tấn công 4 kiểu × 3 mức và 3 biện pháp; 3 nguyên tắc chống đánh giá vòng tròn (mục 4.3).
+- **3.4–3.7** Pipeline 6 bước; bộ gắn cờ và công thức trọng số tin cậy (λ đã chốt từ nhãn tay: dup_content 0, promo 0,13, burst 0,033); thiết kế tấn công 4 kiểu × 3 mức và 3 biện pháp; 3 nguyên tắc chống đánh giá vòng tròn (mục 4.3).
 - **Duyệt code:** đọc `recsys/evaluation/metrics.py`, `bootstrap.py`, `recsys/models/popular.py`, `itemknn.py`, `als.py`; ví dụ tính tay ở `tests/recsys/test_eval_models.py`. Ghi mọi chỗ sai hoặc khó hiểu vào PR.
 - **Tài liệu có sẵn:** mục 4.5, 4.8 của file này; slide 6–7, 9–21 trong file slide.
 - **Xong khi:** viết thành văn có công thức; có ghi chú duyệt code.
@@ -86,7 +86,7 @@ pytest -q
 - **Chương 4:** thiết lập pilot; số đếm bộ gắn cờ; bảng kết quả và hình h5; 2 kiểm tra bổ sung; thảo luận và quyết định giữ RQ3. Mọi số và kết luận đã có ở mục 3.3; việc chính là **viết diễn giải**:
   - cách đọc khoảng tin cậy và Jaccard;
   - vì sao Jaccard của ALS thấp là do nhiễu seed (0,362 khi chỉ đổi seed);
-  - bỏ tương tác bị gắn cờ làm NDCG **giảm nhẹ**: nêu giả thuyết, nói rõ **chưa kết luận** vì bộ gắn cờ chưa được kiểm bằng nhãn tay.
+  - bỏ tương tác bị gắn cờ làm NDCG **giảm nhẹ**: nhãn tay cho thấy độ chính xác của `dup_content` 0/100, `promo` 13/100 → phần lớn tương tác bị lọc là review thật; viết là **khớp với giả thuyết**, không viết "đã chứng minh" (chi tiết: `docs/Giao việc B7 - Phúc Bảo - Big data IE212.md` mục 7).
 - **Chương 5:** đạt được, hạn chế (mục 3.5), kế hoạch (mục 5).
 - **Xong khi:** viết thành văn có hình h5; 90 dòng có nhãn; dán output lệnh `kappa`.
 
@@ -180,7 +180,7 @@ Train bị bỏ: 2.234 / 278.320 cặp (0-core); 1.321 / 121.541 (2-core).
 
 **Quyết định (quy tắc định trước):** giữ RQ3. Căn cứ: Popular và ItemKNN (mô hình tất định, không nhiễu seed) có Jaccard@10 < 0,9 ở cả hai bản chia và ΔNDCG@10 có CI không chứa 0 ở 0-core.
 
-**Diễn giải sơ bộ:** bỏ 0,8% tương tác làm **7–10% sản phẩm trong top-10** thay đổi ở hai mô hình tất định (trung bình giữ nguyên 9,04/10 sản phẩm với Popular và 9,34/10 với ItemKNN ở 0-core; 9,00 và 9,24 ở 2-core). Không quy đổi 1 − Jaccard thành tỉ lệ thay đổi: Jaccard 0,83 tương ứng khoảng 1 sản phẩm khác trên 10; bỏ tương tác bị gắn cờ làm NDCG giảm nhẹ (giả thuyết: các tương tác này tập trung vào sản phẩm vẫn được mua tiếp ở giai đoạn validation, ví dụ chiến dịch khuyến mãi) — **chưa kết luận** khi chưa có nhãn tay. NDCG tuyệt đối rất thấp (0,002–0,033) do dữ liệu cực thưa.
+**Diễn giải sơ bộ:** bỏ 0,8% tương tác làm **7–10% sản phẩm trong top-10** thay đổi ở hai mô hình tất định (trung bình giữ nguyên 9,04/10 sản phẩm với Popular và 9,34/10 với ItemKNN ở 0-core; 9,00 và 9,24 ở 2-core). Không quy đổi 1 − Jaccard thành tỉ lệ thay đổi: Jaccard 0,83 tương ứng khoảng 1 sản phẩm khác trên 10; bỏ tương tác bị gắn cờ làm NDCG giảm nhẹ (giả thuyết: các tương tác này tập trung vào sản phẩm vẫn được mua tiếp ở giai đoạn validation, ví dụ chiến dịch khuyến mãi) — nhãn tay sau đó cho thấy độ chính xác của `dup_content` 0/100 và `promo` 13/100, tức phần lớn tương tác bị lọc là review thật: khớp với giả thuyết, nhưng pilot không đo trực tiếp nguyên nhân. NDCG tuyệt đối rất thấp (0,002–0,033) do dữ liệu cực thưa.
 
 ### 3.4 Bảng so sánh với Shrestha và cs. 2021
 | Khía cạnh | Shrestha và cs. 2021 | Đồ án |
