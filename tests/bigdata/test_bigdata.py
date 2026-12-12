@@ -11,6 +11,13 @@ from bigdata.benchmark import plot_benchmarks
 from bigdata.config import resolve_paths
 from bigdata.etl import compare_parity
 from bigdata.runner import pilot_configs, run_single_config, stage1_configs
+from bigdata.spark_ai import (
+    aggregate_pair_ai_pandas,
+    compute_binary_metrics,
+    plot_ai_enrichment,
+    score_texts_with_model,
+    summarize_ai_enrichment,
+)
 from recsys import config as recsys_config
 from recsys.mitigation.flags import flag_reviews, flags_by_pair, summarize
 from recsys.prep.build_interactions import clean_reviews, to_interactions
@@ -27,6 +34,8 @@ def test_resolve_paths_default_and_custom(tmp_path):
     p_custom = resolve_paths(data_dir=tmp_path / "d", results_dir=tmp_path / "r")
     assert p_custom["silver_reviews"] == tmp_path / "d" / "bigdata" / "silver" / "reviews_clean.parquet"
     assert p_custom["gold_pair_flags"] == tmp_path / "d" / "bigdata" / "gold" / "pair_flags.parquet"
+    assert p_custom["gold_review_ai"] == tmp_path / "d" / "bigdata" / "gold" / "review_ai_scores.parquet"
+    assert p_custom["gold_pair_ai"] == tmp_path / "d" / "bigdata" / "gold" / "pair_ai_scores.parquet"
     assert p_custom["figures_dir"] == tmp_path / "r" / "figures"
 
 
@@ -121,6 +130,101 @@ def test_colab_notebook_valid_and_clean():
         if cell["cell_type"] == "code":
             assert cell["outputs"] == []
             assert cell["execution_count"] is None
+
+
+def test_spark_ai_scoring_with_mock_model():
+    import numpy as np
+    import torch
+
+    class _DummyTokenizer:
+        def __call__(self, texts, padding=True, truncation=True, max_length=128, return_tensors="pt"):
+            # Độ dài chuỗi càng lớn thì điểm logit lớp 1 càng cao
+            lens = [len(t) for t in texts]
+            return {"len_feat": torch.tensor(lens, dtype=torch.float32)}
+
+    class _DummyOut:
+        def __init__(self, logits):
+            self.logits = logits
+
+    class _DummyModel:
+        def __call__(self, len_feat):
+            # Logit lớp 0 = 0, lớp 1 = len_feat - 10
+            logits = torch.stack([torch.zeros_like(len_feat), len_feat - 10.0], dim=-1)
+            return _DummyOut(logits)
+
+    empty = score_texts_with_model([], _DummyTokenizer(), _DummyModel(), device="cpu")
+    assert empty.shape == (0,)
+
+    probs = score_texts_with_model(
+        ["ok", "spam quang cao lien he inbox zalo ngay"],
+        _DummyTokenizer(),
+        _DummyModel(),
+        device="cpu",
+        batch_size=1,
+    )
+    assert probs.shape == (2,)
+    assert probs[0] < 0.05 and probs[1] > 0.95
+    assert np.all((probs >= 0.0) & (probs <= 1.0))
+
+
+def test_spark_ai_summarize_and_plot(tmp_path):
+    scores = pd.DataFrame({
+        "review_id": [1, 2, 3, 4, 5],
+        "user_id": [10, 10, 20, 30, 40],
+        "product_id": [100, 100, 101, 102, 103],
+        "rating": [5, 5, 1, 5, 4],
+        "created_at": [1000, 1100, 1200, 1300, 1400],
+        "has_text": [True, True, True, True, False],
+        "p_spam": [0.92, 0.10, 0.85, 0.20, float("nan")],
+        "ai_flag": [True, False, True, False, False],
+    })
+    pairs = aggregate_pair_ai_pandas(scores)
+    assert len(pairs) == 4
+    row_10 = pairs[pairs["user_id"] == 10].iloc[0]
+    assert row_10["n_scored_reviews"] == 2
+    assert bool(row_10["any_ai_flag"]) is True
+    assert abs(row_10["max_p_spam"] - 0.92) < 1e-5
+
+    flags = pd.DataFrame({
+        "review_id": [1, 2, 3, 4, 5],
+        "user_id": [10, 10, 20, 30, 40],
+        "product_id": [100, 100, 101, 102, 103],
+        "dup_content": [False, True, False, False, False],
+        "promo": [True, False, False, False, False],
+        "burst": [False, False, True, False, True],
+    })
+
+    # File nhãn giả (có thêm cột content nhạy cảm để chắc chắn không bị rò vào summary)
+    lbl_csv = tmp_path / "mau_gan_nhan.csv"
+    lbl_csv.write_text(
+        "dau_hieu,review_id,content,nhan\n"
+        "promo,1,BI_MAT_NOI_DUNG_1,1\n"
+        "dup_content,2,BI_MAT_NOI_DUNG_2,0\n"
+        "burst,3,BI_MAT_NOI_DUNG_3,1\n"
+        "burst,5,,0\n",
+        encoding="utf-8-sig",
+    )
+
+    m = compute_binary_metrics([1, 0, 1, 0], [0.9, 0.2, 0.8, 0.1], threshold=0.5)
+    assert m["precision"] == 1.0 and m["recall"] == 1.0 and m["roc_auc"] == 1.0
+
+    summary = summarize_ai_enrichment(scores, review_flags=flags, labels_path=lbl_csv, threshold=0.5)
+    assert summary["n_reviews_total"] == 5
+    assert summary["n_reviews_with_text"] == 4
+    assert summary["n_ai_flagged"] == 2
+    assert summary["vs_manual_flags"]["promo"]["ai_flag_rate"] == 1.0
+    assert summary["vs_manual_labels"]["overall_unique_with_text"]["f1"] == 1.0
+
+    dumped = json.dumps(summary, ensure_ascii=False)
+    assert "BI_MAT_NOI_DUNG" not in dumped
+
+    summary["core_scaling"] = [
+        {"cores": 1, "n_sample": 1200, "elapsed_s": 40.0, "throughput_reviews_per_s": 30.0, "speedup": 1.0, "efficiency": 1.0},
+        {"cores": 2, "n_sample": 1200, "elapsed_s": 22.0, "throughput_reviews_per_s": 54.5, "speedup": 1.82, "efficiency": 0.91},
+    ]
+    figs = plot_ai_enrichment(summary, tmp_path / "figs")
+    assert {p.name for p in figs} == {"bd4_ai_spark_scaling.png", "bd5_ai_enrichment_overview.png"}
+    assert all(p.stat().st_size > 0 for p in figs)
 
 
 # ---------------------------------------------------------------- Tests có PySpark (skip nếu chưa cài)

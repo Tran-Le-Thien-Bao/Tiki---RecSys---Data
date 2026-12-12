@@ -11,6 +11,7 @@ Triển khai pipeline dữ liệu lớn bằng **PySpark + Medallion Parquet (Br
 | `bigdata/spark_als.py` | Huấn luyện `pyspark.ml.recommendation.ALS(implicitPrefs=True)` và đối chiếu với `implicit` ALS của DS300 |
 | `bigdata/runner.py` | Chạy phân tán danh sách `recsys.schema.RunConfig` qua Spark RDD (`broadcast` bảng cờ, hỗ trợ resume/skip khi Colab ngắt) |
 | `bigdata/benchmark.py` | Benchmark Pandas vs PySpark (1×, 5×, 10×), tối ưu Spark (`JSONL 200p` → `Parquet 200p` → `Parquet Tuned`), đo Strong Scaling (1–2–4 cores) và xuất 3 hình `bd1–bd3` |
+| `bigdata/spark_ai.py` | Làm giàu dữ liệu văn bản phân tán bằng PySpark `mapInPandas` + ViSoBERT (`visolex/visobert-spam-binary`), lọc sớm review rỗng ở Spark SQL, ghi Gold Parquet, đo throughput/scaling theo core và xuất `bd4–bd5` |
 | `bigdata/notebooks/ie212_colab.ipynb` | Notebook bấm chạy trọn gói trên Google Colab hoặc Kaggle |
 
 ## Chạy nhanh trên Google Colab / Kaggle
@@ -27,6 +28,7 @@ python -m bigdata.etl --star all pos45 --k 0 2 3 5
 python -m bigdata.spark_als --k 0 2 --seeds 0 1
 python -m bigdata.runner --suite pilot --mode spark
 python -m bigdata.benchmark --scales 1 5 10
+python -m bigdata.spark_ai --device auto --bench-cores 1 2 4 --bench-sample 1200
 ```
 
 ## Nối với Giai đoạn 1–2 của DS300

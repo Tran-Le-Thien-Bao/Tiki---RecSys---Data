@@ -58,6 +58,8 @@ def resolve_paths(
         "splits_dir": gold_dir / "splits",
         "gold_review_flags": gold_dir / "review_flags.parquet",
         "gold_pair_flags": gold_dir / "pair_flags.parquet",
+        "gold_review_ai": gold_dir / "review_ai_scores.parquet",
+        "gold_pair_ai": gold_dir / "pair_ai_scores.parquet",
         "results_dir": base_results,
         "figures_dir": base_results / "figures",
     }
