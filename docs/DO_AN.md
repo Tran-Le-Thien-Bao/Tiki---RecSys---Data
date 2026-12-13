@@ -45,7 +45,7 @@ pytest -q
 | **2.4–2.6** Tấn công shilling · rò rỉ dữ liệu và khử nhiễu · nghiên cứu liên quan (Shrestha 2021) | **Nhật Bảo** |
 | **3.1–3.3** Nguồn và định dạng dữ liệu · làm sạch và đặc điểm · chia dữ liệu | **An Bình** |
 | **3.4–3.7** Pipeline · bộ gắn cờ và trọng số tin cậy · thiết kế tấn công và biện pháp · nguyên tắc chống đánh giá vòng tròn | **Phú Cường** |
-| **4. Kết quả thực nghiệm** (pilot) | **Phúc Bảo** |
+| [**4. Kết quả thực nghiệm** (pilot và Cohen’s Kappa)](DS300_Chuong_4.md) | **Phúc Bảo** |
 | **5. Kết luận** (đạt được, hạn chế, kế hoạch) | **Phúc Bảo** |
 | **Tài liệu tham khảo** (gom và thống nhất kiểu trích dẫn) | **Nhật Bảo** |
 | Gán nhãn 300 review | **An Bình** |
@@ -88,7 +88,7 @@ pytest -q
   - vì sao Jaccard của ALS thấp là do nhiễu seed (0,362 khi chỉ đổi seed);
   - bỏ tương tác bị gắn cờ làm NDCG **giảm nhẹ**: nhãn tay cho thấy độ chính xác của `dup_content` 0/100, `promo` 13/100 → phần lớn tương tác bị lọc là review thật; viết là **khớp với giả thuyết**, không viết "đã chứng minh" (chi tiết: `docs/Giao việc B7 - Phúc Bảo - Big data IE212.md` mục 7).
 - **Chương 5:** đạt được, hạn chế (mục 3.5), kế hoạch (mục 5).
-- **Xong khi:** viết thành văn có hình h5; 90 dòng có nhãn; dán output lệnh `kappa`.
+- **Xong khi:** viết thành văn có hình h5, báo cáo số dòng có nhãn hợp lệ trong 90 dòng gán chéo và dán output lệnh `kappa`. Kết quả B1 có 68 dòng đủ hai nhãn, hai người đồng ý ở 63 dòng (92,6%), κ = 0,626.
 
 ### Hướng dẫn gán nhãn tay
 **Mục đích:** bộ gắn cờ là luật tự động nên có thể bắt nhầm. Người đọc một mẫu để biết mỗi luật đúng bao nhiêu phần trăm (precision). Con số đó là hệ số λ trong trọng số tin cậy.
@@ -154,7 +154,7 @@ t_val = 06/11/2023 (phân vị 80%), t_test = 02/12/2024 (90%); dữ liệu từ
 ### 3.3 Pilot (nguồn: `results/pilot/pilot_summary.json`; lệnh: `python -m recsys.experiments.pilot --k 0 2`)
 **Thiết lập:** Popular, ItemKNN, ALS trên train gốc và train đã bỏ các cặp bị gắn cờ `dup_content` ∪ `promo`; đánh giá trên validation, user warm theo train gốc; seed 0.
 
-**Bộ gắn cờ** (từ khóa promo là danh sách tạm):
+**Bộ gắn cờ** (danh sách từ khóa `promo` đã chốt ở B1 trong `recsys/config.py`):
 | Dấu hiệu | Review | Cặp |
 |---|---|---|
 | dup_content | 2.200 | 2.138 |
@@ -169,7 +169,7 @@ Train bị bỏ: 2.234 / 278.320 cặp (0-core); 1.321 / 121.541 (2-core).
 |---|---|---|---|---|---|
 | 0-core (6.447 user) | Popular | 0,0024 | 0,0016 | −0,87 [−1,26; −0,50] | 0,826 [0,825; 0,827] |
 | | ItemKNN | 0,0247 | 0,0239 | −0,82 [−1,51; −0,23] | 0,892 [0,889; 0,896] |
-| | ALS | 0,0176 | 0,0167 | −0,92 [−2,50; +0,58] | 0,343 [0,337; 0,348] |
+| | ALS | 0,0176 | 0,0167 | −0,92 [−2,50; +0,58] | 0,342 [0,337; 0,348] |
 | 2-core (3.206 user) | Popular | 0,0089 | 0,0084 | −0,53 [−1,16; +0,07] | 0,818 [0,817; 0,819] |
 | | ItemKNN | 0,0328 | 0,0323 | −0,45 [−1,47; +0,58] | 0,874 [0,869; 0,880] |
 | | ALS | 0,0290 | 0,0281 | −0,84 [−3,00; +1,36] | 0,451 [0,445; 0,457] |
@@ -180,7 +180,9 @@ Train bị bỏ: 2.234 / 278.320 cặp (0-core); 1.321 / 121.541 (2-core).
 
 **Quyết định (quy tắc định trước):** giữ RQ3. Căn cứ: Popular và ItemKNN (mô hình tất định, không nhiễu seed) có Jaccard@10 < 0,9 ở cả hai bản chia và ΔNDCG@10 có CI không chứa 0 ở 0-core.
 
-**Diễn giải sơ bộ:** bỏ 0,8% tương tác làm **7–10% sản phẩm trong top-10** thay đổi ở hai mô hình tất định (trung bình giữ nguyên 9,04/10 sản phẩm với Popular và 9,34/10 với ItemKNN ở 0-core; 9,00 và 9,24 ở 2-core). Không quy đổi 1 − Jaccard thành tỉ lệ thay đổi: Jaccard 0,83 tương ứng khoảng 1 sản phẩm khác trên 10; bỏ tương tác bị gắn cờ làm NDCG giảm nhẹ (giả thuyết: các tương tác này tập trung vào sản phẩm vẫn được mua tiếp ở giai đoạn validation, ví dụ chiến dịch khuyến mãi) — nhãn tay sau đó cho thấy độ chính xác của `dup_content` 0/100 và `promo` 13/100, tức phần lớn tương tác bị lọc là review thật: khớp với giả thuyết, nhưng pilot không đo trực tiếp nguyên nhân. NDCG tuyệt đối rất thấp (0,002–0,033) do dữ liệu cực thưa.
+**Diễn giải sơ bộ.** Sau khi lọc 0,80% số cặp huấn luyện ở 0-core và 1,09% ở 2-core, **7–10% sản phẩm trong top 10** thay đổi ở hai mô hình tất định. Popular và ItemKNN lần lượt giữ lại trung bình 9,04 và 9,34 sản phẩm ở 0-core, 9,00 và 9,24 ở 2-core. Không dùng 1 − Jaccard để tính tỷ lệ sản phẩm thay đổi.
+
+Trong mẫu nhãn tay, chỉ 0/100 đánh giá mang cờ `dup_content` và 13/100 đánh giá mang cờ `promo` được xác định là rác. NDCG@10 giảm nhẹ sau lọc **khớp với giả thuyết** mô hình mất tương tác hữu ích. Pilot chưa đo trực tiếp nguyên nhân. Xem [Chương 4](DS300_Chuong_4.md) để biết cách diễn giải các khoảng tin cậy và kết quả gán nhãn chéo.
 
 ### 3.4 Bảng so sánh với Shrestha và cs. 2021
 | Khía cạnh | Shrestha và cs. 2021 | Đồ án |
@@ -195,7 +197,7 @@ Train bị bỏ: 2.234 / 278.320 cặp (0-core); 1.321 / 121.541 (2-core).
 ### 3.5 Hạn chế cần nêu
 - Nhóm user warm nhỏ (6.447 ở val, 0-core) → CI rộng.
 - 43% tương tác test (0-core) bị loại vì sản phẩm mới.
-- Bộ gắn cờ chưa được kiểm bằng nhãn tay; từ khóa promo là tạm.
+- Cả ba luật có độ chính xác thấp trên mẫu nhãn tay. Riêng `burst` chỉ có 30/100 dòng đủ nội dung để gán nhãn, với KTC Wilson 95% từ 0,6% đến 16,7% cho tỷ lệ nhãn 1 trên các dòng này.
 - Pilot mới 1 seed; ALS dao động mạnh theo seed.
 
 ---
