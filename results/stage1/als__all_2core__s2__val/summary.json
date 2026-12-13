@@ -1,0 +1,25 @@
+{
+  "run_id": "als__all_2core__s2__val",
+  "stage": "stage1",
+  "config": {
+    "stage": "stage1",
+    "model": "als",
+    "star": "all",
+    "k": 2,
+    "seed": 2,
+    "attack": null,
+    "attack_level": 0.0,
+    "mitigation": null,
+    "eval_split": "val",
+    "params": {}
+  },
+  "n_users": 3206,
+  "mean": {
+    "recall@10": 0.05035756888844849,
+    "ndcg@10": 0.029965304656590676,
+    "recall@20": 0.0830105471917699,
+    "ndcg@20": 0.03961146876546852
+  },
+  "elapsed_s": 3.672,
+  "skipped": false
+}

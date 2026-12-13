@@ -77,6 +77,9 @@ BOOTSTRAP_SEED: int = 12345
 
 # ---------------------------------------------------------------- seed
 SEEDS_STAGE1: tuple[int, ...] = (0, 1, 2)
+# Quy tắc chọn bản dữ liệu (chốt 13/12/2026 trước khi xem kết quả, mục 5.3 file giao việc B3)
+STAGE1_MIN_TEST_WARM: int = 500   # bỏ bản có < 500 user warm ở test
+STAGE1_TIE_TOL: float = 0.10      # điểm chênh < 10% coi như ngang nhau
 SEEDS_STAGE2: tuple[int, ...] = (0, 1, 2, 3, 4)   # thiếu thời gian: giảm còn (0, 1, 2)
 PILOT_SEEDS: tuple[int, ...] = (0,)
 
