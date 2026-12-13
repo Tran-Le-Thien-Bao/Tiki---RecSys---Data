@@ -30,6 +30,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import rankdata
 
+from bigdata import visobert
 from bigdata.config import build_spark, resolve_paths
 from recsys import config as recsys_config
 
@@ -38,7 +39,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-DEFAULT_MODEL_NAME = "visolex/visobert-spam-binary"
+DEFAULT_MODEL_NAME = visobert.MODEL_ID
 DEFAULT_THRESHOLD = 0.5
 DEFAULT_MAX_LENGTH = 128
 DEFAULT_BATCH_SIZE = 64
@@ -65,26 +66,53 @@ def _load_hf_model(model_name: str, device: str) -> tuple[Any, Any]:
         return _WORKER_MODEL_CACHE[key]
 
     import torch
-    from transformers import AutoModelForSequenceClassification, AutoTokenizer
+    from transformers import AutoTokenizer
 
     if device == "cpu":
         torch.set_num_threads(1)
 
-    tokenizer = AutoTokenizer.from_pretrained(model_name)
-    model = AutoModelForSequenceClassification.from_pretrained(model_name)
+    if model_name == DEFAULT_MODEL_NAME:
+        root = visobert.snapshot(local_only=True)
+        tokenizer = AutoTokenizer.from_pretrained(root, local_files_only=True)
+        model = visobert.load_classifier(root)
+    else:
+        from transformers import AutoModelForSequenceClassification
+
+        tokenizer = AutoTokenizer.from_pretrained(model_name)
+        model, info = AutoModelForSequenceClassification.from_pretrained(
+            model_name, output_loading_info=True
+        )
+        if info["missing_keys"] or info["mismatched_keys"]:
+            raise ValueError("Checkpoint thiếu trọng số hoặc không khớp mô hình phân loại.")
     model.eval()
     model.to(device)
     _WORKER_MODEL_CACHE[key] = (tokenizer, model)
     return tokenizer, model
 
 
-def predownload_model(model_name: str = DEFAULT_MODEL_NAME) -> None:
-    """Tải trước trọng số và tokenizer trên driver để các worker Spark không tranh chấp tải song song."""
-    from transformers import AutoModelForSequenceClassification, AutoTokenizer
-
-    log.info("Tải trước cache model %s trên driver...", model_name)
-    AutoTokenizer.from_pretrained(model_name)
-    AutoModelForSequenceClassification.from_pretrained(model_name)
+def predownload_model(model_name: str = DEFAULT_MODEL_NAME) -> dict[str, Any]:
+    """Kiểm tra mô hình trên CPU trước khi chạy Spark, chỉ trả metadata tổng hợp."""
+    if model_name == DEFAULT_MODEL_NAME:
+        visobert.snapshot(local_only=False)
+    tokenizer, model = _load_hf_model(model_name, "cpu")
+    try:
+        if model_name != DEFAULT_MODEL_NAME:
+            return {}
+        tensors = len(model.state_dict())
+        if tensors != 201:
+            raise ValueError(f"ViSoBERT cần 201 tensor, đã nạp {tensors}.")
+        scores = score_texts_with_model(
+            ["Pin dùng được hai ngày.", "Giảm giá hôm nay, mua ngay!"], tokenizer, model
+        )
+        if not np.isfinite(scores).all():
+            raise ValueError("ViSoBERT trả về điểm không hữu hạn.")
+        log.info("ViSoBERT đã nạp đủ %d tensor, thử suy luận trên CPU thành công.", tensors)
+        return {
+            "checkpoint_revision": visobert.REVISION, "strict_state_dict": True,
+            "tensors": tensors, "loader": "XLMRobertaModel + CLS + Linear(768,2)",
+        }
+    finally:
+        _WORKER_MODEL_CACHE.pop((model_name, "cpu"), None)
 
 
 def score_texts_with_model(
@@ -428,6 +456,18 @@ def summarize_ai_enrichment(
 
 
 # ---------------------------------------------------------------- Benchmark scaling (IE212)
+def check_cpu_flags(
+    rows: list[tuple[int, bool]], expected_ids: set[int], reference: set[int] | None,
+) -> set[int]:
+    """Đối chiếu từng cờ theo review_id trong bộ nhớ, không lưu ID vào báo cáo."""
+    if len(rows) != len(expected_ids) or {rid for rid, _ in rows} != expected_ids:
+        raise ValueError("Mẫu CPU có review trùng, thiếu hoặc khác mẫu gốc.")
+    flagged = {rid for rid, flag in rows if flag}
+    if reference is not None and flagged != reference:
+        raise ValueError(f"Có {len(flagged ^ reference)} review khác cờ giữa các mức CPU.")
+    return flagged
+
+
 def benchmark_ai_core_scaling(
     silver_reviews_pq: Path,
     model_name: str = DEFAULT_MODEL_NAME,
@@ -436,10 +476,9 @@ def benchmark_ai_core_scaling(
     batch_size: int = 32,
     max_length: int = DEFAULT_MAX_LENGTH,
     seed: int = 2026,
+    threshold: float = DEFAULT_THRESHOLD,
 ) -> list[dict[str, Any]]:
     """Đo throughput (review/giây) và speedup của PySpark mapInPandas trên CPU theo 1, 2, 4 cores."""
-    from pyspark.sql import functions as F
-
     max_c = os.cpu_count() or 2
     target_cores = [c for c in (cores_list or [1, 2, 4]) if c <= max_c]
     if not target_cores:
@@ -452,11 +491,13 @@ def benchmark_ai_core_scaling(
     )
     non_empty_pdf = base_pdf[base_pdf["content"].fillna("").astype(str).str.strip().str.len() > 0]
     n_take = min(int(sample_size), len(non_empty_pdf))
-    sample_pdf = non_empty_pdf.sample(n=n_take, random_state=seed).reset_index(drop=True)
+    sample_pdf = non_empty_pdf.sort_values("review_id").sample(n=n_take, random_state=seed).reset_index(drop=True)
     del base_pdf, non_empty_pdf
 
     rows: list[dict[str, Any]] = []
     t1: float | None = None
+    expected_ids = set(sample_pdf["review_id"].tolist())
+    reference = None
     for cores in target_cores:
         spark = build_spark(
             app_name=f"IE212-AI-Scale-{cores}c",
@@ -473,11 +514,14 @@ def benchmark_ai_core_scaling(
                 device="cpu",
                 batch_size=batch_size,
                 max_length=max_length,
+                threshold=threshold,
                 num_partitions=max(2, cores * 2),
             )
-            # Action thực sự kích hoạt toàn bộ tính toán phân tán
-            n_flagged = int(scored_df.filter(F.col("ai_flag")).count())
+            # Chỉ thu hai cột của mẫu benchmark, không thu văn bản về driver.
+            predictions = scored_df.select("review_id", "ai_flag").collect()
             elapsed = round(time.perf_counter() - t0, 3)
+            reference = check_cpu_flags(predictions, expected_ids, reference)
+            n_flagged = len(reference)
             if t1 is None:
                 t1 = elapsed
             speedup = round(t1 / elapsed, 3) if elapsed > 0 else 0.0
@@ -511,7 +555,7 @@ def _style_ax(ax: Any) -> None:
 def plot_ai_enrichment(summary: dict[str, Any], out_dir: Path) -> list[Path]:
     """Xuất biểu đồ IE212: bd4_ai_spark_scaling.png và bd5_ai_enrichment_overview.png."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    plt.rcParams["font.sans-serif"] = ["Segoe UI", "DejaVu Sans"]
+    plt.rcParams["font.sans-serif"] = ["DejaVu Sans", "Segoe UI"]
     plt.rcParams["axes.unicode_minus"] = False
     created: list[Path] = []
 
@@ -530,17 +574,18 @@ def plot_ai_enrichment(summary: dict[str, Any], out_dir: Path) -> list[Path]:
                 (b.get_x() + b.get_width() / 2, b.get_height()),
                 ha="center", va="bottom", xytext=(0, 3), textcoords="offset points", color=NAVY,
             )
-        axes[0].set_xlabel("Số CPU cores (PySpark local[k])")
-        axes[0].set_ylabel("Throughput (review / giây)")
-        axes[0].set_title("Thông lượng suy luận ViSoBERT qua PySpark mapInPandas", color=NAVY)
+        axes[0].margins(y=0.18)
+        axes[0].set_xlabel("Số lõi CPU")
+        axes[0].set_ylabel("Review mỗi giây")
+        axes[0].set_title("Thông lượng ViSoBERT", color=NAVY)
         _style_ax(axes[0])
 
         axes[1].plot(cores, speedups, marker="o", color=TEAL, lw=2, label="Thực tế")
         axes[1].plot(cores, cores, ls="--", color=GREY, lw=1.2, label="Lý tưởng (tuyến tính)")
         axes[1].set_xticks(cores)
-        axes[1].set_xlabel("Số CPU cores")
+        axes[1].set_xlabel("Số lõi CPU")
         axes[1].set_ylabel("Speedup (T₁ / Tₙ)")
-        axes[1].set_title("Hệ số tăng tốc suy luận văn bản (Strong Scaling)", color=NAVY)
+        axes[1].set_title("Tăng tốc so với 1 lõi", color=NAVY)
         axes[1].legend(frameon=False)
         _style_ax(axes[1])
 
@@ -579,8 +624,9 @@ def plot_ai_enrichment(summary: dict[str, Any], out_dir: Path) -> list[Path]:
                     (b.get_x() + b.get_width() / 2, b.get_height()),
                     ha="center", va="bottom", xytext=(0, 3), textcoords="offset points", color=NAVY,
                 )
+            ax.margins(y=0.18)
             ax.set_ylabel("Tỉ lệ AI gắn cờ nghi rác (%)")
-            ax.set_title("Tỉ lệ nghi rác (ViSoBERT) theo nhóm cờ thủ công", color=NAVY)
+            ax.set_title("Theo nhóm quy tắc", color=NAVY)
             ax.tick_params(axis="x", rotation=12)
             _style_ax(ax)
 
@@ -588,7 +634,7 @@ def plot_ai_enrichment(summary: dict[str, Any], out_dir: Path) -> list[Path]:
             ax = axes[idx]
             stars = sorted(by_rating.keys(), key=lambda s: int(s))
             ys = [by_rating[s]["ai_flag_rate"] * 100.0 for s in stars]
-            bars = ax.bar([f"{s}★" for s in stars], ys, color=NAVY, width=0.55)
+            bars = ax.bar(stars, ys, color=NAVY, width=0.55)
             for b, v in zip(bars, ys):
                 ax.annotate(
                     f"{v:.1f}%",
@@ -596,8 +642,9 @@ def plot_ai_enrichment(summary: dict[str, Any], out_dir: Path) -> list[Path]:
                     ha="center", va="bottom", xytext=(0, 3), textcoords="offset points", color=NAVY,
                 )
             ax.set_xlabel("Số sao đánh giá")
+            ax.margins(y=0.18)
             ax.set_ylabel("Tỉ lệ AI gắn cờ nghi rác (%)")
-            ax.set_title("Tỉ lệ nghi rác (ViSoBERT) theo số sao", color=NAVY)
+            ax.set_title("Theo số sao", color=NAVY)
             _style_ax(ax)
 
         fig.tight_layout()
@@ -632,7 +679,7 @@ def run_spark_ai_enrichment(
         raise FileNotFoundError(f"Không tìm thấy bảng review tầng Silver: {silver_pq}")
 
     resolved_device = _resolve_device(device)
-    predownload_model(model_name)
+    checkpoint = predownload_model(model_name)
 
     spark_master = "local[1]" if resolved_device == "cuda" else master
     spark = build_spark("IE212-Spark-AI-Enrichment", master=spark_master)
@@ -675,6 +722,7 @@ def run_spark_ai_enrichment(
     )
     summary["run_meta"] = {
         **run_meta,
+        **checkpoint,
         "spark_master": spark_master,
         "elapsed_s": elapsed,
         "throughput_reviews_per_s": round(summary["n_reviews_with_text"] / elapsed, 2) if elapsed > 0 else 0.0,
@@ -688,6 +736,7 @@ def run_spark_ai_enrichment(
             sample_size=bench_sample,
             cores_list=bench_cores,
             batch_size=min(batch_size, 32),
+            threshold=threshold,
             max_length=max_length,
         )
     else:

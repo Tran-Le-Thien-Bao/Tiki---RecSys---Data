@@ -13,17 +13,27 @@ Triển khai pipeline dữ liệu lớn bằng **PySpark + Medallion Parquet (Br
 | `bigdata/benchmark.py` | Benchmark Pandas vs PySpark (1×, 5×, 10×), tối ưu Spark (`JSONL 200p` → `Parquet 200p` → `Parquet Tuned`), đo Strong Scaling (1–2–4 cores) và xuất 3 hình `bd1–bd3` |
 | `bigdata/spark_ai.py` | Làm giàu dữ liệu văn bản phân tán bằng PySpark `mapInPandas` + ViSoBERT (`visolex/visobert-spam-binary`), lọc sớm review rỗng ở Spark SQL, ghi Gold Parquet, đo throughput/scaling theo core và xuất `bd4–bd5` |
 | `bigdata/notebooks/ie212_colab.ipynb` | Notebook bấm chạy trọn gói trên Google Colab hoặc Kaggle |
+| `bigdata/visobert.py` | Nạp checkpoint ViSoLex theo đúng kiến trúc |
+| `bigdata/report.py` | Đối chiếu số liệu và xuất ZIP theo danh sách cho phép |
 
-## Chạy nhanh trên Google Colab / Kaggle
+## Chạy notebook trên Kaggle hoặc Google Colab
 
-1. Upload 2 file `reviews_anonymized.jsonl` và `products.jsonl` lên Google Drive nhóm (ví dụ `MyDrive/tiki-recsys/data/raw/`).
-2. Mở `bigdata/notebooks/ie212_colab.ipynb` trên Colab (hoặc Kaggle để có 4 vCPU).
-3. Chạy lần lượt các cell: cài `requirements-bigdata.txt` → ETL + Parity Check → Spark MLlib ALS → Distributed Runner → Benchmark.
+Mở [ie212_colab.ipynb](notebooks/ie212_colab.ipynb), bật Internet, chọn GPU T4 nếu có và ưu tiên máy 4 CPU. Giữ notebook ở chế độ riêng tư. Chọn **Run All** để thực hiện các bước 1–7. Hãy giữ phiên đang mở nếu cần chạy lại một ô. Các thư mục tạm sẽ mất khi kết thúc phiên.
 
-Hoặc chạy qua CLI (khi môi trường đã có `pyspark` + Java):
+- **Mã nguồn.** Khi chạy từ một bản clone trên máy, notebook dùng mã trong repo. Trên Kaggle/Colab, đặt `REF` thành nhánh hoặc commit muốn kiểm tra. Mặc định là `main`. Cần cả các module Python đi kèm phiên bản notebook.
+- **Dữ liệu.** Notebook chỉ giải nén hai JSONL từ `tiki_data_raw.zip`. Có thể đặt `RAW_DIR` thành thư mục chứa hai tệp này. Máy chủ Spark dùng Java 17 hoặc 11. Bước thử Arrow chạy trước ETL.
+- **ViSoBERT.** [Mã mô hình của ViSoLex](https://huggingface.co/visolex/visobert-spam-binary/blob/fe092af8120ce1070a4730cd05a1e4f4f3f5af75/models.py) dùng vector đầu tiên của XLM-R và một lớp tuyến tính. `bigdata/visobert.py` cố định phiên bản và nạp toàn bộ trọng số bằng `strict=True`. Chỉ báo cáo tỉ lệ nghi spam trên review có văn bản. Đánh giá độ chính xác cần nhãn độc lập.
+- **Kiểm tra CPU.** Sắp theo `review_id` trước khi lấy mẫu với seed 2026. Kết quả gắn cờ của từng review phải trùng giữa các mức lõi đo được. Nếu máy ít hơn 4 CPU, cần ghi rõ số lõi thực đo. Thời gian GPU trên toàn bộ dữ liệu và thời gian CPU trên mẫu có phạm vi khác nhau.
+- **Kết quả.** Tải `ie212_results_*.zip` ở bước 7. Gói có 6 JSON, 5 PNG và sẵn cấu trúc `results/bigdata/`. Không đưa bảng Parquet, dữ liệu gốc hay output notebook lên Git.
+- **B7 phần C.** Khi có kết quả B3, bật `RUN_STAGE1` ở bước 8 trên máy 4 CPU. `B3_DIR` trỏ tới thư mục có `<run_id>/summary.json`. Mặc định dùng `results/stage1/` trong repo. Khi tất cả lượt đo mới khớp, tải gói `ie212_with_stage1_*.zip` có thêm `runner_speedup.json` và `figures/bd4_runner_speedup.png`. Biểu đồ này đo Runner, còn `bd4_ai_spark_scaling.png` đo suy luận AI.
+
+## Chạy qua CLI
+
+Dùng Python 3.11 với Java 17 và thư mục `data/raw/` đã chuẩn bị. Trên Linux, đặt các tùy chọn JVM cho Arrow trước khi khởi động Spark.
 
 ```bash
 pip install -r requirements.txt -r requirements-recsys.txt -r requirements-bigdata.txt
+export JAVA_TOOL_OPTIONS="$JAVA_TOOL_OPTIONS --add-opens=java.base/java.nio=ALL-UNNAMED -Dio.netty.tryReflectionSetAccessible=true"
 python -m bigdata.etl --star all pos45 --k 0 2 3 5
 python -m bigdata.spark_als --k 0 2 --seeds 0 1
 python -m bigdata.runner --suite pilot --mode spark
