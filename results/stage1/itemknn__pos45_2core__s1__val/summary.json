@@ -1,0 +1,25 @@
+{
+  "run_id": "itemknn__pos45_2core__s1__val",
+  "stage": "stage1",
+  "config": {
+    "stage": "stage1",
+    "model": "itemknn",
+    "star": "pos45",
+    "k": 2,
+    "seed": 1,
+    "attack": null,
+    "attack_level": 0.0,
+    "mitigation": null,
+    "eval_split": "val",
+    "params": {}
+  },
+  "n_users": 3092,
+  "mean": {
+    "recall@10": 0.05561645107084952,
+    "ndcg@10": 0.03462682215819345,
+    "recall@20": 0.08953800244789613,
+    "ndcg@20": 0.04474613976386992
+  },
+  "elapsed_s": 0.425,
+  "skipped": false
+}

@@ -1,0 +1,25 @@
+{
+  "run_id": "als__pos45_5core__s0__val",
+  "stage": "stage1",
+  "config": {
+    "stage": "stage1",
+    "model": "als",
+    "star": "pos45",
+    "k": 5,
+    "seed": 0,
+    "attack": null,
+    "attack_level": 0.0,
+    "mitigation": null,
+    "eval_split": "val",
+    "params": {}
+  },
+  "n_users": 625,
+  "mean": {
+    "recall@10": 0.06206157243722462,
+    "ndcg@10": 0.03689714541080692,
+    "recall@20": 0.09499600976460311,
+    "ndcg@20": 0.047750051978197164
+  },
+  "elapsed_s": 0.396,
+  "skipped": false
+}

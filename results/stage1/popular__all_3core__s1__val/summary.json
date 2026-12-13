@@ -1,0 +1,25 @@
+{
+  "run_id": "popular__all_3core__s1__val",
+  "stage": "stage1",
+  "config": {
+    "stage": "stage1",
+    "model": "popular",
+    "star": "all",
+    "k": 3,
+    "seed": 1,
+    "attack": null,
+    "attack_level": 0.0,
+    "mitigation": null,
+    "eval_split": "val",
+    "params": {}
+  },
+  "n_users": 1769,
+  "mean": {
+    "recall@10": 0.024226076992689728,
+    "ndcg@10": 0.016108110161700592,
+    "recall@20": 0.047210247848052174,
+    "ndcg@20": 0.023150516748363166
+  },
+  "elapsed_s": 0.175,
+  "skipped": false
+}

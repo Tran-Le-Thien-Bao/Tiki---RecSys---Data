@@ -1,0 +1,25 @@
+{
+  "run_id": "popular__pos45_2core__s1__val",
+  "stage": "stage1",
+  "config": {
+    "stage": "stage1",
+    "model": "popular",
+    "star": "pos45",
+    "k": 2,
+    "seed": 1,
+    "attack": null,
+    "attack_level": 0.0,
+    "mitigation": null,
+    "eval_split": "val",
+    "params": {}
+  },
+  "n_users": 3092,
+  "mean": {
+    "recall@10": 0.014726851803672383,
+    "ndcg@10": 0.008021530357080411,
+    "recall@20": 0.031648897542798905,
+    "ndcg@20": 0.013199710657730762
+  },
+  "elapsed_s": 0.418,
+  "skipped": false
+}

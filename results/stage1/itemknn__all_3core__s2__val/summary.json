@@ -1,0 +1,25 @@
+{
+  "run_id": "itemknn__all_3core__s2__val",
+  "stage": "stage1",
+  "config": {
+    "stage": "stage1",
+    "model": "itemknn",
+    "star": "all",
+    "k": 3,
+    "seed": 2,
+    "attack": null,
+    "attack_level": 0.0,
+    "mitigation": null,
+    "eval_split": "val",
+    "params": {}
+  },
+  "n_users": 1769,
+  "mean": {
+    "recall@10": 0.06529026345738137,
+    "ndcg@10": 0.040116579276304895,
+    "recall@20": 0.11134068158955845,
+    "ndcg@20": 0.05417710356387187
+  },
+  "elapsed_s": 0.381,
+  "skipped": false
+}

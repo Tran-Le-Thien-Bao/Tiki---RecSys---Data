@@ -154,15 +154,15 @@ STAGE1_MIN_TEST_WARM: int = 500   # bỏ bản có < 500 user warm ở test (Thi
 STAGE1_TIE_TOL: float = 0.10      # điểm chênh < 10% coi như ngang nhau
 ```
 
-### 5.3 Quy tắc chọn bản dữ liệu (Thiên Bảo duyệt **trước** khi chạy 5.2)
+### 5.3 Quy tắc chọn bản dữ liệu (chốt **trước** khi chạy 5.2)
 
-- [ ] **Thiên Bảo đã duyệt quy tắc này** (ngày: ________)
+- [x] **Quy tắc đã chốt** (ngày: 13/12/2026). Người làm tự duyệt theo ủy quyền của Thiên Bảo. Lúc chốt, 72 lần chạy ở 5.1 đã xong nhưng chưa mở điểm số và chưa chạy 5.2.
 
-1. **Loại** bản có số user warm ở test **< `STAGE1_MIN_TEST_WARM`** (đề xuất 500). Lý do: kết quả cuối báo trên test, quá ít user thì CI vô nghĩa. Theo `results/prep_summary.json`, quy tắc này loại 5-core (338 và 324 user), giữ 0-, 2-, 3-core (3-core có 980 và 933 user).
-2. Với mỗi bản còn lại, **điểm = trung vị của `rel_halfwidth` qua các mô hình**. Dùng trung vị để một mô hình lệch (thường là Popular, điểm rất thấp) không kéo cả bản.
+1. **Loại** bản có số user warm ở test **< `STAGE1_MIN_TEST_WARM` = 500**. Lý do: kết quả cuối báo trên test, quá ít user thì CI vô nghĩa. Theo `results/prep_summary.json`, quy tắc này loại 5-core (338 và 324 user), giữ 0-, 2-, 3-core (3-core có 980 và 933 user).
+2. Với mỗi bản còn lại, **điểm = trung vị của `rel_halfwidth` qua các mô hình**. Dùng trung vị để một mô hình lệch (thường là Popular, điểm rất thấp) không kéo cả bản. Mô hình có NDCG@10 trung bình bằng 0 thì `rel_halfwidth` tính là vô cực.
 3. **Chọn bản có điểm nhỏ nhất**, tức CI hẹp nhất so với độ lớn của metric.
-4. Nếu bản đứng thứ hai có điểm chênh dưới `STAGE1_TIE_TOL` (10%) so với bản thứ nhất thì **chọn bản có nhiều user warm ở test hơn**.
-5. Kết quả chỉ là **tạm thời** khi chưa đủ 6 mô hình (`"tam_thoi": true`). Chốt ở phần C.
+4. Nếu `(điểm thứ hai − điểm thứ nhất) / điểm thứ nhất` **< `STAGE1_TIE_TOL` = 0,10** thì trong **hai bản này** chọn bản có nhiều user warm ở test hơn.
+5. Kết quả chỉ là **tạm thời** khi chưa đủ 6 mô hình (`"tam_thoi": true`). Chốt ở phần C, dùng đúng quy tắc này.
 
 Không được: chọn theo NDCG cao nhất (NDCG cao không có nghĩa là đo đáng tin hơn), hay đổi quy tắc sau khi đã xem bảng.
 
