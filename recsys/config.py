@@ -115,6 +115,12 @@ N_TARGETS_UNPOPULAR: int = 10
 N_TARGETS_MID: int = 10
 FAKE_USER_ID_START: int = -1   # hồ sơ giả dùng user_id âm: -1, -2, ... (user thật luôn >= 0)
 
-# ---------------------------------------------------------------- mô hình (giá trị mặc định; tinh chỉnh trên val)
+# ---------------------------------------------------------------- mô hình (chọn trên validation all_2core, seed 0)
 MODELS: tuple[str, ...] = ("popular", "itemknn", "als", "bpr", "mf_bce", "lightfm")
 MF_BCE_NEG_PER_POS: int = 4
+
+# ĐÃ CHỐT 13/12/2026 trên validation all_2core (seed 0, đo NDCG@10 user warm; results/stage1/b2_tuning_summary.json).
+# Đơn giản hóa: dùng chung cho mọi bản dữ liệu (nêu trong phần hạn chế).
+MF_BCE_PARAMS: dict = {"factors": 64, "lr": 1e-3, "epochs": 40}          # val NDCG@10 = 0.02447
+BPR_PARAMS: dict = {"factors": 64, "lr": 1e-3, "epochs": 40}             # val NDCG@10 = 0.02859
+LIGHTFM_PARAMS: dict = {"no_components": 32, "epochs": 10, "loss": "warp"}  # val NDCG@10 = 0.02351

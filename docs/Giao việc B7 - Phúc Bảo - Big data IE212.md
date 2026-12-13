@@ -112,6 +112,7 @@ Mở `bigdata/notebooks/ie212_colab.ipynb`, chạy lần lượt từ cell 1 đ�
 | 2. ALS Spark vs implicit | `bigdata.spark_als --k 0 2 --seeds 0 1` | `spark_als_summary.json` | Chạy hết, có NDCG@10 cho cả hai thư viện. Hai thư viện **không cần ra bằng nhau** (cách tối ưu khác nhau), nhưng phải cùng bậc độ lớn. Nếu Spark ALS thấp hơn 10 lần thì báo lại. |
 | 3. Runner pilot | `bigdata.runner --suite pilot --mode spark` | `runner_summary.json` | Popular và ItemKNN (không ngẫu nhiên) phải ra **NDCG@10 trùng 4 chữ số thập phân** với `results/pilot/pilot_summary.json`. ALS được phép lệch nhẹ. |
 | 4. Benchmark | `bigdata.benchmark --scales 1 5 10` | `benchmark_summary.json`, `figures/bd1–bd3.png` | Có đủ 3 hình; số ở 1× khớp số dòng thật. |
+| 5. AI trên Spark (Mục 7 notebook) | `bigdata.spark_ai --device auto --bench-cores 1 2 4 --bench-sample 1200` | `ai_enrichment_summary.json`, `figures/bd4_ai_spark_scaling.png`, `figures/bd5_ai_enrichment_overview.png` | Chấm đủ ~139k review có nội dung (lọc bỏ ~60,5% review rỗng ở Spark SQL); có đủ số liệu scaling & 2 hình `bd4–bd5`; tuyệt đối không in/ghi nội dung review. Nếu có đặt `mau_gan_nhan.csv` ở `DATA_DIR/labels/` riêng tư thì tự ra thêm bảng đối chiếu B1. |
 
 **Bảng so sánh bước 3** (bạn tự điền, dán vào mô tả PR):
 
@@ -142,7 +143,7 @@ R = Path("/kaggle/working/results_c")
 
 - **Bắt buộc `--no-resume`.** Không có cờ này thì runner bỏ qua các lần đã chạy, và thời gian đo được là sai.
 - Mỗi thư mục có `runner_summary.json` với `elapsed_s` (tổng thời gian) và `n_configs`.
-- Tính **tốc độ tăng = elapsed_s(seq) / elapsed_s(spark k core)**, rồi vẽ hình `bd4_runner_speedup.png` cùng phong cách với `bd1–bd3`.
+- Tính **tốc độ tăng = elapsed_s(seq) / elapsed_s(spark k core)**, rồi vẽ hình `bd6_runner_speedup.png` cùng phong cách với `bd1–bd5` (tránh trùng số với `bd4_ai_spark_scaling.png`).
 - **Kiểm tra đúng:** với Popular và ItemKNN, NDCG@10 trung bình của từng `run_id` phải trùng giữa `seq` và `spark4`. Cũng phải trùng với kết quả An Bình chạy trên máy (`results/stage1/` trong repo).
 - Ghi tất cả vào `results/bigdata/runner_speedup.json`:
   ```json
@@ -162,9 +163,12 @@ Khi B2 merge (đủ 6 mô hình, 144 cấu hình), chạy lại phần C nếu c
 1. Tải từ Drive hoặc Kaggle về, chép vào `results/bigdata/` **chỉ các file sau**:
    ```
    etl_summary.json  parity_check.json  spark_als_summary.json
-   runner_summary.json  benchmark_summary.json  runner_speedup.json
-   figures/bd1_pandas_vs_spark.png  figures/bd2_spark_tuning.png
-   figures/bd3_core_scaling.png     figures/bd4_runner_speedup.png
+   runner_summary.json  benchmark_summary.json  ai_enrichment_summary.json
+   runner_speedup.json  (sau phần C)
+   figures/bd1_pandas_vs_spark.png       figures/bd2_spark_tuning.png
+   figures/bd3_core_scaling.png          figures/bd4_ai_spark_scaling.png
+   figures/bd5_ai_enrichment_overview.png
+   figures/bd6_runner_speedup.png        (sau phần C)
    ```
 2. Không chép các thư mục `pilot/`, `stage1/`, `bronze/`, `silver/`, `gold/` hay file `.parquet` nào.
 3. Nộp PR:
@@ -215,9 +219,9 @@ Diễn giải cần nêu:
 
 ---
 
-## 8. Phần chờ quyết định (chưa làm)
+## 8. Phần xử lý văn bản phân tán bằng AI (đã chốt & ghép vào notebook)
 
-Nếu Thiên Bảo chọn thêm hướng AI cho IE212 (B0, ví dụ PhoBERT chạy suy luận phân tán bằng Spark), việc đó sẽ được giao thêm bằng file riêng. **Chưa làm gì cho phần này** khi chưa có quyết định.
+Thiên Bảo đã chốt hướng **PySpark `mapInPandas` + ViSoBERT có sẵn** (`bigdata/spark_ai.py`, Mục 7 trong `bigdata/notebooks/ie212_colab.ipynb`). Trọng tâm vẫn là kỹ thuật Big Data (lọc sớm ở Spark SQL, nạp model 1 lần/worker, đo throughput và speedup theo 1–2–4 cores, ghi Gold Parquet không chứa văn bản), không sửa bộ gắn cờ của DS300. Khuyên bật **GPU T4** khi chạy Mục 7 để chấm toàn bộ ~139k review trong ~2–4 phút.
 
 ---
 
@@ -225,7 +229,8 @@ Nếu Thiên Bảo chọn thêm hướng AI cho IE212 (B0, ví dụ PhoBERT ch�
 
 - [ ] `parity_check.json` có `"all_match": true`.
 - [ ] Bảng so sánh mục 4 cho thấy Popular và ItemKNN trùng với pilot.
-- [ ] `runner_speedup.json` và hình `bd4` có số thật, metric hai cách chạy trùng nhau.
+- [ ] `ai_enrichment_summary.json` và 2 hình `bd4_ai_spark_scaling.png`, `bd5_ai_enrichment_overview.png` có số thật, không lộ nội dung review.
+- [ ] `runner_speedup.json` và hình `bd6_runner_speedup.png` (sau phần C) có số thật, metric hai cách chạy trùng nhau.
 - [ ] `results/bigdata/` trong repo có đủ file ở mục 6, không có `.parquet`.
 - [ ] Notebook (nếu sửa) đã xóa output trước khi commit; không có token trong notebook.
 - [ ] Chương 4 và đoạn kappa đã sửa theo mục 7.

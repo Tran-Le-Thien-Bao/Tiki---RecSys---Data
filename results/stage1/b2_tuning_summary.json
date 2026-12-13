@@ -1,0 +1,636 @@
+{
+  "best": {
+    "mf_bce": {
+      "model": "mf_bce",
+      "params": {
+        "factors": 64,
+        "lr": 0.001,
+        "epochs": 40
+      },
+      "run_id": "mf_bce__all_2core__s0__val__epochs40-factors64-lr0.001",
+      "fit_s": 148.43,
+      "rec_s": 1.24,
+      "ndcg@10": 0.024467,
+      "ndcg@10_ci": [
+        0.021238,
+        0.02805
+      ],
+      "recall@10": 0.041525,
+      "coverage@10": 0.335083
+    },
+    "bpr": {
+      "model": "bpr",
+      "params": {
+        "factors": 64,
+        "lr": 0.001,
+        "epochs": 40
+      },
+      "run_id": "bpr__all_2core__s0__val__epochs40-factors64-lr0.001",
+      "fit_s": 342.98,
+      "rec_s": 1.52,
+      "ndcg@10": 0.028592,
+      "ndcg@10_ci": [
+        0.024697,
+        0.032831
+      ],
+      "recall@10": 0.048349,
+      "coverage@10": 0.4457
+    },
+    "lightfm": {
+      "model": "lightfm",
+      "params": {
+        "no_components": 32,
+        "epochs": 10,
+        "loss": "warp"
+      },
+      "run_id": "lightfm__all_2core__s0__val__epochs10-losswarp-no_components32",
+      "fit_s": 88.01,
+      "rec_s": 1.57,
+      "ndcg@10": 0.02351,
+      "ndcg@10_ci": [
+        0.020098,
+        0.027115
+      ],
+      "recall@10": 0.041204,
+      "coverage@10": 0.645539
+    }
+  },
+  "runs": [
+    {
+      "model": "mf_bce",
+      "params": {
+        "factors": 32,
+        "lr": 0.001,
+        "epochs": 10
+      },
+      "run_id": "mf_bce__all_2core__s0__val__epochs10-factors32-lr0.001",
+      "fit_s": 24.66,
+      "rec_s": 1.42,
+      "ndcg@10": 0.014624,
+      "ndcg@10_ci": [
+        0.011913,
+        0.017633
+      ],
+      "recall@10": 0.022608,
+      "coverage@10": 0.043601
+    },
+    {
+      "model": "mf_bce",
+      "params": {
+        "factors": 32,
+        "lr": 0.001,
+        "epochs": 20
+      },
+      "run_id": "mf_bce__all_2core__s0__val__epochs20-factors32-lr0.001",
+      "fit_s": 45.99,
+      "rec_s": 1.4,
+      "ndcg@10": 0.016585,
+      "ndcg@10_ci": [
+        0.013757,
+        0.019459
+      ],
+      "recall@10": 0.02897,
+      "coverage@10": 0.140896
+    },
+    {
+      "model": "mf_bce",
+      "params": {
+        "factors": 32,
+        "lr": 0.001,
+        "epochs": 40
+      },
+      "run_id": "mf_bce__all_2core__s0__val__epochs40-factors32-lr0.001",
+      "fit_s": 87.67,
+      "rec_s": 1.31,
+      "ndcg@10": 0.021874,
+      "ndcg@10_ci": [
+        0.018296,
+        0.025349
+      ],
+      "recall@10": 0.036498,
+      "coverage@10": 0.281389
+    },
+    {
+      "model": "mf_bce",
+      "params": {
+        "factors": 32,
+        "lr": 0.005,
+        "epochs": 10
+      },
+      "run_id": "mf_bce__all_2core__s0__val__epochs10-factors32-lr0.005",
+      "fit_s": 22.31,
+      "rec_s": 1.26,
+      "ndcg@10": 0.016312,
+      "ndcg@10_ci": [
+        0.013665,
+        0.018802
+      ],
+      "recall@10": 0.029889,
+      "coverage@10": 0.319742
+    },
+    {
+      "model": "mf_bce",
+      "params": {
+        "factors": 32,
+        "lr": 0.005,
+        "epochs": 20
+      },
+      "run_id": "mf_bce__all_2core__s0__val__epochs20-factors32-lr0.005",
+      "fit_s": 45.85,
+      "rec_s": 1.32,
+      "ndcg@10": 0.018355,
+      "ndcg@10_ci": [
+        0.015522,
+        0.021318
+      ],
+      "recall@10": 0.032313,
+      "coverage@10": 0.439241
+    },
+    {
+      "model": "mf_bce",
+      "params": {
+        "factors": 32,
+        "lr": 0.005,
+        "epochs": 40
+      },
+      "run_id": "mf_bce__all_2core__s0__val__epochs40-factors32-lr0.005",
+      "fit_s": 90.19,
+      "rec_s": 1.31,
+      "ndcg@10": 0.01955,
+      "ndcg@10_ci": [
+        0.016445,
+        0.022892
+      ],
+      "recall@10": 0.032927,
+      "coverage@10": 0.589423
+    },
+    {
+      "model": "mf_bce",
+      "params": {
+        "factors": 64,
+        "lr": 0.001,
+        "epochs": 10
+      },
+      "run_id": "mf_bce__all_2core__s0__val__epochs10-factors64-lr0.001",
+      "fit_s": 43.4,
+      "rec_s": 1.4,
+      "ndcg@10": 0.013671,
+      "ndcg@10_ci": [
+        0.011334,
+        0.016333
+      ],
+      "recall@10": 0.022506,
+      "coverage@10": 0.064998
+    },
+    {
+      "model": "mf_bce",
+      "params": {
+        "factors": 64,
+        "lr": 0.001,
+        "epochs": 20
+      },
+      "run_id": "mf_bce__all_2core__s0__val__epochs20-factors64-lr0.001",
+      "fit_s": 85.77,
+      "rec_s": 1.27,
+      "ndcg@10": 0.020412,
+      "ndcg@10_ci": [
+        0.017209,
+        0.023722
+      ],
+      "recall@10": 0.034312,
+      "coverage@10": 0.195398
+    },
+    {
+      "model": "mf_bce",
+      "params": {
+        "factors": 64,
+        "lr": 0.001,
+        "epochs": 40
+      },
+      "run_id": "mf_bce__all_2core__s0__val__epochs40-factors64-lr0.001",
+      "fit_s": 148.43,
+      "rec_s": 1.24,
+      "ndcg@10": 0.024467,
+      "ndcg@10_ci": [
+        0.021238,
+        0.02805
+      ],
+      "recall@10": 0.041525,
+      "coverage@10": 0.335083
+    },
+    {
+      "model": "mf_bce",
+      "params": {
+        "factors": 64,
+        "lr": 0.005,
+        "epochs": 10
+      },
+      "run_id": "mf_bce__all_2core__s0__val__epochs10-factors64-lr0.005",
+      "fit_s": 42.94,
+      "rec_s": 1.15,
+      "ndcg@10": 0.023258,
+      "ndcg@10_ci": [
+        0.020023,
+        0.027136
+      ],
+      "recall@10": 0.037316,
+      "coverage@10": 0.348002
+    },
+    {
+      "model": "mf_bce",
+      "params": {
+        "factors": 64,
+        "lr": 0.005,
+        "epochs": 20
+      },
+      "run_id": "mf_bce__all_2core__s0__val__epochs20-factors64-lr0.005",
+      "fit_s": 190.23,
+      "rec_s": 1.81,
+      "ndcg@10": 0.021871,
+      "ndcg@10_ci": [
+        0.018551,
+        0.025738
+      ],
+      "recall@10": 0.034745,
+      "coverage@10": 0.499394
+    },
+    {
+      "model": "mf_bce",
+      "params": {
+        "factors": 64,
+        "lr": 0.005,
+        "epochs": 40
+      },
+      "run_id": "mf_bce__all_2core__s0__val__epochs40-factors64-lr0.005",
+      "fit_s": 377.57,
+      "rec_s": 1.89,
+      "ndcg@10": 0.02028,
+      "ndcg@10_ci": [
+        0.017208,
+        0.023724
+      ],
+      "recall@10": 0.033525,
+      "coverage@10": 0.679451
+    },
+    {
+      "model": "bpr",
+      "params": {
+        "factors": 32,
+        "lr": 0.001,
+        "epochs": 10
+      },
+      "run_id": "bpr__all_2core__s0__val__epochs10-factors32-lr0.001",
+      "fit_s": 47.81,
+      "rec_s": 1.88,
+      "ndcg@10": 0.020165,
+      "ndcg@10_ci": [
+        0.017062,
+        0.023327
+      ],
+      "recall@10": 0.035226,
+      "coverage@10": 0.169964
+    },
+    {
+      "model": "bpr",
+      "params": {
+        "factors": 32,
+        "lr": 0.001,
+        "epochs": 20
+      },
+      "run_id": "bpr__all_2core__s0__val__epochs20-factors32-lr0.001",
+      "fit_s": 92.04,
+      "rec_s": 1.63,
+      "ndcg@10": 0.024379,
+      "ndcg@10_ci": [
+        0.020619,
+        0.028073
+      ],
+      "recall@10": 0.042775,
+      "coverage@10": 0.248688
+    },
+    {
+      "model": "bpr",
+      "params": {
+        "factors": 32,
+        "lr": 0.001,
+        "epochs": 40
+      },
+      "run_id": "bpr__all_2core__s0__val__epochs40-factors32-lr0.001",
+      "fit_s": 182.41,
+      "rec_s": 1.71,
+      "ndcg@10": 0.024563,
+      "ndcg@10_ci": [
+        0.02083,
+        0.02838
+      ],
+      "recall@10": 0.041548,
+      "coverage@10": 0.363343
+    },
+    {
+      "model": "bpr",
+      "params": {
+        "factors": 32,
+        "lr": 0.005,
+        "epochs": 10
+      },
+      "run_id": "bpr__all_2core__s0__val__epochs10-factors32-lr0.005",
+      "fit_s": 44.73,
+      "rec_s": 1.74,
+      "ndcg@10": 0.022578,
+      "ndcg@10_ci": [
+        0.019098,
+        0.026305
+      ],
+      "recall@10": 0.038201,
+      "coverage@10": 0.355672
+    },
+    {
+      "model": "bpr",
+      "params": {
+        "factors": 32,
+        "lr": 0.005,
+        "epochs": 20
+      },
+      "run_id": "bpr__all_2core__s0__val__epochs20-factors32-lr0.005",
+      "fit_s": 95.48,
+      "rec_s": 1.6,
+      "ndcg@10": 0.022076,
+      "ndcg@10_ci": [
+        0.018691,
+        0.025395
+      ],
+      "recall@10": 0.040086,
+      "coverage@10": 0.460234
+    },
+    {
+      "model": "bpr",
+      "params": {
+        "factors": 32,
+        "lr": 0.005,
+        "epochs": 40
+      },
+      "run_id": "bpr__all_2core__s0__val__epochs40-factors32-lr0.005",
+      "fit_s": 184.22,
+      "rec_s": 1.68,
+      "ndcg@10": 0.020878,
+      "ndcg@10_ci": [
+        0.018107,
+        0.024058
+      ],
+      "recall@10": 0.037271,
+      "coverage@10": 0.559952
+    },
+    {
+      "model": "bpr",
+      "params": {
+        "factors": 64,
+        "lr": 0.001,
+        "epochs": 10
+      },
+      "run_id": "bpr__all_2core__s0__val__epochs10-factors64-lr0.001",
+      "fit_s": 97.81,
+      "rec_s": 1.58,
+      "ndcg@10": 0.024576,
+      "ndcg@10_ci": [
+        0.021481,
+        0.028094
+      ],
+      "recall@10": 0.042501,
+      "coverage@10": 0.20872
+    },
+    {
+      "model": "bpr",
+      "params": {
+        "factors": 64,
+        "lr": 0.001,
+        "epochs": 20
+      },
+      "run_id": "bpr__all_2core__s0__val__epochs20-factors64-lr0.001",
+      "fit_s": 188.03,
+      "rec_s": 1.71,
+      "ndcg@10": 0.025704,
+      "ndcg@10_ci": [
+        0.022247,
+        0.029442
+      ],
+      "recall@10": 0.04453,
+      "coverage@10": 0.315301
+    },
+    {
+      "model": "bpr",
+      "params": {
+        "factors": 64,
+        "lr": 0.001,
+        "epochs": 40
+      },
+      "run_id": "bpr__all_2core__s0__val__epochs40-factors64-lr0.001",
+      "fit_s": 342.98,
+      "rec_s": 1.52,
+      "ndcg@10": 0.028592,
+      "ndcg@10_ci": [
+        0.024697,
+        0.032831
+      ],
+      "recall@10": 0.048349,
+      "coverage@10": 0.4457
+    },
+    {
+      "model": "bpr",
+      "params": {
+        "factors": 64,
+        "lr": 0.005,
+        "epochs": 10
+      },
+      "run_id": "bpr__all_2core__s0__val__epochs10-factors64-lr0.005",
+      "fit_s": 94.39,
+      "rec_s": 1.61,
+      "ndcg@10": 0.02498,
+      "ndcg@10_ci": [
+        0.021663,
+        0.028541
+      ],
+      "recall@10": 0.044258,
+      "coverage@10": 0.393621
+    },
+    {
+      "model": "bpr",
+      "params": {
+        "factors": 64,
+        "lr": 0.005,
+        "epochs": 20
+      },
+      "run_id": "bpr__all_2core__s0__val__epochs20-factors64-lr0.005",
+      "fit_s": 178.86,
+      "rec_s": 1.7,
+      "ndcg@10": 0.026427,
+      "ndcg@10_ci": [
+        0.022864,
+        0.030117
+      ],
+      "recall@10": 0.046112,
+      "coverage@10": 0.467097
+    },
+    {
+      "model": "bpr",
+      "params": {
+        "factors": 64,
+        "lr": 0.005,
+        "epochs": 40
+      },
+      "run_id": "bpr__all_2core__s0__val__epochs40-factors64-lr0.005",
+      "fit_s": 311.52,
+      "rec_s": 1.45,
+      "ndcg@10": 0.02589,
+      "ndcg@10_ci": [
+        0.022184,
+        0.029714
+      ],
+      "recall@10": 0.043117,
+      "coverage@10": 0.54784
+    },
+    {
+      "model": "lightfm",
+      "params": {
+        "no_components": 32,
+        "epochs": 10,
+        "loss": "warp"
+      },
+      "run_id": "lightfm__all_2core__s0__val__epochs10-losswarp-no_components32",
+      "fit_s": 88.01,
+      "rec_s": 1.57,
+      "ndcg@10": 0.02351,
+      "ndcg@10_ci": [
+        0.020098,
+        0.027115
+      ],
+      "recall@10": 0.041204,
+      "coverage@10": 0.645539
+    },
+    {
+      "model": "lightfm",
+      "params": {
+        "no_components": 32,
+        "epochs": 10,
+        "loss": "bpr"
+      },
+      "run_id": "lightfm__all_2core__s0__val__epochs10-lossbpr-no_components32",
+      "fit_s": 41.57,
+      "rec_s": 1.69,
+      "ndcg@10": 0.018215,
+      "ndcg@10_ci": [
+        0.015422,
+        0.021186
+      ],
+      "recall@10": 0.033307,
+      "coverage@10": 0.501413
+    },
+    {
+      "model": "lightfm",
+      "params": {
+        "no_components": 32,
+        "epochs": 30,
+        "loss": "warp"
+      },
+      "run_id": "lightfm__all_2core__s0__val__epochs30-losswarp-no_components32",
+      "fit_s": 416.58,
+      "rec_s": 1.12,
+      "ndcg@10": 0.020532,
+      "ndcg@10_ci": [
+        0.01714,
+        0.02399
+      ],
+      "recall@10": 0.035215,
+      "coverage@10": 0.733549
+    },
+    {
+      "model": "lightfm",
+      "params": {
+        "no_components": 32,
+        "epochs": 30,
+        "loss": "bpr"
+      },
+      "run_id": "lightfm__all_2core__s0__val__epochs30-lossbpr-no_components32",
+      "fit_s": 111.37,
+      "rec_s": 1.53,
+      "ndcg@10": 0.020524,
+      "ndcg@10_ci": [
+        0.01757,
+        0.023703
+      ],
+      "recall@10": 0.036016,
+      "coverage@10": 0.632216
+    },
+    {
+      "model": "lightfm",
+      "params": {
+        "no_components": 64,
+        "epochs": 10,
+        "loss": "warp"
+      },
+      "run_id": "lightfm__all_2core__s0__val__epochs10-losswarp-no_components64",
+      "fit_s": 153.87,
+      "rec_s": 1.59,
+      "ndcg@10": 0.022297,
+      "ndcg@10_ci": [
+        0.019072,
+        0.025962
+      ],
+      "recall@10": 0.036852,
+      "coverage@10": 0.708518
+    },
+    {
+      "model": "lightfm",
+      "params": {
+        "no_components": 64,
+        "epochs": 10,
+        "loss": "bpr"
+      },
+      "run_id": "lightfm__all_2core__s0__val__epochs10-lossbpr-no_components64",
+      "fit_s": 55.55,
+      "rec_s": 1.4,
+      "ndcg@10": 0.019338,
+      "ndcg@10_ci": [
+        0.016312,
+        0.02268
+      ],
+      "recall@10": 0.034175,
+      "coverage@10": 0.582963
+    },
+    {
+      "model": "lightfm",
+      "params": {
+        "no_components": 64,
+        "epochs": 30,
+        "loss": "warp"
+      },
+      "run_id": "lightfm__all_2core__s0__val__epochs30-losswarp-no_components64",
+      "fit_s": 739.56,
+      "rec_s": 1.22,
+      "ndcg@10": 0.018144,
+      "ndcg@10_ci": [
+        0.015105,
+        0.020961
+      ],
+      "recall@10": 0.030935,
+      "coverage@10": 0.76302
+    },
+    {
+      "model": "lightfm",
+      "params": {
+        "no_components": 64,
+        "epochs": 30,
+        "loss": "bpr"
+      },
+      "run_id": "lightfm__all_2core__s0__val__epochs30-lossbpr-no_components64",
+      "fit_s": 126.09,
+      "rec_s": 1.2,
+      "ndcg@10": 0.022266,
+      "ndcg@10_ci": [
+        0.018835,
+        0.025931
+      ],
+      "recall@10": 0.037491,
+      "coverage@10": 0.676625
+    }
+  ]
+}

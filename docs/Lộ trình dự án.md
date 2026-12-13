@@ -10,17 +10,17 @@
 | Bước | Nội dung | Trạng thái | Người phụ trách |
 |---|---|---|---|
 | — | Làm sạch, chia dữ liệu · metric, bootstrap · Popular, ItemKNN, ALS · bộ gắn cờ · pilot · hình h1–h5 | ✅ Xong | — |
-| B0 | Dọn nền (sửa `pytest`, cập nhật tài liệu, chốt hướng AI) | 🟨 Đã sửa `pytest` (73 passed, 2 skipped) và `DO_AN.md`, **chưa commit**; còn chốt hướng AI | Thiên Bảo |
+| B0 | Dọn nền (sửa `pytest`, cập nhật tài liệu, chốt hướng AI) | ✅ **Xong** (12/2026): đã sửa `pytest`, cập nhật `DO_AN.md`, chốt IE212 làm giàu văn bản phân tán bằng `PySpark mapInPandas + ViSoBERT` (`bigdata/spark_ai.py`) | Thiên Bảo |
 | **B1** | **Gán nhãn tay → chốt λ** | ✅ **Xong** (12/2026): λ dup_content 0 · promo 0,13 · burst 0,033; kappa 0,626 (68 dòng) · `docs/Giao việc B1 - An Bình, Phúc Bảo - Gán nhãn tay.md` | An Bình, Phúc Bảo |
-| B2 | Cài BPR, MF-BCE, LightFM | 🟨 Đã giao · `docs/Giao việc B2 - Cài BPR, MF-BCE, LightFM.md` | ____ (Thiên Bảo điền) |
-| B3 | Giai đoạn 1: chọn bản dữ liệu (144 lần huấn luyện) | 🟨 Đã giao (chạy ngay 72 lần với 3 mô hình, chốt khi B2 xong) · `docs/Giao việc B3 - An Bình - Giai đoạn 1 và trọng số tin cậy.md` | An Bình |
+| B2 | Cài BPR, MF-BCE, LightFM | ✅ **Xong** (13/12/2026): đã cài `mf_bce`, `bpr`, `lightfm` (PyTorch), 93 test qua, chốt siêu tham số trên val `all_2core` vào `recsys/config.py` | Thiên Bảo |
+| B3 | Giai đoạn 1: chọn bản dữ liệu (144 lần huấn luyện) | 🟨 Đã merge phần 3 mô hình nền (72/144 lần, tạm chọn `all_0core`); chờ chạy nốt 3 mô hình B2 · `results/stage1/stage1_summary.json` | An Bình |
 | B4 | Sinh dữ liệu tấn công | 🟨 Đã giao viết code (chạy thật **chờ B1, B3**) · `docs/Giao việc B4 - Phú Cường - Viết code tấn công.md` | Phú Cường |
 | B5 | Cài 3 biện pháp | 🟨 Đã giao: T-CE/R-CE · `docs/Giao việc B5 - Nhật Bảo - T-CE và R-CE.md`; lọc cứng + trọng số tin cậy nằm trong file giao việc B3 (phần B) | Nhật Bảo (T-CE/R-CE), An Bình (lọc cứng, trọng số) |
 | B6 | Giai đoạn 2: thí nghiệm chính (810 lần huấn luyện) | ⬜ Chưa làm | chưa phân công |
-| B7 | Big data IE212 | 🟨 Đã giao: chạy notebook ra kết quả thật, đo tăng tốc giai đoạn 1, sửa Chương 4 · `docs/Giao việc B7 - Phúc Bảo - Big data IE212.md` | Phúc Bảo |
+| B7 | Big data IE212 | 🟨 Đã merge kết quả Kaggle (6 JSON + `bd1–bd5`, parity 115/115, ViSoBERT 686 rev/s); còn Phần C `runner_speedup` · `results/bigdata/` | Phúc Bảo |
 | B8 | Báo cáo và slide cuối kỳ (DS300 + IE212) | ⬜ Chưa làm | chưa phân công |
 
-**Tóm tắt:** phần chuẩn bị, pilot và B1 (chốt λ) đã xong. Việc gấp nhất bây giờ là **B2 và B3**: B4 chỉ chạy thật được khi B3 chọn xong bản dữ liệu, mà B3 cần đủ 6 mô hình của B2. **B5 và B7** làm song song.
+**Tóm tắt:** phần chuẩn bị, pilot, B0, B1 (chốt λ) và B2 (đủ 6 mô hình) đã xong. Việc gấp nhất bây giờ là **B3** (chạy đủ 6 mô hình để chọn bản dữ liệu cho B4) và **B7** (Phúc Bảo đang chạy notebook IE212 ra số thật). **B4, B5** làm song song.
 
 ---
 
@@ -29,9 +29,9 @@
 ```mermaid
 flowchart LR
     X["Đã xong<br/>làm sạch dữ liệu · metric<br/>3 mô hình · bộ gắn cờ · pilot"]:::done
-    B0["B0. Dọn nền"]:::doing
+    B0["B0. Dọn nền<br/>XONG"]:::done
     B1["B1. Gán nhãn tay → chốt λ<br/>XONG"]:::done
-    B2["B2. Cài BPR, MF-BCE, LightFM"]:::doing
+    B2["B2. Cài BPR, MF-BCE, LightFM<br/>XONG"]:::done
     B3["B3. Giai đoạn 1<br/>chọn bản dữ liệu<br/>⬅ ĐANG Ở ĐÂY"]:::here
     B4["B4. Sinh dữ liệu tấn công"]:::doing
     B5["B5. Cài 3 biện pháp"]:::doing
@@ -195,9 +195,10 @@ flowchart LR
 1. Chạy notebook `bigdata/notebooks/ie212_colab.ipynb` để có kết quả thật trong `results/bigdata/`:
    - kiểm tra Spark và pandas ra cùng kết quả (`bigdata.etl`);
    - so sánh ALS của Spark MLlib với thư viện implicit (`bigdata.spark_als`);
-   - đo tốc độ khi nhân dữ liệu 1×/5×/10× và khi dùng 1/2/4 core (`bigdata.benchmark`).
+   - đo tốc độ khi nhân dữ liệu 1×/5×/10× và khi dùng 1/2/4 core (`bigdata.benchmark`);
+   - làm giàu dữ liệu văn bản phân tán bằng PySpark `mapInPandas` + ViSoBERT (`bigdata.spark_ai`), đo thông lượng/scaling và đối chiếu với 3 cờ thủ công + nhãn tay B1.
 2. Dùng `bigdata.runner` để chạy các lần huấn luyện của B6 song song.
-3. Nếu B0 chọn hướng AI thì thêm phần đó vào đây.
+3. Khung và phân công báo cáo cuối kỳ IE212 ở `docs/Báo cáo cuối kỳ IE212 - Khung và phân công.md`.
 
 **Câu trả lời cho câu hỏi "dữ liệu có lớn không":** dữ liệu thô nhỏ (làm sạch bằng pandas mất khoảng 20 giây). Phần nặng là khoảng 950 lần huấn luyện độc lập (pilot 12 + giai đoạn 1 là 144 + giai đoạn 2 là 810), nên dùng Spark để phân phối và đo mức tăng tốc. Phần nhân bản dữ liệu dùng để thử quy mô.
 
@@ -221,9 +222,9 @@ flowchart LR
 
 | # | Quyết định | Ảnh hưởng | Cần chốt trước |
 |---|---|---|---|
-| 1 | Hướng AI cho IE212: (a), (b), (c) hay (d) | Có thể đổi bộ gắn cờ và thêm việc cho B7 | B4 |
-| 2 | Hạn nộp cuối kỳ DS300 và IE212 | Đặt hạn cho từng bước; quyết định chạy 5 hay 3 seed | Giao việc B2 |
-| 3 | Người phụ trách B2–B6, B8 | | Giao việc B2 |
+| 1 | ~~Hướng AI cho IE212~~ — **Đã chốt:** PySpark `mapInPandas` + ViSoBERT (`bigdata/spark_ai.py`, tách biệt với 3 cờ DS300) | Thêm bước xử lý văn bản phân tán cho B7 | Đã xong |
+| 2 | Hạn nộp cuối kỳ DS300 và IE212 | Đặt hạn cho từng bước; quyết định chạy 5 hay 3 seed | B6 |
+| 3 | Người phụ trách B6, B8 (DS300) | | B6 |
 
 ---
 
@@ -231,7 +232,7 @@ flowchart LR
 
 Tóm tắt, chi tiết ở `docs/DO_AN.md` mục 4.3:
 1. Không in hay ghi nội dung review của từng người, không ghi `user_id` kèm nội dung. Chỉ dùng số tổng hợp.
-2. Không đưa `data/` lên GitHub. Không gửi nội dung review cho dịch vụ AI bên ngoài.
+2. Không công bố dữ liệu thô ra ngoài nhóm (repo giữ chế độ Private; chỉ chia sẻ nội bộ qua `tiki_data_raw.zip`/Drive riêng; không commit `data/`, `*.parquet`, `mau_gan_nhan*.csv`). Không gửi nội dung review cho dịch vụ AI bên ngoài.
 3. Không bịa số: mọi số trong báo cáo hay slide đều từ lần chạy thật.
 4. Test không bao giờ bị lọc bằng bộ gắn cờ. λ và ngưỡng cố định trước khi sinh dữ liệu tấn công. Tài khoản giả chỉ có trong train.
 5. Chọn tham số theo validation, không theo test. Mọi hàm ngẫu nhiên nhận `seed` tường minh.

@@ -11,16 +11,16 @@
 |---|---|---|
 | Làm sạch, chia dữ liệu (8 biến thể) | Xong | `recsys/prep/`, `results/prep_summary.json` |
 | Metric, bootstrap | Xong | `recsys/evaluation/` |
-| Popular, ItemKNN, ALS | Xong | `recsys/models/` |
+| Popular, ItemKNN, ALS, BPR, MF-BCE, LightFM | Xong (đã chốt siêu tham số trên val `all_2core`) | `recsys/models/`, `recsys/config.py` |
 | Bộ gắn cờ 3 dấu hiệu | Xong; từ khóa, ngưỡng và λ **đã chốt** | `recsys/mitigation/flags.py`, `recsys/config.py` |
 | Pilot → quyết định **giữ RQ3** | Xong | `recsys/experiments/pilot.py`, `results/pilot/` |
 | Hình cho báo cáo (h1–h5) | Xong | `results/figures/` |
 | Gán nhãn tay → λ | Xong: λ dup_content 0 · promo 0,13 · burst 0,033; kappa 0,626 (68 dòng) | `data/labels/` (chỉ trên máy) |
 | Báo cáo giữa kỳ | **Đang viết** | mục 2 bên dưới |
-| Big data IE212 (PySpark ETL, Spark ALS, runner, benchmark) | Có code (chạy Colab), chưa có kết quả | `bigdata/`, `bigdata/README.md` |
-| BPR, MF-BCE, LightFM, tấn công, giai đoạn 1–2 | Chưa | mục 5 (`docs/Lộ trình dự án.md`) |
+| Big data IE212 (PySpark ETL, Spark ALS, runner, benchmark, Spark AI) | Đã có kết quả thật trên Kaggle (6 JSON + 5 hình `bd1–bd5`; còn Phần C speedup) | `bigdata/`, `results/bigdata/` |
+| Giai đoạn 1–2, tấn công, T-CE/R-CE | Đang làm (B3 đã xong 72/144 lần của 3 mô hình nền) | mục 5 (`docs/Lộ trình dự án.md`) |
 
-Code và kết quả nằm trên nhánh `main`. `pytest -q` phải ra **73 passed, 2 skipped** trên máy chưa cài PySpark (75 passed khi có PySpark + Java).
+Code và kết quả nằm trên nhánh `main`. `pytest -q` phải ra **106 passed, 3 skipped** trên máy chưa cài PySpark (tăng thêm 8 test sau khi gộp PR #3 `feat/B5-trust`).
 
 ### Chuẩn bị máy (ai cần chạy code)
 ```powershell
@@ -213,12 +213,12 @@ Sản phẩm chung cho 2 môn: IE212 (PySpark, `bigdata/`), DS300 (`recsys/`). M
 - **RQ4:** lọc cứng, trọng số tin cậy, T-CE/R-CE phục hồi được bao nhiêu (trên cùng nền MF-BCE)?
 
 ### 4.2 Dữ liệu
-`data/raw/` không lên GitHub, không sửa. `reviews_anonymized.jsonl`: `review_id, user_id, product_id, rating, title, content, thank_count, created_at (unix giây), is_verified_purchase`. `products.jsonl`: `product_id, sku, name, category, brand_name, price, original_price, discount_rate, rating_average, review_count, all_time_quantity_sold, short_description, specifications, thumbnail_url, crawled_at`. Số liệu kiểm ở mục 3.1; prep tự đối chiếu với `config.EXPECTED*` và dừng nếu lệch.
+Dữ liệu thô chỉ chia sẻ nội bộ trong repo **Private** (`tiki_data_raw.zip`) hoặc Drive riêng của nhóm; không công bố công khai, không sửa `data/raw/`, không commit thư mục giải nén `data/` hay file `.parquet`. `reviews_anonymized.jsonl`: `review_id, user_id, product_id, rating, title, content, thank_count, created_at (unix giây), is_verified_purchase`. `products.jsonl`: `product_id, sku, name, category, brand_name, price, original_price, discount_rate, rating_average, review_count, all_time_quantity_sold, short_description, specifications, thumbnail_url, crawled_at`. Số liệu kiểm ở mục 3.1; prep tự đối chiếu với `config.EXPECTED*` và dừng nếu lệch.
 Nội dung dài > 20 ký tự lặp ≥ 5 lần: 202 nội dung / 1.823 review khi chỉ strip; 228 / 2.200 theo chuẩn hóa của cờ `dup_content` (lowercase, gộp khoảng trắng).
 
 ### 4.3 Quy tắc bắt buộc
-1. **Quyền riêng tư:** không in/ghi `user_id` kèm nội dung review hay nội dung review của từng người; kết quả chỉ ở dạng tổng hợp; SĐT → `[sdt]`, email → `[email]` ngay ở prep.
-2. Không công bố dữ liệu thô; không đưa `data/` lên Git. 3. Không cào thêm; giữ nguyên `crawler/`.
+1. **Quyền riêng tư:** không in/ghi `user_id` kèm nội dung review hay nội dung review của từng người; kết quả chỉ ở dạng tổng hợp; SĐT → `[sdt]`, email → `[email]` ngay ở prep; mọi model AI (như `bigdata/spark_ai.py`) chạy cục bộ hoặc trên Colab/Kaggle, tuyệt đối không gửi nội dung review ra dịch vụ AI bên ngoài.
+2. Không công bố dữ liệu thô ra ngoài nhóm (repo giữ chế độ **Private**, chỉ chia sẻ nội bộ qua `tiki_data_raw.zip`/Drive riêng của nhóm; không commit thư mục giải nén `data/`, `*.parquet`, `per_user.parquet`, `mau_gan_nhan*.csv`). 3. Không cào thêm; giữ nguyên `crawler/`.
 4. Không bịa số: mọi số trong báo cáo/README/PR đến từ lần chạy thật.
 5. **Chống đánh giá vòng tròn:** test không bao giờ bị lọc bằng bộ gắn cờ; ngưỡng và λ cố định trong `recsys/config.py` trước khi sinh dữ liệu tấn công; hồ sơ giả chỉ trong train, metric chỉ trên user thật.
 6. Không chọn tham số theo test: mọi lựa chọn dựa trên validation. 7. Hàm ngẫu nhiên nhận `seed` tường minh.
@@ -227,7 +227,7 @@ Nội dung dài > 20 ký tự lặp ≥ 5 lần: 202 nội dung / 1.823 review k
 ```
 recsys/  config.py (mọi tham số) · schema.py (quy ước bảng, RunConfig)
          prep/ · models/ · attacks/ · mitigation/ · evaluation/ · experiments/ · notebooks/
-bigdata/ config.py · etl.py · spark_als.py · runner.py · benchmark.py · notebooks/ie212_colab.ipynb
+bigdata/ config.py · etl.py · spark_als.py · runner.py · benchmark.py · spark_ai.py · notebooks/ie212_colab.ipynb
 tests/   conftest.py · recsys/ · bigdata/ (dữ liệu giả, không đọc data/raw)
 results/ {pilot,stage1,stage2,bigdata,figures}/
 ```
@@ -241,9 +241,9 @@ results/ {pilot,stage1,stage2,bigdata,figures}/
 | Popular | đếm tương tác | tổng w | xong |
 | ItemKNN | cosine giữa cột, k láng giềng | R có trọng số trước khi tính cosine | xong |
 | ALS | `implicit` | c = 1 + α·w | xong |
-| BPR | `implicit` hoặc torch | nhân w vào loss cặp (u,i,j), i dương | chưa |
-| MF-BCE | torch, BCE, 4 âm / 1 dương | nhân w vào số hạng dương | chưa |
-| LightFM | `lightfm`, đặc trưng sản phẩm | không dùng w | chưa |
+| BPR | torch (`recsys/models/bpr.py`) | nhân w vào loss cặp (u,i,j), i dương | xong |
+| MF-BCE | torch (`recsys/models/mf_bce.py`), BCE, 4 âm / 1 dương | nhân w vào số hạng dương | xong |
+| LightFM | torch theo Kula 2015 (`recsys/models/lightfm_model.py`), đặc trưng sản phẩm | không dùng w | xong |
 
 **4.5.3 Đánh giá.** Ground truth = sản phẩm user tương tác trong val/test; gợi ý loại sản phẩm đã có trong train. Metric theo từng user rồi lấy trung bình: Recall@K, NDCG@K (K = 10, 20), coverage, Jaccard@10; tấn công: hit ratio@K, prediction shift (so cùng mô hình, cùng seed trên dữ liệu sạch). RQ1–RQ4 trên user warm; Popular và LightFM báo thêm cold. Bootstrap 1.000 lần trên vectơ metric theo user, CI 95% percentile; bootstrap cặp khi so hai phiên bản; khoảng chứa 0 → "không phân biệt được". Mỗi lần chạy lưu `results/<stage>/<run_id>/per_user.parquet` (user đã băm) và `summary.json`.
 
