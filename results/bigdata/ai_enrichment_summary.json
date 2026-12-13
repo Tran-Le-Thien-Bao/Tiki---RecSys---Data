@@ -1,0 +1,140 @@
+{
+  "n_reviews_total": 353035,
+  "n_reviews_with_text": 139595,
+  "n_reviews_empty_text": 213440,
+  "pct_with_text": 0.3954,
+  "threshold": 0.5,
+  "n_ai_flagged": 44467,
+  "pct_ai_flagged_of_text": 0.3185,
+  "pct_ai_flagged_of_all": 0.126,
+  "p_spam_stats": {
+    "mean": 0.3211,
+    "median": 0.0403,
+    "p75": 0.7837,
+    "p90": 0.9793,
+    "p95": 0.987,
+    "p99": 0.9929,
+    "rate_ge_05": 0.3185,
+    "rate_ge_07": 0.2745,
+    "rate_ge_09": 0.2018
+  },
+  "by_rating": {
+    "1": {
+      "n_total": 5016,
+      "n_with_text": 4965,
+      "n_ai_flagged": 969,
+      "ai_flag_rate": 0.1952,
+      "mean_p_spam": 0.2043
+    },
+    "2": {
+      "n_total": 2376,
+      "n_with_text": 2336,
+      "n_ai_flagged": 333,
+      "ai_flag_rate": 0.1426,
+      "mean_p_spam": 0.1581
+    },
+    "3": {
+      "n_total": 5366,
+      "n_with_text": 4737,
+      "n_ai_flagged": 799,
+      "ai_flag_rate": 0.1687,
+      "mean_p_spam": 0.1811
+    },
+    "4": {
+      "n_total": 29656,
+      "n_with_text": 11864,
+      "n_ai_flagged": 3538,
+      "ai_flag_rate": 0.2982,
+      "mean_p_spam": 0.3014
+    },
+    "5": {
+      "n_total": 310621,
+      "n_with_text": 115693,
+      "n_ai_flagged": 38828,
+      "ai_flag_rate": 0.3356,
+      "mean_p_spam": 0.3371
+    }
+  },
+  "vs_manual_flags": {
+    "dup_content": {
+      "n_reviews": 2200,
+      "n_with_text": 2200,
+      "n_ai_flagged": 736,
+      "ai_flag_rate": 0.3345,
+      "mean_p_spam": 0.3148
+    },
+    "promo": {
+      "n_reviews": 688,
+      "n_with_text": 688,
+      "n_ai_flagged": 172,
+      "ai_flag_rate": 0.25,
+      "mean_p_spam": 0.2438
+    },
+    "burst": {
+      "n_reviews": 14594,
+      "n_with_text": 4320,
+      "n_ai_flagged": 1521,
+      "ai_flag_rate": 0.3521,
+      "mean_p_spam": 0.3478
+    },
+    "any_manual_flag": {
+      "n_reviews": 16883,
+      "n_with_text": 6609,
+      "n_ai_flagged": 2235,
+      "ai_flag_rate": 0.3382,
+      "mean_p_spam": 0.3313
+    },
+    "no_manual_flag": {
+      "n_reviews": 336152,
+      "n_with_text": 132986,
+      "n_ai_flagged": 42232,
+      "ai_flag_rate": 0.3176,
+      "mean_p_spam": 0.3206
+    }
+  },
+  "run_meta": {
+    "model_name": "visolex/visobert-spam-binary",
+    "device": "cuda",
+    "batch_size": 64,
+    "max_length": 128,
+    "threshold": 0.5,
+    "num_partitions": 1,
+    "checkpoint_revision": "fe092af8120ce1070a4730cd05a1e4f4f3f5af75",
+    "strict_state_dict": true,
+    "tensors": 201,
+    "loader": "XLMRobertaModel + CLS + Linear(768,2)",
+    "spark_master": "local[1]",
+    "elapsed_s": 203.425,
+    "throughput_reviews_per_s": 686.22,
+    "cpu_count": 4
+  },
+  "core_scaling": [
+    {
+      "cores": 1,
+      "n_sample": 1200,
+      "n_ai_flagged": 360,
+      "elapsed_s": 223.889,
+      "throughput_reviews_per_s": 5.36,
+      "speedup": 1.0,
+      "efficiency": 1.0
+    },
+    {
+      "cores": 2,
+      "n_sample": 1200,
+      "n_ai_flagged": 360,
+      "elapsed_s": 123.43,
+      "throughput_reviews_per_s": 9.72,
+      "speedup": 1.814,
+      "efficiency": 0.907
+    },
+    {
+      "cores": 4,
+      "n_sample": 1200,
+      "n_ai_flagged": 360,
+      "elapsed_s": 119.445,
+      "throughput_reviews_per_s": 10.05,
+      "speedup": 1.874,
+      "efficiency": 0.469
+    }
+  ]
+}

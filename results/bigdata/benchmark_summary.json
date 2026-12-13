@@ -1,0 +1,125 @@
+{
+  "cpu_count": 4,
+  "scales": [
+    1,
+    5,
+    10
+  ],
+  "pandas_vs_spark": [
+    {
+      "scale": 1,
+      "pandas": {
+        "status": "ok",
+        "elapsed_s": 20.029,
+        "peak_py_mb": 343.09,
+        "rss_mb": 679.53,
+        "n_rows": 353035,
+        "n_2core": 173263,
+        "n_flagged_pairs": 2810
+      },
+      "pyspark": {
+        "status": "ok",
+        "elapsed_s": 29.619,
+        "rss_mb": 632.32,
+        "n_2core": 173263,
+        "n_flagged_pairs": 2810
+      }
+    },
+    {
+      "scale": 5,
+      "pandas": {
+        "status": "ok",
+        "elapsed_s": 100.555,
+        "peak_py_mb": 1712.97,
+        "rss_mb": 1768.3,
+        "n_rows": 1765175,
+        "n_2core": 878206,
+        "n_flagged_pairs": 505435
+      },
+      "pyspark": {
+        "status": "ok",
+        "elapsed_s": 45.064,
+        "rss_mb": 1617.79,
+        "n_2core": 878206,
+        "n_flagged_pairs": 505435
+      }
+    },
+    {
+      "scale": 10,
+      "pandas": {
+        "status": "ok",
+        "elapsed_s": 203.196,
+        "peak_py_mb": 3398.34,
+        "rss_mb": 3277.27,
+        "n_rows": 3530350,
+        "n_2core": 1757468,
+        "n_flagged_pairs": 1010870
+      },
+      "pyspark": {
+        "status": "ok",
+        "elapsed_s": 65.214,
+        "rss_mb": 3085.79,
+        "n_2core": 1757468,
+        "n_flagged_pairs": 1010870
+      }
+    }
+  ],
+  "spark_tuning": [
+    {
+      "config": "naive_jsonl_200p",
+      "scale": 5,
+      "shuffle_partitions": 200,
+      "adaptive": false,
+      "status": "ok",
+      "elapsed_s": 96.537,
+      "rss_mb": 3151.12,
+      "n_2core": 878206,
+      "n_flagged_pairs": 505435
+    },
+    {
+      "config": "parquet_200p",
+      "scale": 5,
+      "shuffle_partitions": 200,
+      "adaptive": false,
+      "status": "ok",
+      "elapsed_s": 75.849,
+      "rss_mb": 3151.12,
+      "n_2core": 878206,
+      "n_flagged_pairs": 505435
+    },
+    {
+      "config": "parquet_tuned",
+      "scale": 5,
+      "shuffle_partitions": 8,
+      "adaptive": true,
+      "status": "ok",
+      "elapsed_s": 41.006,
+      "rss_mb": 3151.12,
+      "n_2core": 878206,
+      "n_flagged_pairs": 505435
+    }
+  ],
+  "core_scaling": [
+    {
+      "cores": 1,
+      "n_configs": 6,
+      "elapsed_s": 47.072,
+      "speedup": 1.0,
+      "efficiency": 1.0
+    },
+    {
+      "cores": 2,
+      "n_configs": 6,
+      "elapsed_s": 25.616,
+      "speedup": 1.838,
+      "efficiency": 0.919
+    },
+    {
+      "cores": 4,
+      "n_configs": 6,
+      "elapsed_s": 26.023,
+      "speedup": 1.809,
+      "efficiency": 0.452
+    }
+  ]
+}
