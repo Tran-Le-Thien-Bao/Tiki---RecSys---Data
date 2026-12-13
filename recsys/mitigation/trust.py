@@ -1,0 +1,67 @@
+"""Hai biện pháp phòng thủ dựa trên cờ: lọc cứng và trọng số tin cậy (docs/DO_AN.md mục 4.5.5).
+
+Chỉ nhìn thấy cờ (dup_content, promo, burst), KHÔNG đọc cột is_fake: ngoài đời không biết tài khoản nào là giả.
+
+Cách dùng: flags = pair_flags(reviews) → train = attach_flags(train, flags) → apply_mitigation(train, ...).
+Khi có tấn công, gọi pair_flags trên review thật GHÉP với review giả, vì cờ dup_content đếm trên toàn bộ dữ liệu.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from recsys import config
+from recsys.mitigation.flags import flag_reviews, flags_by_pair
+
+
+def pair_flags(reviews: pd.DataFrame) -> pd.DataFrame:
+    """Cờ theo cặp. Cột: user_id, product_id, dup_content, promo, burst."""
+    return flags_by_pair(flag_reviews(reviews))
+
+
+def attach_flags(train: pd.DataFrame, flags: pd.DataFrame) -> pd.DataFrame:
+    """Ghép 3 cột cờ vào train theo (user_id, product_id). Cặp không có trong bảng cờ → False.
+
+    Giữ nguyên số dòng, thứ tự dòng và index của train; bảng cờ phải có tối đa một dòng cho mỗi cặp.
+    """
+    keys = ["user_id", "product_id"]
+    cols = list(config.FLAG_NAMES)
+    out = train.drop(columns=cols, errors="ignore").merge(
+        flags[keys + cols], on=keys, how="left", validate="many_to_one")
+    for c in cols:
+        out[c] = out[c].eq(True)   # NaN (không có trong bảng cờ) → False
+    out.index = train.index
+    return out
+
+
+def hard_filter(train: pd.DataFrame, flag_names=config.FLAG_NAMES) -> pd.DataFrame:
+    """Lọc cứng: bỏ mọi dòng có ít nhất một cờ True."""
+    flagged = train[list(flag_names)].any(axis=1)
+    return train[~flagged].reset_index(drop=True)
+
+
+def trust_weight(train: pd.DataFrame, lam: dict[str, float] | None = None,
+                 eps: float = config.TRUST_EPS) -> np.ndarray:
+    """w = max(eps, 1 − min(1, Σ_k lam[k] · cờ_k)), float32, cùng độ dài và thứ tự với train."""
+    if lam is None:
+        if config.TRUST_LAMBDA_IS_PROVISIONAL:
+            raise RuntimeError("config.TRUST_LAMBDA còn tạm: chốt λ trước khi dùng trọng số tin cậy")
+        lam = config.TRUST_LAMBDA
+    penalty = np.zeros(len(train), dtype=float)
+    for name, value in lam.items():
+        penalty += value * train[name].to_numpy(dtype=float)
+    return np.maximum(eps, 1.0 - np.minimum(1.0, penalty)).astype(np.float32)
+
+
+def apply_mitigation(train: pd.DataFrame, mitigation: str | None) -> tuple[pd.DataFrame, np.ndarray | None]:
+    """Trả (train dùng để huấn luyện, sample_weight). train phải đã có 3 cột cờ (xem attach_flags).
+
+    "tce"/"rce" trả nguyên train vì hai biện pháp này nằm trong loss của MF-BCE.
+    """
+    if mitigation is None or mitigation in ("tce", "rce"):
+        return train, None
+    if mitigation == "filter":
+        return hard_filter(train), None
+    if mitigation == "trust":
+        return train, trust_weight(train)
+    raise ValueError(f"biện pháp không hợp lệ: {mitigation!r}")
