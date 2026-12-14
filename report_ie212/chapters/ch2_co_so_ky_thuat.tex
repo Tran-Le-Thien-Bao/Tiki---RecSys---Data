@@ -1,0 +1,55 @@
+% ====================================================================
+% CHƯƠNG 2: CƠ SỞ KỸ THUẬT — Người viết: Nguyễn Hồ Phúc Bảo (~10–12 trang)
+% ====================================================================
+\chapter{CƠ SỞ KỸ THUẬT}
+
+\section{Kiến trúc Apache Spark và PySpark}
+% TODO (Phúc Bảo, ~2.5 trang):
+% - Mô hình Driver, Cluster Manager, Executor; Lazy Evaluation, DAG, Lineage.
+% - So sánh RDD (dùng cho bigdata/runner.py) và DataFrame / Catalyst Optimizer (dùng cho bigdata/etl.py) [zaharia2016apache, armbrust2015spark].
+% - Narrow vs Wide Transformation, Shuffle, Adaptive Query Execution (AQE), cơ chế Checkpoint cắt lineage.
+\textit{[Phúc Bảo viết mục 2.1: kiến trúc Apache Spark, RDD vs DataFrame, Catalyst Optimizer, Shuffle, AQE và Checkpoint \cite{zaharia2016apache,armbrust2015spark}. Có thể kèm sơ đồ kiến trúc Driver--Executor.]}
+
+\section{Định dạng lưu trữ Parquet và kiến trúc Medallion}
+% TODO (Phúc Bảo, ~2 trang):
+% - Lưu trữ hướng hàng (JSONL) vs hướng cột (Apache Parquet): nén Snappy, predicate pushdown, column pruning, lưu sẵn schema.
+% - Kiến trúc Medallion 3 tầng: Bronze (JSONL thô), Silver (làm sạch, che PII), Gold (splits, bảng cờ, điểm AI).
+\textit{[Phúc Bảo viết mục 2.2: so sánh JSONL và Parquet (bảng so sánh), giải thích kiến trúc Medallion Bronze--Silver--Gold.]}
+
+\section{Apache Arrow và xử lý theo lô \texttt{mapInPandas}}
+% TODO (Phúc Bảo, ~2 trang):
+% - Điểm nghẽn của Python UDF truyền thống trong PySpark (tuần tự hóa pickle từng dòng, nạp lại model).
+% - Truyền bộ nhớ dạng cột qua Apache Arrow và giao diện mapInPandas(Iterator[pd.DataFrame]):
+%   nạp trọng số mô hình đúng 1 lần trên mỗi worker process và suy luận theo mini-batch.
+\textit{[Phúc Bảo viết mục 2.3: cơ chế Apache Arrow và \texttt{mapInPandas}, so sánh với Python UDF truyền thống.]}
+
+\section{Spark MLlib ALS cho phản hồi ngầm}
+% TODO (Phúc Bảo, ~1.5 trang):
+% - Phản hồi ngầm (implicit feedback) và hàm mục tiêu ALS (Hu và cs. 2008) [hu2008collaborative, meng2016mllib].
+% - Độ tin cậy c_ui = 1 + alpha * r_ui; tối ưu luân phiên song song trong pyspark.ml.recommendation.ALS.
+Trong bài toán gợi ý từ phản hồi ngầm \cite{hu2008collaborative}, mỗi tương tác được biểu diễn bằng biến chỉ thị $p_{ui} = 1$ (nếu người dùng $u$ đã tương tác với sản phẩm $i$) và độ tin cậy $c_{ui} = 1 + \alpha r_{ui}$. Hàm mục tiêu của thuật toán ALS có dạng:
+\begin{equation}
+  \min_{X, Y} \sum_{u, i} c_{ui} \left(p_{ui} - x_u^\top y_i\right)^2 + \lambda \left(\sum_u \|x_u\|_2^2 + \sum_i \|y_i\|_2^2\right)
+  \label{eq:als}
+\end{equation}
+\textit{[Phúc Bảo viết tiếp mục 2.4: giải thích tối ưu luân phiên trong Spark MLlib ALS \cite{meng2016mllib} và điểm khác biệt với thư viện \texttt{implicit} trên CPU đơn máy.]}
+
+\section{Mô hình ngôn ngữ ViSoBERT và phát hiện review rác tiếng Việt}
+% TODO (Phúc Bảo, ~1.5 trang):
+% - Kiến trúc XLM-RoBERTa tối ưu cho tiếng Việt mạng xã hội/TMĐT (ViSoBERT) [nguyen2023visobert], không cần tách từ.
+% - Bộ dữ liệu ViSpamReviews [dinh2022vispamreviews] và mô hình tiền huấn luyện visolex/visobert-spam-binary.
+% - Cách dùng trong IE212: làm một bước Data Enrichment (biến đổi văn bản -> xác suất p_spam) trên Spark, không tự huấn luyện lại.
+\textit{[Phúc Bảo viết mục 2.5: tổng quan ViSoBERT \cite{nguyen2023visobert}, bộ ViSpamReviews \cite{dinh2022vispamreviews} và vai trò làm giàu dữ liệu văn bản trong pipeline Spark.]}
+
+\section{Thước đo hiệu năng hệ thống dữ liệu lớn và chất lượng gợi ý}
+% TODO (Phúc Bảo, ~1.5 trang):
+% - Hệ số tăng tốc Speedup, Hiệu suất Efficiency, định luật Amdahl, hiệu ứng nghẽn đuôi (straggler).
+% - Thông lượng (reviews/s), bộ nhớ RSS; NDCG@K, Recall@K, Jaccard@10, Bootstrap CI 95%.
+Các chỉ số mở rộng mạnh (Strong Scaling) khi tăng số lõi xử lý từ $1$ lên $p$ được định nghĩa như sau:
+\begin{equation}
+  S_p = \frac{T_1}{T_p}, \qquad E_p = \frac{S_p}{p} = \frac{T_1}{p \cdot T_p}
+  \label{eq:scaling}
+\end{equation}
+trong đó $T_1$ và $T_p$ lần lượt là thời gian thực thi trên $1$ lõi và $p$ lõi. Theo định luật Amdahl, nếu tỉ lệ phần tuần tự không thể song song hóa là $f$, hệ số tăng tốc bị chặn trên bởi $S_p \le \frac{1}{f + (1 - f)/p}$.
+
+\textit{[Phúc Bảo bổ sung phần công thức NDCG@K, Recall@K, Jaccard@10 và khoảng tin cậy Bootstrap 95\% (1.000 lần lấy mẫu lại).]}

@@ -1,0 +1,53 @@
+% ====================================================================
+% CHƯƠNG 3 (PHẦN B: 3.3–3.6) — Người viết: Nguyễn Hồ Phúc Bảo (~7.5 trang)
+% ====================================================================
+
+\section{Thiết kế pipeline PySpark ETL và đối khớp 100\%}
+% TODO (Phúc Bảo, ~2.5 trang):
+% - 6 bước xử lý trong bigdata/etl.py:
+%   1) Đọc Bronze JSONL với schema khai báo rõ.
+%   2) Khử trùng lặp dropDuplicates theo review_id/product_id.
+%   3) Ghi cờ had_phone/had_email trước khi che PII bằng regexp_replace -> ghi Silver Parquet.
+%   4) Nhị phân hóa cặp (user_id, product_id) bằng Window row_number() sắp theo (created_at, review_id).
+%   5) Chia thời gian toàn cục bằng phân vị chính xác (t_val = 06/11/2023; t_test = 02/12/2024), KHÔNG dùng approxQuantile.
+%   6) Lọc k-core ∈ {0, 2, 3, 5} chỉ trên train bằng vòng lặp groupBy + join kèm checkpoint() cắt lineage -> Gold Splits.
+% - 3 cờ Window Functions (dup_content, promo, burst) và hàm compare_parity đối chiếu 115 trường với Pandas.
+\textit{[Phúc Bảo viết mục 3.3: mô tả chi tiết luồng PySpark ETL, cách viết 3 cờ bằng Window Functions, cơ chế \texttt{checkpoint()} cho vòng lặp $k$-core và cơ chế \texttt{compare\_parity}.]}
+
+\section{Spark MLlib ALS và phân phối cấu hình thí nghiệm trên RDD}
+% TODO (Phúc Bảo, ~2 trang):
+% - Trong bigdata/spark_als.py: ánh xạ user_id/product_id (int64) sang int32 liên tiếp qua Window row_number(),
+%   broadcast item_map, huấn luyện pyspark.ml.recommendation.ALS(implicitPrefs=True), loại sản phẩm đã xem bằng left_anti join.
+% - Trong bigdata/runner.py: mô hình hóa mỗi thí nghiệm bằng hàm thuần RunConfig, phân phối qua Spark RDD,
+%   broadcast bảng cờ đã gắn, và cơ chế resume/skip tự bỏ qua các run_id đã có summary.json khi Colab/Kaggle ngắt phiên.
+\textit{[Phúc Bảo viết mục 3.4: thiết kế \texttt{bigdata/spark\_als.py} và khung chạy phân tán \texttt{bigdata/runner.py}.]}
+
+\section{Làm giàu văn bản phân tán bằng \texttt{mapInPandas} và ViSoBERT}
+% TODO (Phúc Bảo, ~2 trang):
+% - Bài toán xử lý dữ liệu phi cấu trúc: chấm điểm nghi rác (p_spam) cho review có nội dung.
+% - 3 tối ưu kỹ thuật cốt lõi trong bigdata/spark_ai.py & bigdata/visobert.py:
+%   1) Lọc sớm tại Spark SQL: tách riêng 213.440 review không nội dung (60,5%) không gửi qua PyTorch.
+%   2) Tải trước snapshot cố định revision fe092af8 trên driver; nạp chặt strict=True đủ 201 tensor
+%      (XLMRobertaModel + CLS + Linear(768,2)) đúng 1 lần trên mỗi worker thông qua mapInPandas & cache tiến trình.
+%   3) Đầu ra tầng Gold (review_ai_scores.parquet, pair_ai_scores.parquet) loại bỏ hoàn toàn cột văn bản thô để bảo đảm quyền riêng tư.
+\textit{[Phúc Bảo viết mục 3.5: kiến trúc pipeline làm giàu dữ liệu văn bản phân tán \texttt{spark\_ai.py} + \texttt{visobert.py}, nhấn mạnh tối ưu lọc sớm ở Spark SQL, nạp mô hình 1 lần/worker và bảo mật tầng Gold.]}
+
+\section{Tổng hợp các quyết định kỹ thuật và kiểm soát chất lượng}
+% TODO (Phúc Bảo, ~1 trang): Giải thích ngắn gọn ý nghĩa của từng quyết định trong Bảng~\ref{tab:design_decisions}
+% và quy trình kiểm thử tự động (pytest + bigdata/report.py).
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{|p{3.8cm}|X|}
+    \hline
+    \textbf{Quyết định kỹ thuật} & \textbf{Lý do lựa chọn} \\ \hline
+    Dùng phân vị chính xác thay vì \texttt{approxQuantile} & Bảo đảm mốc chia thời gian $t_{\text{val}}, t_{\text{test}}$ khớp tuyệt đối 115/115 chỉ số với bản Pandas, tránh lệch tập đánh giá. \\ \hline
+    Gọi \texttt{checkpoint()} mỗi vòng lặp $k$-core & Cắt đồ thị lineage tăng tuyến tính theo số vòng lặp, ngăn lỗi tràn ngăn xếp hoặc cạn bộ nhớ trên Spark. \\ \hline
+    Không phân vùng Parquet theo \texttt{category} & Danh mục Sách chiếm tới 63,4\% tổng tương tác; phân vùng theo danh mục sẽ gây lệch tải (\textit{data skew}) nghiêm trọng. \\ \hline
+    Lọc sớm review rỗng bằng Spark SQL trước \texttt{mapInPandas} & Loại bỏ ngay 213.440 dòng không có văn bản (60,5\%), giảm hơn một nửa khối lượng suy luận Transformer. \\ \hline
+    Khóa revision ViSoBERT \& nạp \texttt{strict=True} (201 tensor) & Đảm bảo tính tái lập giữa các lần chạy và kiểm soát đúng kiến trúc phân loại nhị phân của checkpoint ViSoLex. \\ \hline
+    Chạy AI cục bộ/Kaggle, không gửi API ngoài & Tuân thủ tuyệt đối quy tắc bảo mật dữ liệu đánh giá; tầng Gold chỉ lưu điểm số tổng hợp, không lưu nội dung review. \\ \hline
+  \end{tabularx}
+  \caption{Tổng hợp các quyết định kỹ thuật then chốt của hệ thống}
+  \label{tab:design_decisions}
+\end{table}

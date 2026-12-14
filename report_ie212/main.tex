@@ -1,0 +1,266 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---- Ngôn ngữ tiếng Việt & font Times (tương thích mặc định pdfLaTeX trên Overleaf) ----
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{mathptmx}
+
+% ---- Lề trang A4 giống hệt báo cáo mẫu UIT: trái 3cm, trên/dưới/phải 2cm ----
+\usepackage[a4paper,top=2.0cm,bottom=2.0cm,left=3.0cm,right=2.0cm,headheight=15pt]{geometry}
+
+% ---- Giãn dòng 1.5, cách đoạn 10pt, căn đều hai bên ----
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parskip}{10pt}
+\setlength{\parindent}{0pt}
+
+% ---- Gói hỗ trợ hình ảnh, bảng biểu, toán học, khung bìa, liên kết ----
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath,amssymb}
+\usepackage{array,booktabs,tabularx,longtable,multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{listings}
+\usepackage[justification=centering,labelfont=bf,font=small]{caption}
+\usepackage[hidelinks]{hyperref}
+
+% ---- Định dạng tiêu đề Chương / Mục / Tiểu mục giống báo cáo mẫu ----
+\usepackage{titlesec}
+\addto\captionsvietnamese{%
+  \renewcommand{\chaptername}{CHƯƠNG}%
+  \renewcommand{\contentsname}{MỤC LỤC}%
+  \renewcommand{\listtablename}{Danh mục các bảng}%
+  \renewcommand{\listfigurename}{Danh mục hình ảnh}%
+  \renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}%
+  \renewcommand{\tablename}{Bảng}%
+  \renewcommand{\figurename}{Hình}%
+}
+
+\titleformat{\chapter}[block]
+  {\centering\fontsize{16}{20}\selectfont\bfseries}
+  {CHƯƠNG \thechapter:\ }{0pt}{\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{0pt}{16pt}
+
+\titleformat{\section}
+  {\fontsize{15}{19}\selectfont\bfseries}
+  {\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+
+\titleformat{\subsection}
+  {\fontsize{14}{18}\selectfont\bfseries}
+  {\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{8pt}{4pt}
+
+\titleformat{\subsubsection}
+  {\fontsize{13}{17}\selectfont\bfseries}
+  {\thesubsubsection}{0.6em}{}
+\titlespacing*{\subsubsection}{0pt}{6pt}{2pt}
+
+% ---- Header & Footer giống báo cáo mẫu ----
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textit{Báo cáo đồ án IE212}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyhead[L]{\textit{Báo cáo đồ án IE212}}
+  \fancyfoot[C]{\thepage}
+  \renewcommand{\headrulewidth}{0.4pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+
+% ---- Định dạng trích đoạn code ngắn (nếu cần) ----
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{gray!5},
+  columns=flexible
+}
+
+\begin{document}
+
+% ====================================================================
+% TRANG BÌA (định dạng & bố cục y hệt báo cáo mẫu UIT)
+% ====================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[line width=2pt]
+    ([xshift=1.8cm,yshift=-1.5cm]current page.north west)
+    rectangle
+    ([xshift=-1.5cm,yshift=1.5cm]current page.south east);
+  \draw[line width=0.7pt]
+    ([xshift=1.98cm,yshift=-1.68cm]current page.north west)
+    rectangle
+    ([xshift=-1.68cm,yshift=1.68cm]current page.south east);
+\end{tikzpicture}
+
+\begin{center}
+  {\fontsize{13}{17}\selectfont\bfseries
+    ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH \\
+    TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN \\
+    KHOA KHOA HỌC VÀ KỸ THUẬT THÔNG TIN
+  }\\[1.2cm]
+
+  \includegraphics[width=3.8cm]{figures/logo_uit.jpg}\\[1.2cm]
+
+  {\fontsize{16}{22}\selectfont\bfseries
+    BÁO CÁO ĐỒ ÁN \\
+    MÔN CÔNG NGHỆ DỮ LIỆU LỚN
+  }\\[1.0cm]
+
+  {\fontsize{17}{23}\selectfont\bfseries
+    Đề tài: XÂY DỰNG PIPELINE XỬ LÝ DỮ LIỆU LỚN BẰNG PYSPARK ĐÁNH GIÁ ĐỘ BỀN VỮNG CỦA HỆ KHUYẾN NGHỊ TRƯỚC REVIEW RÁC VÀ ĐỘ LỆCH ĐÁNH GIÁ TRÊN DỮ LIỆU TIKI
+  }\\[1.6cm]
+\end{center}
+
+\hspace{1.2cm}
+\begin{minipage}{0.85\textwidth}
+\fontsize{13}{19}\selectfont
+\begin{tabular}{@{}ll@{}}
+  Lớp:  & IE212.\underline{\hspace{2.5cm}} \textit{(điền mã lớp)} \\[4pt]
+  GVHD: & TS. Hà Minh Tân \\[8pt]
+  \multicolumn{2}{@{}l@{}}{\textbf{Nhóm sinh viên thực hiện:}} \\[4pt]
+  1. Trần Lê Thiên Bảo   & \hspace{1.2cm} MSSV: 24520185 \\[2pt]
+  2. Nguyễn Hồ Phúc Bảo  & \hspace{1.2cm} MSSV: 24520169 \\[2pt]
+  3. Huỳnh An Bình       & \hspace{1.2cm} MSSV: 24520193 \\
+\end{tabular}
+\end{minipage}
+
+\vfill
+\begin{center}
+  {\fontsize{13}{17}\selectfont Tp. Hồ Chí Minh, 12/2026}
+\end{center}
+\end{titlepage}
+
+% ====================================================================
+% PHẦN ĐẦU BÁO CÁO (đánh số trang La Mã, giống bố cục mẫu)
+% ====================================================================
+\pagenumbering{roman}
+
+% ---- Trang nhận xét của GVHD ----
+\clearpage
+\thispagestyle{empty}
+\begin{center}
+  {\fontsize{16}{20}\selectfont\bfseries NHẬN XÉT CỦA GIÁO VIÊN HƯỚNG DẪN}
+\end{center}
+\vspace{0.8cm}
+\noindent
+\foreach \n in {1,...,18}{%
+  \dotfill\\[0.35cm]
+}
+\vspace{0.8cm}
+\begin{flushright}
+\begin{minipage}{0.48\textwidth}
+  \centering
+  \fontsize{13}{18}\selectfont
+  \textit{Tp. Hồ Chí Minh, ngày \dots\dots tháng \dots\dots năm 2026}\\[0.4cm]
+  \textbf{Người nhận xét}\\
+  \textit{(Ký tên và ghi rõ họ tên)}
+\end{minipage}
+\end{flushright}
+
+% ---- Mục lục ----
+\clearpage
+\tableofcontents
+
+% ---- Danh mục các bảng, hình ảnh ----
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{DANH MỤC CÁC BẢNG, HÌNH ẢNH}
+\begin{center}
+  {\fontsize{16}{20}\selectfont\bfseries DANH MỤC CÁC BẢNG, HÌNH ẢNH}
+\end{center}
+\vspace{0.3cm}
+\begingroup
+  \let\clearpage\relax
+  \renewcommand{\chapter}[2]{{\fontsize{14}{18}\selectfont\bfseries #2}\par\vspace{6pt}}
+  \listoftables
+  \vspace{0.8cm}
+  \listoffigures
+\endgroup
+
+% ---- Danh mục từ viết tắt ----
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{DANH MỤC TỪ VIẾT TẮT}
+\begin{center}
+  {\fontsize{16}{20}\selectfont\bfseries DANH MỤC TỪ VIẾT TẮT}
+\end{center}
+\vspace{0.3cm}
+\begin{longtable}{|c|p{3.2cm}|p{10.5cm}|}
+  \hline
+  \textbf{STT} & \textbf{Từ viết tắt} & \textbf{Ý nghĩa} \\
+  \hline
+  \endhead
+  1  & ALS   & Alternating Least Squares (Bình phương tối thiểu luân phiên) \\ \hline
+  2  & API   & Application Programming Interface (Giao diện lập trình ứng dụng) \\ \hline
+  3  & AQE   & Adaptive Query Execution (Thực thi truy vấn thích nghi trong Spark) \\ \hline
+  4  & BPR   & Bayesian Personalized Ranking \\ \hline
+  5  & CI    & Confidence Interval (Khoảng tin cậy) \\ \hline
+  6  & CPU   & Central Processing Unit (Bộ xử lý trung tâm) \\ \hline
+  7  & DAG   & Directed Acyclic Graph (Đồ thị có hướng không chu trình) \\ \hline
+  8  & ETL   & Extract -- Transform -- Load (Trích xuất -- Biến đổi -- Nạp dữ liệu) \\ \hline
+  9  & GPU   & Graphics Processing Unit (Bộ xử lý đồ họa) \\ \hline
+  10 & JSONL & JSON Lines (Định dạng JSON mỗi dòng một bản ghi) \\ \hline
+  11 & MLlib & Machine Learning Library (Thư viện học máy phân tán của Apache Spark) \\ \hline
+  12 & NDCG  & Normalized Discounted Cumulative Gain \\ \hline
+  13 & PII   & Personally Identifiable Information (Thông tin định danh cá nhân) \\ \hline
+  14 & RDD   & Resilient Distributed Dataset (Tập dữ liệu phân tán đàn hồi) \\ \hline
+  15 & UDF   & User-Defined Function (Hàm do người dùng định nghĩa) \\ \hline
+\end{longtable}
+
+% ---- Lời mở đầu ----
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{LỜI MỞ ĐẦU}
+\begin{center}
+  {\fontsize{16}{20}\selectfont\bfseries LỜI MỞ ĐẦU}
+\end{center}
+\vspace{0.3cm}
+
+Trên các sàn thương mại điện tử hiện nay, hệ khuyến nghị đóng vai trò trung tâm trong việc kết nối người dùng với sản phẩm phù hợp. Tuy nhiên, dữ liệu đánh giá thực tế thường chứa nhiều nhiễu như đánh giá lặp, nội dung quảng cáo, hành vi đăng dồn dập và hiện tượng lệch về mức 5 sao. Để xử lý khối lượng tương tác lớn, chạy song song hàng trăm cấu hình thực nghiệm và phân tích nội dung văn bản đánh giá bằng mô hình ngôn ngữ ở quy mô lớn, các công cụ xử lý đơn luồng truyền thống nhanh chóng bộc lộ giới hạn về thời gian và bộ nhớ.
+
+Xuất phát từ nhu cầu thực tiễn đó, nhóm thực hiện đề tài \textit{``Xây dựng pipeline xử lý dữ liệu lớn bằng PySpark đánh giá độ bền vững của hệ khuyến nghị trước review rác và độ lệch đánh giá trên dữ liệu Tiki''}. Đề tài thiết kế kiến trúc lưu trữ Medallion (Bronze -- Silver -- Gold) trên định dạng Parquet, triển khai pipeline ETL bằng PySpark đối khớp 100\% với bản chuẩn Pandas, huấn luyện mô hình lọc cộng tác Spark MLlib ALS, phân phối cấu hình thí nghiệm qua Spark RDD, đồng thời tích hợp suy luận mô hình ngôn ngữ ViSoBERT phân tán bằng \texttt{mapInPandas} và đánh giá hiệu năng định lượng theo quy mô dữ liệu và số lõi xử lý.
+
+Báo cáo gồm năm chương. Chương 1 trình bày tổng quan, nhu cầu thực tiễn, bài toán dữ liệu lớn và mục tiêu đề tài. Chương 2 giới thiệu cơ sở kỹ thuật về Apache Spark, kiến trúc Medallion Parquet, Apache Arrow \texttt{mapInPandas}, Spark MLlib ALS và mô hình ViSoBERT. Chương 3 trình bày chi tiết thiết kế hệ thống và các quyết định kỹ thuật. Chương 4 báo cáo kết quả thực thi, đối khớp độ chính xác và so sánh hiệu năng. Chương 5 tổng kết kết quả đạt được, hạn chế và hướng phát triển.
+
+Nhóm xin chân thành cảm ơn TS. Hà Minh Tân đã tận tình giảng dạy và đóng góp những nhận xét quan trọng giúp nhóm hoàn thiện đồ án này.
+
+% ====================================================================
+% NỘI DUNG CHÍNH (5 CHƯƠNG — ĐÁNH SỐ TRANG Ả RẬP)
+% ====================================================================
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\input{chapters/ch1_tong_quan}
+\input{chapters/ch2_co_so_ky_thuat}
+
+\chapter{ĐỀ XUẤT PHƯƠNG PHÁP}
+\input{chapters/ch3a_du_lieu}
+\input{chapters/ch3b_pipeline_pyspark}
+
+\chapter{THỰC THI VÀ SO SÁNH}
+\input{chapters/ch4a_benchmark}
+\input{chapters/ch4b_spark_als_ai}
+
+\input{chapters/ch5_tong_ket}
+
+% ====================================================================
+% TÀI LIỆU THAM KHẢO
+% ====================================================================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+\bibliographystyle{ieeetr}
+\bibliography{references}
+
+\end{document}

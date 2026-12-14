@@ -1,6 +1,6 @@
 # Lộ trình dự án
 
-**Cập nhật:** 11/12/2026 · Mỗi khi xong một bước, cập nhật bảng ở mục 1 và sơ đồ ở mục 2.
+**Cập nhật:** 14/12/2026 · Mỗi khi xong một bước, cập nhật bảng ở mục 1 và sơ đồ ở mục 2.
 **Đặc tả kỹ thuật:** `docs/DO_AN.md` mục 4 · **Giao việc B1:** `docs/Giao việc B1 - An Bình, Phúc Bảo - Gán nhãn tay.md`
 
 ---
@@ -14,9 +14,9 @@
 | **B1** | **Gán nhãn tay → chốt λ** | ✅ **Xong** (12/2026): λ dup_content 0 · promo 0,13 · burst 0,033; kappa 0,626 (68 dòng) · `docs/Giao việc B1 - An Bình, Phúc Bảo - Gán nhãn tay.md` | An Bình, Phúc Bảo |
 | B2 | Cài BPR, MF-BCE, LightFM | ✅ **Xong** (13/12/2026): đã cài `mf_bce`, `bpr`, `lightfm` (PyTorch), 93 test qua, chốt siêu tham số trên val `all_2core` vào `recsys/config.py` | Thiên Bảo |
 | B3 | Giai đoạn 1: chọn bản dữ liệu (144 lần huấn luyện) | 🟨 Đã merge phần 3 mô hình nền (72/144 lần, tạm chọn `all_0core`); chờ chạy nốt 3 mô hình B2 · `results/stage1/stage1_summary.json` | An Bình |
-| B4 | Sinh dữ liệu tấn công | 🟨 Đã giao viết code (chạy thật **chờ B1, B3**) · `docs/Giao việc B4 - Phú Cường - Viết code tấn công.md` | Phú Cường |
-| B5 | Cài 3 biện pháp | 🟨 Đã giao: T-CE/R-CE · `docs/Giao việc B5 - Nhật Bảo - T-CE và R-CE.md`; lọc cứng + trọng số tin cậy nằm trong file giao việc B3 (phần B) | Nhật Bảo (T-CE/R-CE), An Bình (lọc cứng, trọng số) |
-| B6 | Giai đoạn 2: thí nghiệm chính (810 lần huấn luyện) | ⬜ Chưa làm | chưa phân công |
+| B4 | Sinh dữ liệu tấn công | 🟨 Đã giao (cập nhật 14/12): viết code + test làm ngay; chạy thật **chờ B3 chốt** · `docs/Giao việc B4 - Phú Cường - Viết code tấn công.md` | Phú Cường |
+| B5 | Cài 3 biện pháp | 🟨 Lọc cứng + trọng số tin cậy ✅ (PR #3); T-CE/R-CE đã giao (cập nhật 14/12, MF-BCE đã có chỗ gọi) · `docs/Giao việc B5 - Nhật Bảo - T-CE và R-CE.md` | An Bình (lọc cứng, trọng số), Nhật Bảo (T-CE/R-CE) |
+| B6 | Giai đoạn 2: thí nghiệm chính (810 lần huấn luyện) | ⬜ Đã giao (14/12): hàm chạy `recsys/experiments/stage2.py` + 2a (390 lần, RQ1–RQ2) trong file B4; 2b + 2c (420 lần, RQ4) trong file B5 | Phú Cường (2a), Nhật Bảo (2b, 2c) |
 | B7 | Big data IE212 | 🟨 Đã merge kết quả Kaggle (6 JSON + `bd1–bd5`, parity 115/115, ViSoBERT 686 rev/s); còn Phần C `runner_speedup` · `results/bigdata/` | Phúc Bảo |
 | B8 | Báo cáo và slide cuối kỳ (DS300 + IE212) | ⬜ Chưa làm | chưa phân công |
 
@@ -224,7 +224,7 @@ flowchart LR
 |---|---|---|---|
 | 1 | ~~Hướng AI cho IE212~~ — **Đã chốt:** PySpark `mapInPandas` + ViSoBERT (`bigdata/spark_ai.py`, tách biệt với 3 cờ DS300) | Thêm bước xử lý văn bản phân tán cho B7 | Đã xong |
 | 2 | Hạn nộp cuối kỳ DS300 và IE212 | Đặt hạn cho từng bước; quyết định chạy 5 hay 3 seed | B6 |
-| 3 | Người phụ trách B6, B8 (DS300) | | B6 |
+| 3 | ~~Người phụ trách B6~~ — **Đã giao:** Phú Cường (2a), Nhật Bảo (2b, 2c). Còn B8 (ghép báo cáo DS300) | | B8 |
 
 ---
 

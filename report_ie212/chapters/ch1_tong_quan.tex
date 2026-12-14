@@ -1,0 +1,51 @@
+% ====================================================================
+% CHƯƠNG 1: TỔNG QUAN — Người viết: Trần Lê Thiên Bảo (~5–6 trang)
+% ====================================================================
+\chapter{TỔNG QUAN}
+
+\section{Lý do chọn đề tài và nhu cầu thực tiễn}
+% TODO (Thiên Bảo, ~1.5 trang):
+% - Bối cảnh TMĐT Việt Nam (Tiki): người dùng dựa mạnh vào đánh giá sản phẩm và hệ gợi ý.
+% - Thực trạng từ dữ liệu thu thập thật: 353.035 review sau lọc trùng, trong đó 88,0% là 5 sao (310.621/353.035),
+%   60,5% không có nội dung (213.440 dòng), xuất hiện đánh giá lặp (2.200 dòng), quảng cáo (688 dòng), đăng dồn dập (14.594 dòng).
+% - Nhu cầu thực tiễn: cần hệ thống xử lý dữ liệu quy mô lớn có khả năng làm sạch, gắn cờ,
+%   làm giàu thông tin nghi rác bằng mô hình ngôn ngữ và phục vụ đánh giá độ bền vững của hệ khuyến nghị.
+\textit{[Thiên Bảo viết mục 1.1: phân tích bối cảnh thực tiễn trên Tiki, nêu các số liệu tổng quan đã kiểm chứng (88,0\% đánh giá 5 sao; 60,5\% không có nội dung; 99,9\% có nhãn đã mua hàng) và tác động tới hệ khuyến nghị \cite{shrestha2021empirical}.]}
+
+\section{Đặt bài toán dữ liệu lớn}
+% TODO (Thiên Bảo, ~1.5 trang):
+% - Trả lời thẳng và trung thực câu hỏi "Vì sao cần PySpark?":
+%   (1) Xử lý 1 lần dữ liệu gốc 353k dòng bằng Pandas mất ~20 giây, nhưng khi mở rộng 5x (1,76 triệu) và 10x (3,53 triệu),
+%       Pandas tốn >200 giây và ~3,4 GB RAM trong khi PySpark rút xuống 65,2 giây (nhanh gấp 3,12 lần).
+%   (2) Bài toán thí nghiệm cần chạy phân phối hàng trăm cấu hình độc lập (~950 lần huấn luyện mô hình).
+%   (3) Bài toán xử lý dữ liệu phi cấu trúc: suy luận mô hình ngôn ngữ ViSoBERT trên 139.595 văn bản review
+%       (chạy 1 lõi CPU mất ~7 giờ, cần phân tán mapInPandas / tăng tốc GPU T4 xuống còn 3,4 phút).
+\textit{[Thiên Bảo viết mục 1.2: làm rõ 3 nút thắt tính toán của bài toán (quy mô nhân bản 10x, chạy phân tán hàng trăm cấu hình mô hình, suy luận NLP trên 139.595 văn bản) và lý do chọn Apache Spark \cite{zaharia2016apache}.]}
+
+\section{Mục tiêu nghiên cứu và xây dựng hệ thống}
+% TODO (Thiên Bảo, ~1 trang): Liệt kê 4 mục tiêu cụ thể, có tiêu chí đo lường rõ ràng
+% để Chương 5 đối chiếu lại từng mục tiêu.
+Hệ thống hướng tới bốn mục tiêu chính sau đây:
+\begin{enumerate}
+  \item Xây dựng pipeline ETL bằng PySpark theo kiến trúc Medallion (Bronze -- Silver -- Gold) trên định dạng Parquet, bảo đảm đối khớp 100\% (115/115 chỉ số kiểm tra) với phiên bản chuẩn Pandas, không rò rỉ dữ liệu tương lai \cite{ji2023critical}.
+  \item Triển khai mô hình lọc cộng tác phân tán Spark MLlib ALS \cite{meng2016mllib,hu2008collaborative} và khung phân phối cấu hình thí nghiệm \texttt{RunConfig} trên Spark RDD có cơ chế \texttt{broadcast} và \texttt{resume}.
+  \item Tích hợp bước làm giàu dữ liệu văn bản phân tán bằng PySpark \texttt{mapInPandas} kết hợp mô hình ViSoBERT tiền huấn luyện \cite{nguyen2023visobert,dinh2022vispamreviews}, đảm bảo bảo mật dữ liệu (chạy cục bộ/Kaggle, không lưu văn bản thô ở tầng Gold).
+  \item Thực hiện đánh giá hiệu năng định lượng: xác định điểm hòa vốn Pandas so với PySpark (1$\times$, 5$\times$, 10$\times$), đo hiệu quả tối ưu cấu hình Spark (Parquet, \texttt{shuffle\_partitions}, AQE) và đo khả năng mở rộng theo số lõi xử lý (1--2--4 lõi).
+\end{enumerate}
+
+\section{Phạm vi và đóng góp của đề tài}
+% TODO (Thiên Bảo, ~1 trang):
+% - Phạm vi dữ liệu: 9 danh mục sản phẩm Tiki (09/2014–10/2026), 15.336 sản phẩm, 353.035 review.
+% - Phạm vi hạ tầng: Kaggle Notebook (4 vCPU, GPU Tesla T4), Spark local mode; kiểm thử tự động với pytest.
+% - Đóng góp: pipeline tái lập hoàn toàn, bộ kiểm chứng parity tự động, phân tích trung thực cả điểm mạnh lẫn điểm bão hòa.
+\textit{[Thiên Bảo viết mục 1.4: phạm vi dữ liệu, môi trường thực nghiệm và các đóng góp chính của đồ án.]}
+
+\section{Bố cục báo cáo}
+Báo cáo được tổ chức thành năm chương:
+\begin{itemize}
+  \item \textbf{Chương 1 -- Tổng quan:} Trình bày lý do chọn đề tài, bài toán dữ liệu lớn, mục tiêu, phạm vi và đóng góp.
+  \item \textbf{Chương 2 -- Cơ sở kỹ thuật:} Hệ thống hóa các nền tảng công nghệ được sử dụng gồm Apache Spark, Parquet và kiến trúc Medallion, Apache Arrow \texttt{mapInPandas}, Spark MLlib ALS, ViSoBERT và các thước đo hiệu năng.
+  \item \textbf{Chương 3 -- Đề xuất phương pháp:} Mô tả kiến trúc tổng thể, đặc điểm bộ dữ liệu Tiki, thiết kế từng module PySpark và giải thích các quyết định kỹ thuật then chốt.
+  \item \textbf{Chương 4 -- Thực thi và so sánh:} Trình bày môi trường chạy, kiểm chứng đối khớp 115/115 trường, đối chiếu Spark ALS, kết quả benchmark hiệu năng và phân tích làm giàu văn bản ViSoBERT.
+  \item \textbf{Chương 5 -- Tổng kết:} Tổng hợp các kết quả đạt được so với mục tiêu, phân tích các hạn chế và đề xuất hướng phát triển.
+\end{itemize}

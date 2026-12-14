@@ -1,0 +1,44 @@
+% ====================================================================
+% CHƯƠNG 5: TỔNG KẾT — Người viết: Trần Lê Thiên Bảo (~3–4 trang)
+% ====================================================================
+\chapter{TỔNG KẾT}
+
+\section{Kết quả đạt được}
+% TODO (Thiên Bảo, ~1.5 trang):
+% - Đối chiếu từng mục tiêu ở Chương 1 với kết quả đo được thực tế ở Chương 4 (Bảng~\ref{tab:goal_check}).
+% - Nhấn mạnh tính tái lập, bộ kiểm thử tự động (106 passed) và tính tuân thủ quyền riêng tư.
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{|p{4.5cm}|X|}
+    \hline
+    \textbf{Mục tiêu (Chương 1)} & \textbf{Kết quả đạt được thực tế (Chương 4)} \\ \hline
+    1. PySpark ETL Medallion đối khớp 100\% Pandas & Hoàn thành: \texttt{parity\_check.json} đạt \texttt{all\_match = true}, khớp 115/115 trường trên 8 bản chia và 3 cờ (115,33 giây). \\ \hline
+    2. Spark MLlib ALS và phân phối RDD \texttt{RunConfig} & Hoàn thành: Spark ALS đạt NDCG@10 ngang/nhỉnh hơn \texttt{implicit} (0,0218 và 0,0306); Runner phân tán 12 cấu hình pilot trong 43,06 giây, khớp 4 chữ số thập phân với Pandas. \\ \hline
+    3. Làm giàu văn bản phân tán \texttt{mapInPandas} + ViSoBERT & Hoàn thành: lọc sớm 60,5\% dòng rỗng ở Spark SQL; chấm 139.595 văn bản trên GPU T4 với 686,22 review/giây (nhanh 128$\times$ 1 lõi CPU); tầng Gold không lưu văn bản thô. \\ \hline
+    4. Benchmark định lượng quy mô, tối ưu và scaling & Hoàn thành: xác định điểm hòa vốn 1$\times$ vs 5$\times$ (2,23$\times$) và 10$\times$ (3,12$\times$); tối ưu Spark giảm 57,5\% thời gian (96,54 s $\rightarrow$ 41,01 s); lý giải rõ hiện tượng bão hòa 4 vCPU. \\ \hline
+  \end{tabularx}
+  \caption{Đối chiếu kết quả thực tế với các mục tiêu đề ra ở Chương 1}
+  \label{tab:goal_check}
+\end{table}
+
+\textit{[Thiên Bảo viết thêm đoạn đánh giá tổng thể các kết quả đạt được dựa trên Bảng~\ref{tab:goal_check}.]}
+
+\section{Hạn chế của đề tài}
+% TODO (Thiên Bảo, ~1 trang): Thừa nhận trung thực 4 hạn chế (giảng viên đánh giá rất cao sự trung thực khoa học):
+% 1) Tập dữ liệu Tiki thu thập gốc (353.035 review) ở mức 1x vẫn nhỏ hơn ngưỡng vượt trội của Spark,
+%    nên phải dùng phương pháp nhân bản (5x, 10x) để kiểm thử khả năng mở rộng.
+% 2) Thực nghiệm chạy ở chế độ Spark local mode trên 1 máy (Kaggle 4 vCPU + GPU T4),
+%    chưa đo được chi phí truyền mạng (network shuffle) trên cụm phân tán nhiều máy vật lý (YARN/Kubernetes).
+% 3) Mô hình ViSoBERT sử dụng trọng số tiền huấn luyện trên ViSpamReviews, chưa fine-tune riêng trên tập nhãn Tiki;
+%    do đó điểm p_spam phản ánh mức nghi rác theo miền TMĐT tổng quát.
+% 4) Phần đo tăng tốc mở rộng trên toàn bộ 144 cấu hình giai đoạn 1 của bài toán hệ khuyến nghị sẽ được tiếp tục hoàn thiện
+%    khi tích hợp đầy đủ 6 mô hình.
+\textit{[Thiên Bảo viết mục 5.2: trình bày rõ ràng, trung thực 4 hạn chế kỹ thuật nêu trên.]}
+
+\section{Hướng phát triển}
+% TODO (Thiên Bảo, ~1 trang):
+% 1) Triển khai pipeline trên cụm phân tán nhiều nút thực tế (Apache Spark trên Kubernetes/YARN, lưu trữ phân tán HDFS hoặc MinIO/S3).
+% 2) Mở rộng sang xử lý luồng thời gian thực bằng Apache Kafka + Spark Structured Streaming để chấm điểm nghi rác ngay khi người dùng gửi đánh giá mới.
+% 3) Kết hợp đặc trưng p_spam từ tầng Gold AI với bộ trọng số tin cậy trong các mô hình khuyến nghị chịu nhiễu (MF-BCE, BPR, ALS).
+\textit{[Thiên Bảo viết mục 5.3: đề xuất 3 hướng mở rộng thực tế cho hệ thống dữ liệu lớn.]}

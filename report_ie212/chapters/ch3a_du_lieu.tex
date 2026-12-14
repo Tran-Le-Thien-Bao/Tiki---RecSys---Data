@@ -1,0 +1,86 @@
+% ====================================================================
+% CHƯƠNG 3 (PHẦN A: 3.1–3.2) — Người viết: Huỳnh An Bình (~4 trang)
+% ====================================================================
+
+\section{Kiến trúc tổng thể hệ thống}
+% TODO (An Bình, ~1.5 trang):
+% - Mô tả sơ đồ End-to-End: Crawler -> Bronze (JSONL) -> Silver (Parquet sạch) -> Gold (Splits + Flags + AI Scores)
+%   -> Spark MLlib ALS / Spark RDD Runner / Benchmark -> JSON tổng hợp & Biểu đồ bd1–bd5.
+% - Có thể chèn sơ đồ kiến trúc vẽ bằng Draw.io hoặc TikZ.
+\textit{[An Bình viết mục 3.1: trình bày sơ đồ kiến trúc tổng thể End-to-End và luồng dữ liệu qua 3 tầng Medallion.]}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabularx}{\textwidth}{|l|X|}
+    \hline
+    \textbf{Module} & \textbf{Chức năng chính trong pipeline IE212} \\ \hline
+    \texttt{bigdata/config.py} & Chuẩn hóa đường dẫn Medallion (Bronze -- Silver -- Gold) và khởi tạo \texttt{SparkSession} tối ưu cho Colab/Kaggle. \\ \hline
+    \texttt{bigdata/etl.py} & PySpark ETL (lọc trùng, che PII, nhị phân hóa, chia thời gian, k-core + checkpoint), 3 cờ Window Functions và kiểm chứng đối khớp 115 trường. \\ \hline
+    \texttt{bigdata/spark\_als.py} & Huấn luyện Spark MLlib ALS (\texttt{implicitPrefs=True}), loại sản phẩm đã xem bằng \texttt{left\_anti} join và đối chiếu với \texttt{implicit} ALS. \\ \hline
+    \texttt{bigdata/runner.py} & Phân phối danh sách \texttt{RunConfig} trên Spark RDD, \texttt{broadcast} bảng cờ và hỗ trợ \texttt{resume/skip} khi phiên chạy bị ngắt. \\ \hline
+    \texttt{bigdata/benchmark.py} & Benchmark Pandas so với PySpark (1$\times$, 5$\times$, 10$\times$), tối ưu Spark (JSONL $\rightarrow$ Parquet $\rightarrow$ Tuned), đo Strong Scaling (1--2--4 lõi) và xuất \texttt{bd1--bd3}. \\ \hline
+    \texttt{bigdata/spark\_ai.py}, \texttt{visobert.py} & Lọc sớm review rỗng ở Spark SQL, nạp chặt checkpoint ViSoBERT (\texttt{strict=True}, 201 tensor), suy luận phân tán qua \texttt{mapInPandas}, ghi Gold Parquet không lưu văn bản và xuất \texttt{bd4--bd5}. \\ \hline
+    \texttt{bigdata/report.py} & Kiểm tra tự động tính hợp lệ của các file JSON tổng hợp và đóng gói kết quả an toàn quyền riêng tư. \\ \hline
+  \end{tabularx}
+  \caption{Tổng hợp các module triển khai trong gói \texttt{bigdata/}}
+  \label{tab:bigdata_modules}
+\end{table}
+
+\section{Thu thập, làm sạch và đặc điểm tập dữ liệu Tiki}
+% TODO (An Bình, ~2.5 trang):
+% - Mô tả quy trình thu thập có kiểm soát (crawler/, giãn cách >= 1,5 giây, giả danh hóa user_id, che SĐT/email).
+% - Mô tả lược đồ 2 file thô JSONL (reviews_anonymized.jsonl: 9 trường; products.jsonl: 15 trường).
+% - Phân tích 2 thách thức lớn: dữ liệu cực thưa (0,02%; 75,7% user 1 tương tác) và lệch đánh giá 5 sao (88,0%) + 60,5% không nội dung.
+\textit{[An Bình viết mục 3.2: quy trình thu thập, lược đồ 2 file JSONL và phân tích đặc điểm dữ liệu từ Bảng~\ref{tab:dataset_stats} và các Hình~\ref{fig:h1}--\ref{fig:h4}.]}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{|l|r|}
+    \hline
+    \textbf{Chỉ số thống kê} & \textbf{Giá trị đo được} \\ \hline
+    Số dòng review thô $\rightarrow$ sau lọc trùng & 408.160 $\rightarrow$ 353.035 \\ \hline
+    Số người dùng / sản phẩm có review / danh mục & 227.557 / 7.360 / 9 \\ \hline
+    Tổng số sản phẩm trong danh mục & 15.336 \\ \hline
+    Số cặp (người dùng, sản phẩm) = tương tác & 347.901 (3.717 cặp có $\ge 2$ review) \\ \hline
+    Phân bố đánh giá 1--5 sao & 5.016 $\cdot$ 2.376 $\cdot$ 5.366 $\cdot$ 29.656 $\cdot$ 310.621 (5 sao = 88,0\%) \\ \hline
+    Review không có nội dung / có nội dung & 213.440 (60,5\%) / 139.595 (39,5\%) \\ \hline
+    Tỉ lệ có nhãn đã mua hàng & 99,9\% \\ \hline
+    Người dùng chỉ có 1 tương tác & 75,7\% \\ \hline
+    10\% sản phẩm phổ biến nhất chiếm & 77,3\% tổng tương tác \\ \hline
+    Danh mục Sách chiếm & 63,4\% tổng tương tác \\ \hline
+    Mật độ ma trận người dùng $\times$ sản phẩm & 0,02\% \\ \hline
+    Review chứa SĐT / email trước khi che & 5 / 2 \\ \hline
+  \end{tabular}
+  \caption{Thống kê tổng quan tập dữ liệu Tiki (nguồn: \texttt{results/prep\_summary.json})}
+  \label{tab:dataset_stats}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/h1_phan_bo_sao.png}
+  \caption{Phân bố mức sao đánh giá trên tập dữ liệu Tiki (88,0\% là 5 sao)}
+  \label{fig:h1}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/h2_tuong_tac_moi_user.png}
+  \caption{Phân bố số lượng tương tác trên mỗi người dùng (75,7\% chỉ có 1 tương tác)}
+  \label{fig:h2}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\textwidth]{figures/h3_theo_thoi_gian.png}
+  \caption{Phân bố tương tác theo thời gian và hai mốc chia tập validation/test}
+  \label{fig:h3}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\textwidth]{figures/h4_kcore_warm.png}
+  \caption{Ảnh hưởng của mức lọc $k$-core lên số lượng người dùng warm ở tập validation và test}
+  \label{fig:h4}
+\end{figure}

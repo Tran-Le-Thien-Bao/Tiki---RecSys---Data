@@ -1,0 +1,106 @@
+% ====================================================================
+% CHƯƠNG 4 (PHẦN B: Kiểm chứng ETL, Spark ALS & ViSoBERT)
+% Người viết: Nguyễn Hồ Phúc Bảo (~8.5 trang)
+% ====================================================================
+
+\section{Kiểm chứng độ chính xác PySpark ETL so với Pandas}
+% TODO (Phúc Bảo, ~2 trang):
+% - Kết quả từ parity_check.json & etl_summary.json:
+%   + all_match = true, 115/115 trường khớp tuyệt đối (0 sai lệch).
+%   + Thời gian chạy toàn bộ 8 bản chia (all/pos45 x 0/2/3/5-core) + 3 cờ Window Functions: 115,33 giây.
+%   + Đối chiếu khớp từng mốc thời gian t_val = 06/11/2023, t_test = 02/12/2024 và số lượng cờ (dup_content: 2.200; promo: 688; burst: 14.594).
+\textit{[Phúc Bảo viết mục này: trình bày bảng đối chiếu 115/115 trường từ \texttt{parity\_check.json} và \texttt{etl\_summary.json}, khẳng định pipeline PySpark thay thế hoàn toàn Pandas mà không làm sai lệch bất kỳ dữ liệu thí nghiệm nào.]}
+
+\section{Đối chiếu Spark MLlib ALS và phân phối thí nghiệm Pilot}
+% TODO (Phúc Bảo, ~2 trang):
+% - Phân tích Bảng~\ref{tab:spark_als} (từ spark_als_summary.json):
+%   + Spark MLlib ALS đạt NDCG@10 cùng bậc và nhỉnh hơn implicit ở cả 0-core (0,0218 vs 0,0176) và 2-core (0,0306 vs 0,0290).
+%   + Kiểm tra nhiễu hạt giống: Jaccard gốc vs lọc (0,296 và 0,423) ngang bằng mức đổi seed 0->1 (0,301 và 0,428).
+% - Phân tích kết quả Spark RDD Runner trên 12 cấu hình pilot (43,06 giây, runner_summary.json):
+%   + Popular và ItemKNN khớp NDCG@10 tới 4 chữ số thập phân với kết quả chạy Pandas.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{|l|r|r|r|r|r|r|}
+    \hline
+    \textbf{Bản chia (warm val)} & \textbf{Spark ALS gốc} & \textbf{Spark ALS lọc} & \textbf{implicit gốc} & \textbf{implicit lọc} & \textbf{Jaccard lọc} & \textbf{Jaccard seed} \\ \hline
+    \texttt{all\_0core} (6.447 user) & 0,0218 & 0,0220 & 0,0176 & 0,0167 & 0,296 & 0,301 \\ \hline
+    \texttt{all\_2core} (3.206 user) & 0,0306 & 0,0333 & 0,0290 & 0,0281 & 0,423 & 0,428 \\ \hline
+  \end{tabular}
+  \caption{Đối chiếu NDCG@10 và Jaccard@10 giữa Spark MLlib ALS và \texttt{implicit} ALS (nguồn: \texttt{spark\_als\_summary.json})}
+  \label{tab:spark_als}
+\end{table}
+
+\textit{[Phúc Bảo viết phân tích chi tiết Bảng~\ref{tab:spark_als} và kết quả đối chiếu 12 cấu hình của Spark RDD Runner trong 43,06 giây.]}
+
+\section{Kết quả làm giàu dữ liệu văn bản phân tán với ViSoBERT}
+% TODO (Phúc Bảo, ~3.5 trang):
+% - Lọc sớm 213.440 review rỗng (60,5%) ở Spark SQL; suy luận 139.595 review có chữ trên GPU T4 mất 203,43 giây
+%   -> thông lượng 686,22 review/giây (nhanh gấp 128 lần so với 1 lõi CPU là 5,36 rev/s).
+% - Phân tích Bảng~\ref{tab:ai_scaling} & Hình~\ref{fig:bd4}: CPU scaling 1->2->4 lõi tăng 1,81x -> 1,87x,
+%   cả 3 mức đều phát hiện chính xác 360/1.200 cờ (chứng minh tính tất định của pipeline).
+% - Phân tích Bảng~\ref{tab:ai_rating_flags} & Hình~\ref{fig:bd5}:
+%   + 44.467/139.595 (31,85%) review có chữ bị gắn cờ nghi rác (p_spam >= 0,5; trung bình 0,3211; trung vị 0,0403).
+%   + Tỉ lệ nghi rác tăng mạnh ở nhóm 4–5 sao (2 sao: 14,26% -> 5 sao: 33,56%), phản ánh hiện tượng đánh giá 5 sao hình thức/seeding.
+%   + So sánh với 3 cờ thủ công và liên hệ kết quả gán nhãn tay B1 (precision luật thủ công 0–13%).
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{|c|r|r|r|r|r|}
+    \hline
+    \textbf{Cấu hình chạy} & \textbf{Số review} & \textbf{Số cờ AI} & \textbf{Thời gian (s)} & \textbf{Thông lượng (rev/s)} & \textbf{Speedup (CPU)} \\ \hline
+    CPU -- 1 lõi (\texttt{local[1]}) & 1.200   & 360    & 223,89 & 5,36   & 1,00$\times$ \\ \hline
+    CPU -- 2 lõi (\texttt{local[2]}) & 1.200   & 360    & 123,43 & 9,72   & 1,81$\times$ \\ \hline
+    CPU -- 4 lõi (\texttt{local[4]}) & 1.200   & 360    & 119,45 & 10,05  & 1,87$\times$ \\ \hline
+    \textbf{GPU Tesla T4 (toàn bộ)}  & \textbf{139.595} & \textbf{44.467} & \textbf{203,43} & \textbf{686,22} & \textbf{128$\times$ so với 1 lõi CPU} \\ \hline
+  \end{tabular}
+  \caption{Hiệu năng suy luận phân tán ViSoBERT qua PySpark \texttt{mapInPandas} (nguồn: \texttt{ai\_enrichment\_summary.json})}
+  \label{tab:ai_scaling}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/bd4_ai_spark_scaling.png}
+  \caption{Thông lượng và hệ số tăng tốc suy luận ViSoBERT qua PySpark \texttt{mapInPandas} theo số lõi CPU}
+  \label{fig:bd4}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{|l|r|r|r|r|}
+    \hline
+    \textbf{Nhóm phân tích} & \textbf{Review có nội dung} & \textbf{Số cờ AI ($p_{\text{spam}} \ge 0,5$)} & \textbf{Tỉ lệ cờ AI} & \textbf{$\overline{p}_{\text{spam}}$} \\ \hline
+    Đánh giá 1 sao & 4.965   & 969    & 19,52\% & 0,2043 \\ \hline
+    Đánh giá 2 sao & 2.336   & 333    & 14,26\% & 0,1581 \\ \hline
+    Đánh giá 3 sao & 4.737   & 799    & 16,87\% & 0,1811 \\ \hline
+    Đánh giá 4 sao & 11.864  & 3.538  & 29,82\% & 0,3014 \\ \hline
+    Đánh giá 5 sao & 115.693 & 38.828 & \textbf{33,56\%} & \textbf{0,3371} \\ \hline \hline
+    Cờ thủ công \texttt{dup\_content} & 2.200   & 736    & 33,45\% & 0,3148 \\ \hline
+    Cờ thủ công \texttt{promo}        & 688     & 172    & 25,00\% & 0,2438 \\ \hline
+    Cờ thủ công \texttt{burst}        & 4.320   & 1.521  & 35,21\% & 0,3478 \\ \hline
+    Không bị gắn cờ thủ công          & 132.986 & 42.232 & 31,76\% & 0,3206 \\ \hline
+  \end{tabular}
+  \caption{Tỉ lệ phát hiện nghi rác của ViSoBERT theo số sao và theo 3 cờ thủ công}
+  \label{tab:ai_rating_flags}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/bd5_ai_enrichment_overview.png}
+  \caption{Tỉ lệ nghi rác (ViSoBERT) theo nhóm cờ thủ công và theo mức sao đánh giá}
+  \label{fig:bd5}
+\end{figure}
+
+\textit{[Phúc Bảo viết phân tích chi tiết Bảng~\ref{tab:ai_scaling}--\ref{tab:ai_rating_flags} và Hình~\ref{fig:bd4}--\ref{fig:bd5}.]}
+
+\section{Thảo luận tổng hợp và bài học kỹ thuật}
+% TODO (Phúc Bảo, ~1 trang):
+% - Tổng kết các bài học thực tiễn khi vận hành PySpark:
+%   1) Không nên dùng Spark một cách mù quáng cho dữ liệu nhỏ (<500k dòng đơn giản), mà phải nắm rõ điểm hòa vốn (~2x–5x)
+%      và tác vụ nặng (nhiều cấu hình, NLP).
+%   2) Tối ưu định dạng (Parquet) và cấu hình shuffle/AQE mang lại mức giảm thời gian 57,5% mà không cần đổi phần cứng.
+%   3) Kết hợp lọc sớm Spark SQL + mapInPandas trên GPU giải quyết hiệu quả bài toán làm giàu văn bản tiếng Việt quy mô lớn.
+\textit{[Phúc Bảo viết mục thảo luận tổng hợp các phát hiện kỹ thuật từ toàn bộ Chương 4.]}
