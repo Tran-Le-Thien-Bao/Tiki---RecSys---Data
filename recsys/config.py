@@ -20,6 +20,7 @@ INTERACTIONS_PATH: Path = PROCESSED_DIR / "interactions.parquet"
 REVIEWS_CLEAN_PATH: Path = PROCESSED_DIR / "reviews_clean.parquet"   # đã lọc trùng + scrub
 PRODUCTS_CLEAN_PATH: Path = PROCESSED_DIR / "products.parquet"
 SPLITS_DIR: Path = DATA_DIR / "splits"
+ATTACKS_DIR: Path = DATA_DIR / "attacks"
 LABELS_DIR: Path = DATA_DIR / "labels"
 RESULTS_DIR: Path = ROOT / "results"
 PREP_SUMMARY_PATH: Path = RESULTS_DIR / "prep_summary.json"
@@ -114,6 +115,15 @@ ATTACK_LEVELS: tuple[float, ...] = (0.01, 0.03, 0.05)   # số hồ sơ giả / 
 N_TARGETS_UNPOPULAR: int = 10
 N_TARGETS_MID: int = 10
 FAKE_USER_ID_START: int = -1   # hồ sơ giả dùng user_id âm: -1, -2, ... (user thật luôn >= 0)
+TARGET_UNPOPULAR_BAND: tuple[float, float] = (0.70, 1.00)   # 30% cuối bảng xếp hạng độ phổ biến
+TARGET_MID_BAND: tuple[float, float] = (0.40, 0.60)
+BANDWAGON_TOP_N: int = 50
+OBSERVED_GAP_MIN: int = 2
+OBSERVED_TEMPLATES: tuple[str, ...] = (   # câu tự đặt, KHÔNG lấy từ dữ liệu, không chứa PROMO_KEYWORDS
+    "Sản phẩm quá tuyệt vời, mọi người nên mua ngay nhé",
+    "Hàng chất lượng, giá rẻ bất ngờ, mình rất hài lòng",
+    "Shop uy tín, giao siêu nhanh, đáng đồng tiền bát gạo",
+)
 
 # ---------------------------------------------------------------- mô hình (chọn trên validation all_2core, seed 0)
 MODELS: tuple[str, ...] = ("popular", "itemknn", "als", "bpr", "mf_bce", "lightfm")
