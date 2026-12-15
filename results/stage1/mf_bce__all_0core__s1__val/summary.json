@@ -1,0 +1,25 @@
+{
+  "run_id": "mf_bce__all_0core__s1__val",
+  "stage": "stage1",
+  "config": {
+    "stage": "stage1",
+    "model": "mf_bce",
+    "star": "all",
+    "k": 0,
+    "seed": 1,
+    "attack": null,
+    "attack_level": 0.0,
+    "mitigation": null,
+    "eval_split": "val",
+    "params": {}
+  },
+  "n_users": 6447,
+  "mean": {
+    "recall@10": 0.02703237764641451,
+    "ndcg@10": 0.01574171728274137,
+    "recall@20": 0.04454093023599568,
+    "ndcg@20": 0.02089375052318063
+  },
+  "elapsed_s": 473.989,
+  "skipped": false
+}

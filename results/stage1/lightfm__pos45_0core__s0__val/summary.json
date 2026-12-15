@@ -1,0 +1,25 @@
+{
+  "run_id": "lightfm__pos45_0core__s0__val",
+  "stage": "stage1",
+  "config": {
+    "stage": "stage1",
+    "model": "lightfm",
+    "star": "pos45",
+    "k": 0,
+    "seed": 0,
+    "attack": null,
+    "attack_level": 0.0,
+    "mitigation": null,
+    "eval_split": "val",
+    "params": {}
+  },
+  "n_users": 6181,
+  "mean": {
+    "recall@10": 0.025803456422886232,
+    "ndcg@10": 0.015448110104226205,
+    "recall@20": 0.04505490340345401,
+    "ndcg@20": 0.020919320141234453
+  },
+  "elapsed_s": 1270.414,
+  "skipped": false
+}

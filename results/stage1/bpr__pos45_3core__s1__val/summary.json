@@ -1,0 +1,25 @@
+{
+  "run_id": "bpr__pos45_3core__s1__val",
+  "stage": "stage1",
+  "config": {
+    "stage": "stage1",
+    "model": "bpr",
+    "star": "pos45",
+    "k": 3,
+    "seed": 1,
+    "attack": null,
+    "attack_level": 0.0,
+    "mitigation": null,
+    "eval_split": "val",
+    "params": {}
+  },
+  "n_users": 1706,
+  "mean": {
+    "recall@10": 0.05689937605020594,
+    "ndcg@10": 0.03547401154543967,
+    "recall@20": 0.09672299978803342,
+    "ndcg@20": 0.04733385541930253
+  },
+  "elapsed_s": 10.661,
+  "skipped": false
+}

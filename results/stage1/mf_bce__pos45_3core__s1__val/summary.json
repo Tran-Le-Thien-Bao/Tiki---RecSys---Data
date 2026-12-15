@@ -1,0 +1,25 @@
+{
+  "run_id": "mf_bce__pos45_3core__s1__val",
+  "stage": "stage1",
+  "config": {
+    "stage": "stage1",
+    "model": "mf_bce",
+    "star": "pos45",
+    "k": 3,
+    "seed": 1,
+    "attack": null,
+    "attack_level": 0.0,
+    "mitigation": null,
+    "eval_split": "val",
+    "params": {}
+  },
+  "n_users": 1706,
+  "mean": {
+    "recall@10": 0.04257146937126639,
+    "ndcg@10": 0.024991948642585443,
+    "recall@20": 0.0721265656944259,
+    "ndcg@20": 0.03395641752381539
+  },
+  "elapsed_s": 9.718,
+  "skipped": false
+}
