@@ -70,13 +70,13 @@ Một ví dụ là tính số cặp huấn luyện theo người dùng. Nếu ch
 
 \subsection{Trao đổi dữ liệu, AQE và cắt chuỗi phụ thuộc}
 
-Trong phép lọc theo dòng, mỗi phân vùng cha chỉ được tối đa một phân vùng con sử dụng. Đây là một ví dụ về phụ thuộc hẹp \cite{zaharia2012rdd}. Ngược lại, khi đếm số lần một nội dung xuất hiện trên toàn bảng, các dòng cùng khóa có thể đến từ nhiều phân vùng. Nếu dữ liệu chưa được phân vùng phù hợp, Spark phải phân phối lại theo khóa (\emph{shuffle}). Chi phí ghi, đọc và sắp xếp các khối trung gian có thể lớn hơn chi phí đếm.
+Trong phép lọc theo dòng, mỗi phân vùng cha chỉ được tối đa một phân vùng con sử dụng. Đây là một ví dụ về phụ thuộc hẹp~\cite{zaharia2012rdd}. Ngược lại, khi đếm số lần một nội dung xuất hiện trên toàn bảng, các dòng cùng khóa có thể đến từ nhiều phân vùng. Nếu dữ liệu chưa được phân vùng phù hợp, Spark phải phân phối lại theo khóa (\emph{shuffle}). Chi phí ghi, đọc và sắp xếp các khối trung gian có thể lớn hơn chi phí đếm.
 
 Lựa chọn số phân vùng phải cân đối hai loại chi phí. Quá ít phân vùng tạo ra những tác vụ lớn, dễ thiếu bộ nhớ hoặc để một số lõi nhàn rỗi. Quá nhiều phân vùng khiến thời gian lập lịch và quản lý từng khối dữ liệu tăng lên. Ngoài ra, một khóa đặc biệt phổ biến như chuỗi rỗng có thể chiếm phần lớn dữ liệu của một nhóm. Khi luật chỉ xét văn bản dài, loại dòng không đủ điều kiện trước bước gom nhóm giải quyết trực tiếp phần tải không cần thiết này.
 
-Cơ chế thực thi truy vấn thích ứng (Adaptive Query Execution, AQE) sử dụng thống kê thu được trong lúc chạy để điều chỉnh một số quyết định của kế hoạch vật lý. Spark có thể hợp nhất các phân vùng nhỏ sau trao đổi, chọn lại chiến lược nối hoặc xử lý một số trường hợp nối bị lệch tải \cite{spark_tuning_doc}. AQE không làm biến mất yêu cầu gom tất cả giá trị cùng khóa khi thuật toán cần chúng. Vì thế, thiết kế điều kiện lọc vẫn quan trọng ngay cả khi đã bật tối ưu thích ứng.
+Cơ chế thực thi truy vấn thích ứng (Adaptive Query Execution, AQE) sử dụng thống kê thu được trong lúc chạy để điều chỉnh một số quyết định của kế hoạch vật lý. Spark có thể hợp nhất các phân vùng nhỏ sau trao đổi, chọn lại chiến lược nối hoặc xử lý một số trường hợp nối bị lệch tải~\cite{spark_tuning_doc}. AQE không làm biến mất yêu cầu gom tất cả giá trị cùng khóa khi thuật toán cần chúng. Vì thế, thiết kế điều kiện lọc vẫn quan trọng ngay cả khi đã bật tối ưu thích ứng.
 
-Trong một vòng lặp, kết quả bước trước lại là đầu vào bước sau. Đánh dấu bảng cần lưu bằng \texttt{cache()} giúp giảm tính toán lặp lại sau lần đọc đầu tiên khi một bảng được đọc nhiều lần nhưng vẫn giữ cách dựng lại bảng. Ngược lại, lưu điểm kiểm tra (\emph{checkpoint}) rút ngắn kế hoạch bằng cách lấy kết quả đã lưu làm điểm xuất phát mới. Bản cục bộ \texttt{localCheckpoint} sử dụng cơ chế lưu của executor nên không có độ bền tương đương checkpoint trên hệ thống lưu trữ tin cậy \cite{pyspark_localcheckpoint_doc}. Sự phân biệt này đặc biệt cần thiết khi phân tích vòng lặp lọc lõi của đồ thị tương tác ở Mục~\ref{sec:thietke-etl}.
+Trong một vòng lặp, kết quả bước trước lại là đầu vào bước sau. Đánh dấu bảng cần lưu bằng \texttt{cache()} giúp giảm tính toán lặp lại sau lần đọc đầu tiên khi một bảng được đọc nhiều lần nhưng vẫn giữ cách dựng lại bảng. Ngược lại, lưu điểm kiểm tra (\emph{checkpoint}) rút ngắn kế hoạch bằng cách lấy kết quả đã lưu làm điểm xuất phát mới. Bản cục bộ \texttt{localCheckpoint} sử dụng cơ chế lưu của executor nên không có độ bền tương đương checkpoint trên hệ thống lưu trữ tin cậy.\footnote{Tài liệu PySpark, \href{https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.localCheckpoint.html}{\texttt{DataFrame.localCheckpoint}}.} Sự phân biệt này đặc biệt cần thiết khi phân tích vòng lặp lọc lõi của đồ thị tương tác ở Mục~\ref{sec:thietke-etl}.
 
 \section{Định dạng lưu trữ Parquet và kiến trúc Medallion}
 \label{sec:co-so-parquet}
@@ -85,7 +85,7 @@ Trong một vòng lặp, kết quả bước trước lại là đầu vào bư�
 
 Một bài đánh giá có thể chứa chuỗi văn bản dài nhưng phép chia thời gian chỉ cần một số trường ngắn. Nếu lưu mỗi đánh giá dưới dạng một đối tượng JSON trên một dòng (JSONL), việc tiếp nhận thêm bản ghi và kiểm tra bằng mắt tương đối thuận tiện. Khi đọc lại để tính toán, hệ thống phải xác định ranh giới bản ghi và diễn giải biểu diễn ký tự. Đọc lặp lại một tệp như vậy để thử nhiều phương án phân tích sẽ lặp lại chi phí xử lý cấu trúc.
 
-Parquet chia một tệp thành các nhóm dòng. Trong mỗi nhóm, dữ liệu của từng cột được tổ chức thành khối riêng, rồi thành các trang mã hóa. Phần siêu dữ liệu chỉ ra lược đồ và vị trí các khối \cite{parquet_doc}. Nếu một truy vấn chỉ cần mã sản phẩm và thời điểm, bộ đọc có thể bỏ qua các khối văn bản. Cơ chế này gọi là cắt bỏ cột không dùng. Mức tiết kiệm phụ thuộc vào kích thước các cột bị bỏ qua, không chỉ phụ thuộc vào số lượng cột.
+Parquet chia một tệp thành các nhóm dòng. Trong mỗi nhóm, dữ liệu của từng cột được tổ chức thành khối riêng, rồi thành các trang mã hóa. Phần siêu dữ liệu chỉ ra lược đồ và vị trí các khối~\cite{parquet_doc}. Nếu một truy vấn chỉ cần mã sản phẩm và thời điểm, bộ đọc có thể bỏ qua các khối văn bản. Cơ chế này gọi là cắt bỏ cột không dùng. Mức tiết kiệm phụ thuộc vào kích thước các cột bị bỏ qua, không chỉ phụ thuộc vào số lượng cột.
 
 Giả sử các nhóm dòng được tổ chức sao cho thời gian lớn nhất của một nhóm nhỏ hơn mốc bắt đầu xác thực. Khi truy vấn chỉ tìm tương tác từ mốc này trở đi, thống kê thích hợp cho phép bộ đọc bỏ qua cả nhóm. Đây là một lợi ích của việc đẩy điều kiện lọc xuống nguồn đọc. Nếu mọi nhóm đều trải từ thời điểm nhỏ nhất đến lớn nhất của bảng thì khả năng loại sớm theo thời gian sẽ thấp, dù cùng truy vấn vẫn dùng Parquet.
 
@@ -111,11 +111,11 @@ Sử dụng & Tiếp nhận và lưu đầu vào ban đầu. & Đọc lặp lạ
 \end{tabularx}
 \end{table}
 
-Các giá trị trong một cột thường cùng kiểu và có thể lặp lại, thuận lợi cho việc mã hóa trước khi nén. Spark hỗ trợ nhiều thuật toán nén Parquet, trong đó Snappy là lựa chọn mặc định theo tài liệu Spark 3.5.6 \cite{spark_parquet_doc}. Nén làm giảm lượng dữ liệu đọc và ghi nhưng đòi hỏi tài nguyên giải nén. Khi thay JSONL bằng Parquet, thời gian đo được bao gồm cả hiệu ứng của định dạng, lược đồ, mã hóa và cách đọc. Không thể quy toàn bộ khác biệt cho một thuật toán nén cụ thể.
+Các giá trị trong một cột thường cùng kiểu và có thể lặp lại, thuận lợi cho việc mã hóa trước khi nén. Spark hỗ trợ nhiều thuật toán nén Parquet, trong đó Snappy là lựa chọn mặc định theo tài liệu Spark 3.5.6.\footnote{Apache Spark, \href{https://spark.apache.org/docs/3.5.6/sql-data-sources-parquet.html}{\emph{Parquet Files}, mục cấu hình nén và đẩy bộ lọc}.} Nén làm giảm lượng dữ liệu đọc và ghi nhưng đòi hỏi tài nguyên giải nén. Khi thay JSONL bằng Parquet, thời gian đo được bao gồm cả hiệu ứng của định dạng, lược đồ, mã hóa và cách đọc. Không thể quy toàn bộ khác biệt cho một thuật toán nén cụ thể.
 
 \subsection{Phân tầng theo mục đích sử dụng}
 
-Kiến trúc Medallion tổ chức dữ liệu theo mức độ xử lý và mục đích sử dụng \cite{databricks_medallion}. Ba tên Bronze, Silver và Gold mô tả trách nhiệm của từng tầng, không yêu cầu cùng một định dạng tệp ở mọi tầng. Trong dự án, mỗi tầng trả lời một nhóm câu hỏi cụ thể.
+Kiến trúc Medallion tổ chức dữ liệu theo mức độ xử lý và mục đích sử dụng~\cite{databricks_medallion}. Ba tên Bronze, Silver và Gold mô tả trách nhiệm của từng tầng, không yêu cầu cùng một định dạng tệp ở mọi tầng. Trong dự án, mỗi tầng trả lời một nhóm câu hỏi cụ thể.
 
 \textbf{Bronze} lưu đầu vào để có thể kiểm tra lại nguồn khi một quy tắc làm sạch thay đổi. Chẳng hạn, nếu cần xác minh một phép gộp mã, bảng tương tác đã tổng hợp không còn đủ thông tin để thực hiện việc đó. Quyền truy cập tầng này cần được giới hạn vì dữ liệu đầu vào có thể chứa thông tin chưa được phát hiện trong quá trình thu thập.
 
@@ -151,11 +151,11 @@ Phần phát hiện số điện thoại trong văn bản có thể thực hiệ
 
 Với hàm người dùng tự định nghĩa (UDF) vô hướng theo cách truyền thống, hàm được gọi cho từng dòng và dữ liệu phải chuyển sang biểu diễn Python. Cơ chế truyền có thể gom nhiều bản ghi vào một lần gửi, song mã trong hàm vẫn xử lý từng đối tượng. Nếu việc nạp mô hình nằm bên trong thân hàm, chi phí chuẩn bị dễ lặp lại theo từng dòng. Ngay cả khi trọng số đã được nạp sẵn, việc đưa từng chuỗi riêng lẻ qua mô hình cũng khó khai thác khả năng tính toán đồng thời của GPU.
 
-Apache Arrow quy định cách biểu diễn dữ liệu theo cột trong bộ nhớ, gồm vùng giá trị, thông tin về giá trị thiếu và, đối với chuỗi có độ dài thay đổi, các vị trí biên để tìm từng phần tử \cite{arrow_columnar_doc}. Khi hai thành phần hiểu cùng cách bố trí và có thể dùng chung vùng nhớ, việc chuyển đổi có thể tránh một số bản sao dữ liệu. Trên đường từ Spark đến GPU, một số bước vẫn cần sao chép. Tạo danh sách chuỗi, mã hóa token, cấp phát tensor và chuyển tensor lên thiết bị vẫn có chi phí.
+Apache Arrow quy định cách biểu diễn dữ liệu theo cột trong bộ nhớ, gồm vùng giá trị, thông tin về giá trị thiếu và, đối với chuỗi có độ dài thay đổi, các vị trí biên để tìm từng phần tử.\footnote{Apache Arrow, \href{https://arrow.apache.org/docs/format/Columnar.html}{\emph{Arrow Columnar Format}}.} Khi hai thành phần hiểu cùng cách bố trí và có thể dùng chung vùng nhớ, việc chuyển đổi có thể tránh một số bản sao dữ liệu. Trên đường từ Spark đến GPU, một số bước vẫn cần sao chép. Tạo danh sách chuỗi, mã hóa token, cấp phát tensor và chuyển tensor lên thiết bị vẫn có chi phí.
 
 \subsection{Ba mức chia nhỏ công việc}
 
-Giao diện \texttt{mapInPandas} nhận một hàm đọc tuần tự các lô dưới dạng DataFrame của Pandas rồi phát ra các lô kết quả theo lược đồ được khai báo \cite{pyspark_mapinpandas_doc}. Hàm có thể nhận và trả số dòng khác nhau. Nếu ứng dụng yêu cầu mỗi đánh giá có đúng một bản ghi kết quả, người thiết kế phải tự duy trì và kiểm tra quan hệ đó. Lược đồ chỉ cho biết kiểu và tên các trường.
+Giao diện \texttt{mapInPandas} nhận một hàm đọc tuần tự các lô dưới dạng DataFrame của Pandas rồi phát ra các lô kết quả theo lược đồ được khai báo.\footnote{Tài liệu PySpark, \href{https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.mapInPandas.html}{\texttt{DataFrame.mapInPandas}}.} Hàm có thể nhận và trả số dòng khác nhau. Nếu ứng dụng yêu cầu mỗi đánh giá có đúng một bản ghi kết quả, người thiết kế phải tự duy trì và kiểm tra quan hệ đó. Lược đồ chỉ cho biết kiểu và tên các trường.
 
 Bảng~\ref{tab:ast-batch} phân biệt ba đơn vị mà người triển khai có thể điều chỉnh. Sự phân biệt này giải thích vì sao một phân vùng suy luận trên GPU ở Mục~\ref{sec:thietke-ai} vẫn xử lý được nhiều lô văn bản.
 
@@ -215,7 +215,7 @@ Các người dùng khác nhau có thể được cập nhật độc lập khi 
 
 Tách $Y^\top C_uY=Y^\top Y+Y^\top(C_u-I)Y$. Ma trận $Y^\top Y$ dùng chung cho mọi người dùng ở lượt cập nhật này. Phần tử đường chéo thứ $i$ của $C_u-I$ bằng $\alpha r_{ui}$. Khi $\alpha>0$, chỉ các cặp có $r_{ui}>0$ mới đóng góp vào số hạng hiệu chỉnh $\sum_{i:r_{ui}>0}\alpha r_{ui}y_i y_i^\top$. Vì thế, dù hàm mục tiêu tính cả ô chưa quan sát, ta vẫn có thể duyệt riêng các tương tác đã lưu để tính phần hiệu chỉnh.
 
-Spark MLlib tổ chức việc cập nhật theo khối để giảm lượng nhân tố phải trao đổi giữa các tác vụ \cite{meng2016mllib}. Ngoài ra, Spark áp dụng cách điều chuẩn ALS-WR: mức điều chuẩn khi cập nhật một thực thể được nhân theo số tương tác tương ứng \cite{spark_cf_doc}. Công thức~\eqref{eq:als} là mô hình cơ sở; cùng một giá trị tham số nhập vào không bảo đảm hai thư viện dùng hệ phương trình giống hệt nhau.
+Spark MLlib tổ chức việc cập nhật theo khối để giảm lượng nhân tố phải trao đổi giữa các tác vụ \cite{meng2016mllib}. Ngoài ra, Spark áp dụng cách điều chuẩn ALS-WR: mức điều chuẩn khi cập nhật một thực thể được nhân theo số tương tác tương ứng.\footnote{Apache Spark, \href{https://spark.apache.org/docs/latest/ml-collaborative-filtering.html}{\emph{Collaborative Filtering}, mục Scaling of the regularization parameter}.} Công thức~\eqref{eq:als} là mô hình cơ sở; cùng một giá trị tham số nhập vào không bảo đảm hai thư viện dùng hệ phương trình giống hệt nhau.
 
 Bảng~\ref{tab:ast-als-engines} phân biệt hai cách tổ chức tính toán. Mục~\ref{sec:thietke-als} mô tả cách đưa kết quả của cả hai thư viện về cùng đơn vị đánh giá.
 
@@ -248,7 +248,7 @@ Văn bản trên các nền tảng trực tuyến có thể chứa chữ viết 
 
 ViSoBERT là mô hình được tiền huấn luyện trên văn bản mạng xã hội tiếng Việt, sử dụng kiến trúc XLM-R \cite{nguyen2023visobert}. Thay vì yêu cầu mọi từ hoàn chỉnh đều xuất hiện trong từ điển, bộ tách token biểu diễn chuỗi bằng các đơn vị nhỏ hơn. Quy trình của dự án chuyển nội dung trực tiếp cho bộ tách token đi kèm mô hình, không chèn thêm bước tách từ tiếng Việt riêng. Việc chuẩn hóa mạnh tay trước khi mã hóa có thể làm mất cả những dấu hiệu mà mô hình đã học từ cách viết trên mạng.
 
-Cần phân biệt mô hình ngôn ngữ gốc với bộ phân loại dùng trong thí nghiệm. Bộ dữ liệu ViSpamReviews được xây dựng cho bài toán phát hiện và phân loại đánh giá rác trên các trang thương mại điện tử tiếng Việt \cite{dinh2022vispamreviews}. Nhóm sử dụng bản \path{visolex/visobert-spam-binary} đã được tinh chỉnh cho phân loại nhị phân trên bộ dữ liệu này \cite{visolex_spam_binary}, không huấn luyện lại trên các đánh giá Tiki.
+Cần phân biệt mô hình ngôn ngữ gốc với bộ phân loại dùng trong thí nghiệm. Bộ dữ liệu ViSpamReviews được xây dựng cho bài toán phát hiện và phân loại đánh giá rác trên các trang thương mại điện tử tiếng Việt~\cite{dinh2022vispamreviews}. Nhóm sử dụng bản \path{visolex/visobert-spam-binary} đã được tinh chỉnh cho phân loại nhị phân trên bộ dữ liệu này~\cite{visolex_spam_binary}, không huấn luyện lại trên các đánh giá Tiki.
 
 \subsection{Từ điểm phân loại đến quyết định gắn cờ}
 
@@ -296,7 +296,7 @@ Gọi $T_p$ là thời gian thực từ lúc bắt đầu đến lúc hoàn tấ
 \end{equation}
 Để đo khả năng mở rộng với khối lượng cố định (\emph{strong scaling}), nhóm áp dụng phương trình~\eqref{eq:scaling} cho cùng một khối lượng công việc trên các cấu hình tài nguyên khác nhau. Khi tăng số lõi trong mã thực nghiệm đi kèm thay đổi tham số thực thi như số phân vùng suy luận hoặc số phân vùng trao đổi (\emph{shuffle}), kết quả phản ánh so sánh giữa các cấu hình thay vì tách riêng hiệu ứng thuần của số lõi. Nếu đồng thời thay thuật toán, thiết bị hoặc quy mô mẫu, tỉ số thời gian hay thông lượng vẫn có thể hữu ích, nhưng cần ghi rõ đại lượng ở mẫu số. Đặc biệt, thời gian của Runner là thời gian hoàn tất cả phiên, không phải tổng thời gian các lượt có thể chạy chồng lấn.
 
-Theo định luật Amdahl \cite{amdahl1967validity}, nếu phần tuần tự chiếm tỉ lệ $f$ của thời gian một lõi và phần còn lại chia đều hoàn hảo, hệ số tăng tốc tối đa theo mô hình này là
+Theo định luật Amdahl~\cite{amdahl1967validity}, nếu phần tuần tự chiếm tỉ lệ $f$ của thời gian một lõi và phần còn lại chia đều hoàn hảo, hệ số tăng tốc tối đa theo mô hình này là
 \[
  S_p\leq \frac{1}{f+(1-f)/p}.
 \]

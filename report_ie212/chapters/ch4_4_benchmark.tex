@@ -1,0 +1,77 @@
+\section{Hiệu năng Pandas và PySpark, tối ưu và mở rộng theo số lõi}
+% TODO (An Bình, ~4 trang):
+% - Phân tích sâu 3 thí nghiệm hiệu năng từ Bảng~\ref{tab:bench_scale}, \ref{tab:bench_tuning}, \ref{tab:bench_scaling}
+%   và 3 Hình~\ref{fig:bd1}, \ref{fig:bd2}, \ref{fig:bd3}:
+%   1) Điểm hòa vốn Pandas vs Spark (1x: 0,68x do overhead khởi tạo Spark -> 5x: 2,23x -> 10x: 3,12x).
+%   2) Tối ưu Spark trên 5x (1,76 triệu dòng): đổi JSONL->Parquet giảm 21,4%; giảm shuffle_partitions 200->8 + AQE giảm tổng 57,5% (nhanh 2,35x).
+%   3) Strong Scaling (6 cấu hình Runner): 1->2 core tăng 1,84x (hiệu suất 91,9%), nhưng 2->4 core bão hòa (1,81x, hiệu suất 45,2%).
+%      Giải thích nguyên nhân kỹ thuật: hiệu ứng nghẽn đuôi (2 task ALS dài nhất chi phối theo định luật Amdahl) + 2 nhân vật lý Hyper-Threading.
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{|c|r|r|r|r|r|r|}
+    \hline
+    \textbf{Quy mô} & \textbf{Đánh giá} & \textbf{Cặp 2-core} & \textbf{Pandas (s)} & \shortstack{\textbf{RSS Pandas}\\\textbf{(MiB)}} & \textbf{PySpark (s)} & \shortstack{\textbf{Tỉ số thời gian}\\\textbf{Pandas/Spark}} \\ \hline
+    $1\times$  & 353.035   & 173.263   & 20,03  & 679,5   & 29,62 & 0,68$\times$ \\ \hline
+    $5\times$  & 1.765.175 & 878.206   & 100,56 & 1.768,3 & 45,06 & 2,23$\times$ \\ \hline
+    $10\times$ & 3.530.350 & 1.757.468 & 203,20 & 3.277,3 & 65,21 & \textbf{3,12$\times$} \\ \hline
+  \end{tabular}
+  \caption[Thời gian và RSS theo quy mô]{So sánh thời gian thực thi và bộ nhớ giữa Pandas và PySpark theo quy mô dữ liệu}
+  \label{tab:bench_scale}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/bd1_pandas_vs_spark.png}
+  \caption[Thời gian của Pandas và PySpark]{So sánh hiệu năng Pandas và PySpark ở các mức quy mô $1\times$, $5\times$, $10\times$}
+  \label{fig:bd1}
+\end{figure}
+
+\textit{[An Bình viết phân tích chi tiết Bảng~\ref{tab:bench_scale} và Hình~\ref{fig:bd1}: chỉ rõ điểm hòa vốn giữa 1$\times$ và 5$\times$ và tốc độ vượt trội 3,12$\times$ ở mức 3,53 triệu dòng.]}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{|l|c|r|c|r|r|}
+    \hline
+    \textbf{Cấu hình} & \textbf{Định dạng} & \textbf{Phân vùng} & \textbf{AQE} & \textbf{Thời gian (s)} & \textbf{Mức giảm} \\ \hline
+    \texttt{naive\_jsonl\_200p} & JSONL   & 200 & Tắt & 96,54 & --- \\ \hline
+    \texttt{parquet\_200p}      & Parquet & 200 & Tắt & 75,85 & $-21,4\%$ \\ \hline
+    \texttt{parquet\_tuned}     & Parquet & 8   & Bật & \textbf{41,01} & \textbf{$-57,5\%$ (2,35$\times$)} \\ \hline
+  \end{tabular}
+  \caption[Thử nghiệm cấu hình Spark]{Hiệu quả tối ưu định dạng lưu trữ và tham số thực thi Spark trên tập dữ liệu $5\times$ (1,76 triệu dòng)}
+  \label{tab:bench_tuning}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\textwidth]{figures/bd2_spark_tuning.png}
+  \caption[So sánh ba cấu hình Spark]{So sánh thời gian chạy của ba cấu hình tối ưu Spark trên dữ liệu $5\times$}
+  \label{fig:bd2}
+\end{figure}
+
+\textit{[An Bình viết phân tích chi tiết Bảng~\ref{tab:bench_tuning} và Hình~\ref{fig:bd2}: tác động của lưu trữ hướng cột Parquet, loại bỏ 192 phân vùng shuffle dư thừa và cơ chế AQE.]}
+
+\begin{table}[H]
+  \centering
+  \small
+  \begin{tabular}{|c|r|r|r|}
+    \hline
+    \textbf{Số lõi CPU} & \textbf{Thời gian (giây)} & \textbf{Speedup ($T_1/T_n$)} & \textbf{Hiệu suất ($E_n$)} \\ \hline
+    1 & 47,07 & 1,00$\times$ & 100,0\% \\ \hline
+    2 & 25,62 & \textbf{1,84$\times$} & \textbf{91,9\%} \\ \hline
+    4 & 26,02 & 1,81$\times$ & 45,2\% \\ \hline
+  \end{tabular}
+  \caption[Runner trên sáu cấu hình]{Kết quả Strong Scaling của Spark RDD Runner trên 6 cấu hình thí nghiệm}
+  \label{tab:bench_scaling}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/bd3_core_scaling.png}
+  \caption[Hệ số tăng tốc của Runner]{Thời gian chạy và hệ số tăng tốc (Strong Scaling) của Spark RDD Runner theo số lõi CPU}
+  \label{fig:bd3}
+\end{figure}
+
+\textit{[An Bình viết phân tích Bảng~\ref{tab:bench_scaling} và Hình~\ref{fig:bd3}: giải thích rõ lý do tăng mạnh từ 1 lên 2 lõi (1,84$\times$) và bão hòa ở 4 lõi (hiệu ứng straggler của 2 cấu hình ALS + định luật Amdahl + siêu phân luồng 2 nhân vật lý trên Kaggle).]}

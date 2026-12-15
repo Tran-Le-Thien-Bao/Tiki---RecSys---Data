@@ -1,35 +1,3 @@
-% ====================================================================
-% CHƯƠNG 4: THỰC THI VÀ SO SÁNH — gộp cả chương trong một file
-% 4.1, 4.4: An Bình · 4.2, 4.3, 4.5, 4.6: Phúc Bảo
-% ====================================================================
-
-% ====================================================================
-% CHƯƠNG 4 (PHẦN A: 4.1, 4.4) — Người viết: Huỳnh An Bình (~5.5 trang)
-% ====================================================================
-
-\section{Môi trường thực nghiệm và quy trình kiểm thử}
-% TODO (An Bình, ~1.5 trang):
-% - Bảng cấu hình môi trường chạy Kaggle (4 vCPU, GPU Tesla T4, PySpark 3.5+, Python, PyTorch, transformers==4.57.6).
-% - Quy trình chạy trọn gói qua notebook bigdata/notebooks/ie212_colab.ipynb và kiểm chứng tự động bằng pytest (106 passed) + bigdata/report.py.
-\begin{table}[H]
-  \centering
-  \caption{Cấu hình môi trường thực nghiệm IE212}
-  \label{tab:env}
-  \small
-  \begin{tabular}{|l|l|}
-    \hline
-    \textbf{Thành phần} & \textbf{Cấu hình thực nghiệm} \\ \hline
-    Nền tảng chạy chính & Kaggle Notebook (chế độ Private Dataset) \\ \hline
-    CPU / GPU & 4 vCPU / NVIDIA Tesla T4 \\ \hline
-    Nền tảng Big Data & Apache Spark (PySpark 3.5+, local mode), Apache Arrow, Parquet \\ \hline
-    Thư viện AI & PyTorch, \texttt{transformers==4.57.6}, \texttt{safetensors}, \texttt{sentencepiece} \\ \hline
-    Kiểm thử tự động & \texttt{pytest} (116 test đạt, 3 bỏ qua trên máy local chưa cài Spark; kiểm chứng \texttt{bigdata/report.py}) \\ \hline
-  \end{tabular}
-\end{table}
-
-\textit{[An Bình bổ sung đoạn mô tả ngắn quy trình chạy notebook và có thể chèn ảnh chụp màn hình terminal chạy \texttt{pytest -q} / cell notebook đã hoàn thành.]}
-
-
 % IE212 Tiki RecSys -- phần 4.2, 4.3, 4.5, 4.6.
 % Số liệu dùng trong chương lấy từ results/bigdata/, results/prep_summary.json và results/pilot/pilot_summary.json.
 
@@ -45,8 +13,6 @@ Ngay cả khi số đếm khớp, hai tập vẫn có thể khác khóa hoặc c
 
 \begin{table}[H]
 \centering\small
-\caption[Đối chiếu 115 trường thống kê]{Đối chiếu PySpark với Pandas theo sáu nhóm thống kê. Nguồn dữ liệu là \texttt{etl\_summary.json} và \texttt{parity\_check.json}.}
-\label{tab:ie212_parity}
 \begin{tabularx}{\linewidth}{@{}lXr@{}}
 \toprule
 Nhóm & Đại lượng và giá trị đối chiếu & Khớp \\
@@ -59,6 +25,8 @@ Tám bản chia & Mỗi tập đếm cặp, người dùng và sản phẩm. Hai
 Cờ nghi vấn & Hai tổng số đánh giá và số cặp. Ba luật trùng nội dung, quảng bá và đăng dồn dập lần lượt đánh dấu 2.200, 688, 14.594 đánh giá và 2.138, 678, 9.460 cặp. Hợp hai luật đầu có 2.810 cặp, hợp cả ba có 11.749 cặp. & 10/10 \\
 \bottomrule
 \end{tabularx}
+\caption[Đối chiếu 115 trường thống kê]{Đối chiếu PySpark với Pandas theo sáu nhóm thống kê. Nguồn dữ liệu là \texttt{etl\_summary.json} và \texttt{parity\_check.json}.}
+\label{tab:ie212_parity}
 \end{table}
 
 Ở bản \texttt{all\_0core}, tập huấn luyện có 278.320 tương tác. Sau khi loại sản phẩm ngoài danh mục huấn luyện, tập xác thực giữ 29.694 tương tác của 20.152 người dùng. Trong số đó, 6.447 người đã xuất hiện trong tập huấn luyện (warm). Một người có thể tương tác với nhiều sản phẩm và một cặp có thể có nhiều đánh giá. Bởi vậy, tỉ lệ warm là $6.447/20.152$, còn số tương tác được giữ lại trả lời một câu hỏi khác.
@@ -67,8 +35,6 @@ Bảng~\ref{tab:etl_splits_parity} cho thấy số người dùng warm thay đ�
 
 \begin{table}[H]
 \centering\small
-\caption[Tám bản chia theo mức sao và ngưỡng lõi]{Thống kê tám bản chia từ \texttt{etl\_summary.json}. SP là số sản phẩm. Tỉ lệ trong ngoặc dùng tổng số người dùng của từng tập đánh giá làm mẫu số.}
-\label{tab:etl_splits_parity}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
 \toprule
@@ -87,6 +53,8 @@ pos45, 3 & 64.396 & 14.769 & 1.671 & 0,2609\% & 24.912 & 1.706 (10,08) & 16.525 
 pos45, 5 & 25.370 & 3.474 & 908 & 0,8043\% & 21.253 & 625 (4,33) & 13.806 & 324 (3,66) \\
 \bottomrule
 \end{tabular*}
+\caption[Tám bản chia theo mức sao và ngưỡng lõi]{Thống kê tám bản chia từ \texttt{etl\_summary.json}. SP là số sản phẩm. Tỉ lệ trong ngoặc dùng tổng số người dùng của từng tập đánh giá làm mẫu số.}
+\label{tab:etl_splits_parity}
 \end{table}
 
 Mật độ bằng số cặp chia cho tích số người dùng và số sản phẩm trong tập huấn luyện. Mật độ và tỉ lệ warm nằm ngoài 88 trường đối chiếu. Trên biến thể \texttt{all}, tăng $k$ từ 0 lên 5 làm mật độ tăng từ 0,0358\% lên 0,7949\%, nhưng số người dùng warm trên tập xác thực giảm từ 6.447 xuống 642. Khi đọc điểm ALS ở Mục~\ref{sec:ie212-als-results}, cần xét cả sự thay đổi của nhóm người được đánh giá.
@@ -98,8 +66,6 @@ Trong từng bản chia, nhóm so sánh Spark MLlib ALS với \texttt{implicit} 
 
 \begin{table}[H]
   \centering\small
-  \caption[NDCG@10 của hai thư viện ALS]{NDCG@10 trên tập xác thực theo \texttt{spark\_als\_summary.json}.}
-  \label{tab:spark_als}
   \begin{tabular}{@{}llrr@{}}
     \toprule
     Bản chia & Thư viện & Gốc (KTC 95\%) & Lọc (KTC 95\%) \\
@@ -110,12 +76,12 @@ Trong từng bản chia, nhóm so sánh Spark MLlib ALS với \texttt{implicit} 
     (3.206 người) & \texttt{implicit} & 0,0290 [0,0248; 0,0331] & 0,0281 [0,0242; 0,0322] \\
     \bottomrule
   \end{tabular}
+  \caption[NDCG@10 của hai thư viện ALS]{NDCG@10 trên tập xác thực theo \texttt{spark\_als\_summary.json}.}
+  \label{tab:spark_als}
 \end{table}
 
 \begin{table}[H]
   \centering\small
-  \caption[Ảnh hưởng của lọc và đổi seed trên MLlib]{Chênh lệch sau lọc so với gốc ở seed 0 và độ trùng lặp khi đổi seed trên dữ liệu gốc. Nguồn số liệu là \texttt{spark\_als\_summary.json}.}
-  \label{tab:ie212_seed_ci}
   \begin{tabularx}{\textwidth}{@{}lXrr@{}}
     \toprule
     Bản chia & $\Delta$NDCG@10 và KTC 95\% &
@@ -125,6 +91,8 @@ Trong từng bản chia, nhóm so sánh Spark MLlib ALS với \texttt{implicit} 
     \texttt{all\_2core} & $+0{,}00270$ [$+0{,}00024$; $+0{,}00518$] & 0,4231 & 0,4277 \\
     \bottomrule
   \end{tabularx}
+  \caption[Ảnh hưởng của lọc và đổi seed trên MLlib]{Chênh lệch sau lọc so với gốc ở seed 0 và độ trùng lặp khi đổi seed trên dữ liệu gốc. Nguồn số liệu là \texttt{spark\_als\_summary.json}.}
+  \label{tab:ie212_seed_ci}
 \end{table}
 
 Ở cả hai bản chia, NDCG@10 trung bình của MLlib trên dữ liệu gốc cao hơn một ít so với \texttt{implicit}. Nhóm chưa ước lượng khoảng tin cậy của hiệu giữa hai thư viện và chưa đồng nhất cách khởi tạo, chia khối và điều chuẩn. Do đó, kết quả chỉ mô tả hai cấu hình đã chạy. Thời gian nhánh gốc của MLlib là 247,0 giây ở 0-core và 62,1 giây ở 2-core. Hàm \texttt{fit\_recommend\_spark\_als} tính cả ánh xạ chỉ số, huấn luyện, sinh và thu gợi ý.
@@ -138,8 +106,6 @@ Bảng~\ref{tab:ie212_runner_parity} đối chiếu từng lượt chạy. Runne
 
 \begin{table}[H]
 \centering\small
-\caption[Đối chiếu 12 cấu hình pilot]{Kết quả Runner trên biến thể \texttt{all}. Thời gian tính riêng cho từng cấu hình. Hai nguồn là \texttt{runner\_summary.json} và \texttt{pilot\_summary.json}.}
-\label{tab:ie212_runner_parity}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llcrrrrr@{}}
 \toprule
@@ -162,6 +128,8 @@ ALS & 2-core & Không & 0,028965 & 0,028965 & 0,0495 & 0,0398 & 4,76 \\
 ALS & 2-core & Có & 0,028128 & 0,028128 & 0,0480 & 0,0370 & 4,60 \\
 \bottomrule
 \end{tabular*}
+\caption[Đối chiếu 12 cấu hình pilot]{Kết quả Runner trên biến thể \texttt{all}. Thời gian tính riêng cho từng cấu hình. Hai nguồn là \texttt{runner\_summary.json} và \texttt{pilot\_summary.json}.}
+\label{tab:ie212_runner_parity}
 \end{table}
 
 Cả tám cấu hình Popular và ItemKNN khớp NDCG@10 khi làm tròn đến bốn chữ số thập phân. Ví dụ, ItemKNN gốc trên \texttt{all\_0core} đạt 0,024718 ở Runner và 0,024717 ở bản đối chiếu, cùng làm tròn thành 0,0247. Phép kiểm này chỉ xét trung bình, chưa so sánh từng danh sách gợi ý.
@@ -169,85 +137,7 @@ Cả tám cấu hình Popular và ItemKNN khớp NDCG@10 khi làm tròn đến b
 Hai cấu hình ALS ở 0-core mất 22,45 và 17,50 giây. Thời lượng khác nhau giữa các tác vụ khiến thời điểm hoàn tất từng lát RDD cũng có thể khác nhau. Các tác vụ chạy chồng lấn nên tổng thời gian từng hàng không thể dùng làm mốc tuần tự. Bảng~\ref{tab:bench_scaling} đo riêng sáu cấu hình ở 1, 2 và 4 lõi. Kết quả pilot chỉ áp dụng cho 12 cấu hình đã chạy.
 
 \endgroup
-
-\section{So sánh hiệu năng Pandas với PySpark, tối ưu Spark và Strong Scaling}
-% TODO (An Bình, ~4 trang):
-% - Phân tích sâu 3 thí nghiệm hiệu năng từ Bảng~\ref{tab:bench_scale}, \ref{tab:bench_tuning}, \ref{tab:bench_scaling}
-%   và 3 Hình~\ref{fig:bd1}, \ref{fig:bd2}, \ref{fig:bd3}:
-%   1) Điểm hòa vốn Pandas vs Spark (1x: 0,68x do overhead khởi tạo Spark -> 5x: 2,23x -> 10x: 3,12x).
-%   2) Tối ưu Spark trên 5x (1,76 triệu dòng): đổi JSONL->Parquet giảm 21,4%; giảm shuffle_partitions 200->8 + AQE giảm tổng 57,5% (nhanh 2,35x).
-%   3) Strong Scaling (6 cấu hình Runner): 1->2 core tăng 1,84x (hiệu suất 91,9%), nhưng 2->4 core bão hòa (1,81x, hiệu suất 45,2%).
-%      Giải thích nguyên nhân kỹ thuật: hiệu ứng nghẽn đuôi (2 task ALS dài nhất chi phối theo định luật Amdahl) + 2 nhân vật lý Hyper-Threading.
-
-\begin{table}[H]
-  \centering
-  \caption{So sánh thời gian thực thi giữa Pandas và PySpark theo quy mô dữ liệu}
-  \label{tab:bench_scale}
-  \small
-  \begin{tabular}{|c|r|r|r|r|r|r|}
-    \hline
-    \textbf{Quy mô} & \textbf{Số dòng review} & \textbf{Cặp 2-core} & \textbf{Pandas (s)} & \textbf{Pandas Peak Py (MB)} & \textbf{PySpark (s)} & \textbf{Tốc độ (Pandas/Spark)} \\ \hline
-    $1\times$  & 353.035   & 173.263   & 20,03  & 343,1   & 29,62 & 0,68$\times$ \\ \hline
-    $5\times$  & 1.765.175 & 878.206   & 100,56 & 1.713,0 & 45,06 & 2,23$\times$ \\ \hline
-    $10\times$ & 3.530.350 & 1.757.468 & 203,20 & 3.398,3 & 65,21 & \textbf{3,12$\times$} \\ \hline
-  \end{tabular}
-\end{table}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.92\textwidth]{figures/bd1_pandas_vs_spark.png}
-  \caption{So sánh hiệu năng Pandas và PySpark ở các mức quy mô $1\times$, $5\times$, $10\times$}
-  \label{fig:bd1}
-\end{figure}
-
-\textit{[An Bình viết phân tích chi tiết Bảng~\ref{tab:bench_scale} và Hình~\ref{fig:bd1}: chỉ rõ điểm hòa vốn giữa 1$\times$ và 5$\times$ và tốc độ vượt trội 3,12$\times$ ở mức 3,53 triệu dòng.]}
-
-\begin{table}[H]
-  \centering
-  \caption{Hiệu quả tối ưu định dạng lưu trữ và tham số thực thi Spark trên tập dữ liệu $5\times$ (1,76 triệu dòng)}
-  \label{tab:bench_tuning}
-  \small
-  \begin{tabular}{|l|c|r|c|r|r|}
-    \hline
-    \textbf{Cấu hình} & \textbf{Định dạng} & \textbf{Shuffle Partitions} & \textbf{AQE} & \textbf{Thời gian (s)} & \textbf{Giảm so với gốc} \\ \hline
-    \texttt{naive\_jsonl\_200p} & JSONL   & 200 & Tắt & 96,54 & --- \\ \hline
-    \texttt{parquet\_200p}      & Parquet & 200 & Tắt & 75,85 & $-21,4\%$ \\ \hline
-    \texttt{parquet\_tuned}     & Parquet & 8   & Bật & \textbf{41,01} & \textbf{$-57,5\%$ (2,35$\times$)} \\ \hline
-  \end{tabular}
-\end{table}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.82\textwidth]{figures/bd2_spark_tuning.png}
-  \caption{So sánh thời gian chạy của ba cấu hình tối ưu Spark trên dữ liệu $5\times$}
-  \label{fig:bd2}
-\end{figure}
-
-\textit{[An Bình viết phân tích chi tiết Bảng~\ref{tab:bench_tuning} và Hình~\ref{fig:bd2}: tác động của lưu trữ hướng cột Parquet, loại bỏ 192 phân vùng shuffle dư thừa và cơ chế AQE.]}
-
-\begin{table}[H]
-  \centering
-  \caption{Kết quả Strong Scaling của Spark RDD Runner trên 6 cấu hình thí nghiệm}
-  \label{tab:bench_scaling}
-  \small
-  \begin{tabular}{|c|r|r|r|}
-    \hline
-    \textbf{Số lõi CPU} & \textbf{Thời gian (giây)} & \textbf{Speedup ($T_1/T_n$)} & \textbf{Hiệu suất ($E_n$)} \\ \hline
-    1 & 47,07 & 1,00$\times$ & 100,0\% \\ \hline
-    2 & 25,62 & \textbf{1,84$\times$} & \textbf{91,9\%} \\ \hline
-    4 & 26,02 & 1,81$\times$ & 45,2\% \\ \hline
-  \end{tabular}
-\end{table}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.92\textwidth]{figures/bd3_core_scaling.png}
-  \caption{Thời gian chạy và hệ số tăng tốc (Strong Scaling) của Spark RDD Runner theo số lõi CPU}
-  \label{fig:bd3}
-\end{figure}
-
-\textit{[An Bình viết phân tích Bảng~\ref{tab:bench_scaling} và Hình~\ref{fig:bd3}: giải thích rõ lý do tăng mạnh từ 1 lên 2 lõi (1,84$\times$) và bão hòa ở 4 lõi (hiệu ứng straggler của 2 cấu hình ALS + định luật Amdahl + siêu phân luồng 2 nhân vật lý trên Kaggle).]}
-
+\input{chapters/ch4_4_benchmark}
 \begingroup
 \setlength{\parskip}{6pt}
 \section{Kết quả làm giàu dữ liệu văn bản phân tán với ViSoBERT}
@@ -259,8 +149,6 @@ Bảng~\ref{tab:ai_scaling} và Hình~\ref{fig:bd4} dùng cùng mẫu 1.200 văn
 
 \begin{table}[H]
   \centering\small
-  \caption[Thông lượng ViSoBERT trên CPU và GPU]{Thông lượng ViSoBERT từ \texttt{ai\_enrichment\_summary.json}. Ba lượt CPU dùng chung mẫu 1.200 văn bản với cấu hình \texttt{local[1/2/4]} (2/4/8 phân vùng suy luận, 4/4/8 phân vùng shuffle).}
-  \label{tab:ai_scaling}
   \begin{tabular}{@{}lrrrrrr@{}}
     \toprule
     Thiết bị & Văn bản & Cờ AI & Giây & Văn bản/giây & $S_p$ & $E_p$ \\
@@ -271,6 +159,8 @@ Bảng~\ref{tab:ai_scaling} và Hình~\ref{fig:bd4} dùng cùng mẫu 1.200 văn
     GPU T4 & 139.595 & 44.467 & 203,43 & 686,22 & --- & --- \\
     \bottomrule
   \end{tabular}
+  \caption[Thông lượng ViSoBERT trên CPU và GPU]{Thông lượng ViSoBERT từ \texttt{ai\_enrichment\_summary.json}. Ba lượt CPU dùng chung mẫu 1.200 văn bản với cấu hình \texttt{local[1/2/4]} (2/4/8 phân vùng suy luận, 4/4/8 phân vùng shuffle).}
+  \label{tab:ai_scaling}
 \end{table}
 
 \begin{figure}[H]
@@ -291,8 +181,6 @@ Bảng~\ref{tab:ai_rating_flags} và Hình~\ref{fig:bd5} dùng cùng mẫu số 
 
 \begin{table}[H]
   \centering\small
-  \caption[Cờ ViSoBERT theo mức sao và luật]{Phân bố cờ ViSoBERT theo \texttt{ai\_enrichment\_summary.json}. Ba nhóm cờ luật riêng có thể giao nhau.}
-  \label{tab:ai_rating_flags}
   \begin{tabular}{@{}lrrrr@{}}
     \toprule
     Nhóm & Tổng số & Có chữ & Cờ AI & Tỉ lệ trên phần có chữ \\
@@ -310,6 +198,8 @@ Bảng~\ref{tab:ai_rating_flags} và Hình~\ref{fig:bd5} dùng cùng mẫu số 
     Không có cờ luật & 336.152 & 132.986 & 42.232 & 31,76\% \\
     \bottomrule
   \end{tabular}
+  \caption[Cờ ViSoBERT theo mức sao và luật]{Phân bố cờ ViSoBERT theo \texttt{ai\_enrichment\_summary.json}. Ba nhóm cờ luật riêng có thể giao nhau.}
+  \label{tab:ai_rating_flags}
 \end{table}
 
 \begin{figure}[H]

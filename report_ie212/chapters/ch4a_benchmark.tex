@@ -8,100 +8,18 @@
 % - Quy trình chạy trọn gói qua notebook bigdata/notebooks/ie212_colab.ipynb và kiểm chứng tự động bằng pytest (106 passed) + bigdata/report.py.
 \begin{table}[H]
   \centering
-  \caption{Cấu hình môi trường thực nghiệm IE212}
-  \label{tab:env}
   \small
-  \begin{tabular}{|l|l|}
+  \begin{tabularx}{\linewidth}{|l|>{\raggedright\arraybackslash}X|}
     \hline
     \textbf{Thành phần} & \textbf{Cấu hình thực nghiệm} \\ \hline
     Nền tảng chạy chính & Kaggle Notebook (chế độ Private Dataset) \\ \hline
     CPU / GPU & 4 vCPU / NVIDIA Tesla T4 \\ \hline
-    Nền tảng Big Data & Apache Spark (PySpark 3.5+, local mode), Apache Arrow, Parquet \\ \hline
+    Nền tảng Big Data & Apache Spark (PySpark $\geq 3.5$ và $<4.0$ theo yêu cầu của dự án, chạy cục bộ), Apache Arrow, Parquet \\ \hline
     Thư viện AI & PyTorch, \texttt{transformers==4.57.6}, \texttt{safetensors}, \texttt{sentencepiece} \\ \hline
-    Kiểm thử tự động & \texttt{pytest} (116 test đạt, 3 bỏ qua trên máy local chưa cài Spark; kiểm chứng \texttt{bigdata/report.py}) \\ \hline
-  \end{tabular}
+    Kiểm thử tự động & \texttt{pytest} (kiểm thử cục bộ, đối chiếu kết quả bằng \texttt{bigdata/report.py}) \\ \hline
+  \end{tabularx}
+  \caption{Cấu hình môi trường thực nghiệm IE212}
+  \label{tab:env}
 \end{table}
 
 \textit{[An Bình bổ sung đoạn mô tả ngắn quy trình chạy notebook và có thể chèn ảnh chụp màn hình terminal chạy \texttt{pytest -q} / cell notebook đã hoàn thành.]}
-
-% Lưu ý: Mục 4.2 và 4.3 do Phúc Bảo viết ở file ch4b_spark_als_ai.tex.
-% Để giữ đúng thứ tự số mục 4.1 -> 4.2 -> 4.3 -> 4.4 -> 4.5 -> 4.6,
-% phần 4.4 nằm ngay dưới đây; nếu muốn giữ thứ tự tuyệt đối 4.1 -> 4.2 -> 4.3 -> 4.4,
-% Thiên Bảo có thể sắp xếp thứ tự \input hoặc để mục Benchmark đứng ngay sau mục Môi trường (làm 4.2)!
-\section{So sánh hiệu năng Pandas với PySpark, tối ưu Spark và Strong Scaling}
-% TODO (An Bình, ~4 trang):
-% - Phân tích sâu 3 thí nghiệm hiệu năng từ Bảng~\ref{tab:bench_scale}, \ref{tab:bench_tuning}, \ref{tab:bench_scaling}
-%   và 3 Hình~\ref{fig:bd1}, \ref{fig:bd2}, \ref{fig:bd3}:
-%   1) Điểm hòa vốn Pandas vs Spark (1x: 0,68x do overhead khởi tạo Spark -> 5x: 2,23x -> 10x: 3,12x).
-%   2) Tối ưu Spark trên 5x (1,76 triệu dòng): đổi JSONL->Parquet giảm 21,4%; giảm shuffle_partitions 200->8 + AQE giảm tổng 57,5% (nhanh 2,35x).
-%   3) Strong Scaling (6 cấu hình Runner): 1->2 core tăng 1,84x (hiệu suất 91,9%), nhưng 2->4 core bão hòa (1,81x, hiệu suất 45,2%).
-%      Giải thích nguyên nhân kỹ thuật: hiệu ứng nghẽn đuôi (2 task ALS dài nhất chi phối theo định luật Amdahl) + 2 nhân vật lý Hyper-Threading.
-
-\begin{table}[H]
-  \centering
-  \caption{So sánh thời gian thực thi giữa Pandas và PySpark theo quy mô dữ liệu}
-  \label{tab:bench_scale}
-  \small
-  \begin{tabular}{|c|r|r|r|r|r|r|}
-    \hline
-    \textbf{Quy mô} & \textbf{Số dòng review} & \textbf{Cặp 2-core} & \textbf{Pandas (s)} & \textbf{Pandas Peak Py (MB)} & \textbf{PySpark (s)} & \textbf{Tốc độ (Pandas/Spark)} \\ \hline
-    $1\times$  & 353.035   & 173.263   & 20,03  & 343,1   & 29,62 & 0,68$\times$ \\ \hline
-    $5\times$  & 1.765.175 & 878.206   & 100,56 & 1.713,0 & 45,06 & 2,23$\times$ \\ \hline
-    $10\times$ & 3.530.350 & 1.757.468 & 203,20 & 3.398,3 & 65,21 & \textbf{3,12$\times$} \\ \hline
-  \end{tabular}
-\end{table}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.92\textwidth]{figures/bd1_pandas_vs_spark.png}
-  \caption{So sánh hiệu năng Pandas và PySpark ở các mức quy mô $1\times$, $5\times$, $10\times$}
-  \label{fig:bd1}
-\end{figure}
-
-\textit{[An Bình viết phân tích chi tiết Bảng~\ref{tab:bench_scale} và Hình~\ref{fig:bd1}: chỉ rõ điểm hòa vốn giữa 1$\times$ và 5$\times$ và tốc độ vượt trội 3,12$\times$ ở mức 3,53 triệu dòng.]}
-
-\begin{table}[H]
-  \centering
-  \caption{Hiệu quả tối ưu định dạng lưu trữ và tham số thực thi Spark trên tập dữ liệu $5\times$ (1,76 triệu dòng)}
-  \label{tab:bench_tuning}
-  \small
-  \begin{tabular}{|l|c|r|c|r|r|}
-    \hline
-    \textbf{Cấu hình} & \textbf{Định dạng} & \textbf{Shuffle Partitions} & \textbf{AQE} & \textbf{Thời gian (s)} & \textbf{Giảm so với gốc} \\ \hline
-    \texttt{naive\_jsonl\_200p} & JSONL   & 200 & Tắt & 96,54 & --- \\ \hline
-    \texttt{parquet\_200p}      & Parquet & 200 & Tắt & 75,85 & $-21,4\%$ \\ \hline
-    \texttt{parquet\_tuned}     & Parquet & 8   & Bật & \textbf{41,01} & \textbf{$-57,5\%$ (2,35$\times$)} \\ \hline
-  \end{tabular}
-\end{table}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.82\textwidth]{figures/bd2_spark_tuning.png}
-  \caption{So sánh thời gian chạy của ba cấu hình tối ưu Spark trên dữ liệu $5\times$}
-  \label{fig:bd2}
-\end{figure}
-
-\textit{[An Bình viết phân tích chi tiết Bảng~\ref{tab:bench_tuning} và Hình~\ref{fig:bd2}: tác động của lưu trữ hướng cột Parquet, loại bỏ 192 phân vùng shuffle dư thừa và cơ chế AQE.]}
-
-\begin{table}[H]
-  \centering
-  \caption{Kết quả Strong Scaling của Spark RDD Runner trên 6 cấu hình thí nghiệm}
-  \label{tab:bench_scaling}
-  \small
-  \begin{tabular}{|c|r|r|r|}
-    \hline
-    \textbf{Số lõi CPU} & \textbf{Thời gian (giây)} & \textbf{Speedup ($T_1/T_n$)} & \textbf{Hiệu suất ($E_n$)} \\ \hline
-    1 & 47,07 & 1,00$\times$ & 100,0\% \\ \hline
-    2 & 25,62 & \textbf{1,84$\times$} & \textbf{91,9\%} \\ \hline
-    4 & 26,02 & 1,81$\times$ & 45,2\% \\ \hline
-  \end{tabular}
-\end{table}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.92\textwidth]{figures/bd3_core_scaling.png}
-  \caption{Thời gian chạy và hệ số tăng tốc (Strong Scaling) của Spark RDD Runner theo số lõi CPU}
-  \label{fig:bd3}
-\end{figure}
-
-\textit{[An Bình viết phân tích Bảng~\ref{tab:bench_scaling} và Hình~\ref{fig:bd3}: giải thích rõ lý do tăng mạnh từ 1 lên 2 lõi (1,84$\times$) và bão hòa ở 4 lõi (hiệu ứng straggler của 2 cấu hình ALS + định luật Amdahl + siêu phân luồng 2 nhân vật lý trên Kaggle).]}
