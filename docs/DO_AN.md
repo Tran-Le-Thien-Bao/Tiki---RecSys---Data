@@ -215,15 +215,15 @@ Sản phẩm chung cho 2 môn: IE212 (PySpark, `bigdata/`), DS300 (`recsys/`). M
 - **RQ4:** lọc cứng, trọng số tin cậy, T-CE/R-CE phục hồi được bao nhiêu (trên cùng nền MF-BCE)?
 
 ### 4.2 Dữ liệu
-Dữ liệu thô chỉ chia sẻ nội bộ trong repo **Private** (`tiki_data_raw.zip`) hoặc Drive riêng của nhóm; không công bố công khai, không sửa `data/raw/`, không commit thư mục giải nén `data/` hay file `.parquet`. `reviews_anonymized.jsonl`: `review_id, user_id, product_id, rating, title, content, thank_count, created_at (unix giây), is_verified_purchase`. `products.jsonl`: `product_id, sku, name, category, brand_name, price, original_price, discount_rate, rating_average, review_count, all_time_quantity_sold, short_description, specifications, thumbnail_url, crawled_at`. Số liệu kiểm ở mục 3.1; prep tự đối chiếu với `config.EXPECTED*` và dừng nếu lệch.
+Dữ liệu thô dùng chung qua `tiki_data_raw.zip` hoặc Drive; không sửa `data/raw/`. `reviews_anonymized.jsonl`: `review_id, user_id, product_id, rating, title, content, thank_count, created_at (unix giây), is_verified_purchase`. `products.jsonl`: `product_id, sku, name, category, brand_name, price, original_price, discount_rate, rating_average, review_count, all_time_quantity_sold, short_description, specifications, thumbnail_url, crawled_at`. Số liệu kiểm ở mục 3.1; prep tự đối chiếu với `config.EXPECTED*` và dừng nếu lệch.
 Nội dung dài > 20 ký tự lặp ≥ 5 lần: 202 nội dung / 1.823 review khi chỉ strip; 228 / 2.200 theo chuẩn hóa của cờ `dup_content` (lowercase, gộp khoảng trắng).
 
 ### 4.3 Quy tắc bắt buộc
-1. **Quyền riêng tư:** không in/ghi `user_id` kèm nội dung review hay nội dung review của từng người; kết quả chỉ ở dạng tổng hợp; SĐT → `[sdt]`, email → `[email]` ngay ở prep; mọi model AI (như `bigdata/spark_ai.py`) chạy cục bộ hoặc trên Colab/Kaggle, tuyệt đối không gửi nội dung review ra dịch vụ AI bên ngoài.
-2. Không công bố dữ liệu thô ra ngoài nhóm (repo giữ chế độ **Private**, chỉ chia sẻ nội bộ qua `tiki_data_raw.zip`/Drive riêng của nhóm; không commit thư mục giải nén `data/`, `*.parquet`, `per_user.parquet`, `mau_gan_nhan*.csv`). 3. Không cào thêm; giữ nguyên `crawler/`.
-4. Không bịa số: mọi số trong báo cáo/README/PR đến từ lần chạy thật.
-5. **Chống đánh giá vòng tròn:** test không bao giờ bị lọc bằng bộ gắn cờ; ngưỡng và λ cố định trong `recsys/config.py` trước khi sinh dữ liệu tấn công; hồ sơ giả chỉ trong train, metric chỉ trên user thật.
-6. Không chọn tham số theo test: mọi lựa chọn dựa trên validation. 7. Hàm ngẫu nhiên nhận `seed` tường minh.
+1. Không sửa `data/raw/`, không cào thêm; giữ nguyên `crawler/`; SĐT → `[sdt]`, email → `[email]` ngay ở prep.
+2. Không bịa số: mọi số trong báo cáo/README/PR đến từ lần chạy thật.
+3. **Chống đánh giá vòng tròn:** test không bao giờ bị lọc bằng bộ gắn cờ; ngưỡng và λ cố định trong `recsys/config.py` trước khi sinh dữ liệu tấn công; hồ sơ giả chỉ trong train, metric chỉ trên user thật.
+4. Không chọn tham số theo test: mọi lựa chọn dựa trên validation.
+5. Hàm ngẫu nhiên nhận `seed` tường minh.
 
 ### 4.4 Cấu trúc code
 ```

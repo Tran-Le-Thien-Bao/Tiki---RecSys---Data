@@ -1,44 +1,111 @@
 % ====================================================================
 % CHƯƠNG 1: TỔNG QUAN — Người viết: Trần Lê Thiên Bảo (~5–6 trang)
+% Nguồn số liệu: results/prep_summary.json, results/bigdata/*.json
 % ====================================================================
 \chapter{TỔNG QUAN}
 
 \section{Lý do chọn đề tài và nhu cầu thực tiễn}
-% TODO (Thiên Bảo, ~1.5 trang):
-% - Bối cảnh TMĐT Việt Nam (Tiki): người dùng dựa mạnh vào đánh giá sản phẩm và hệ gợi ý.
-% - Thực trạng từ dữ liệu thu thập thật: 353.035 review sau lọc trùng, trong đó 88,0% là 5 sao (310.621/353.035),
-%   60,5% không có nội dung (213.440 dòng), xuất hiện đánh giá lặp (2.200 dòng), quảng cáo (688 dòng), đăng dồn dập (14.594 dòng).
-% - Nhu cầu thực tiễn: cần hệ thống xử lý dữ liệu quy mô lớn có khả năng làm sạch, gắn cờ,
-%   làm giàu thông tin nghi rác bằng mô hình ngôn ngữ và phục vụ đánh giá độ bền vững của hệ khuyến nghị.
-\textit{[Thiên Bảo viết mục 1.1: phân tích bối cảnh thực tiễn trên Tiki, nêu các số liệu tổng quan đã kiểm chứng (88,0\% đánh giá 5 sao; 60,5\% không có nội dung; 99,9\% có nhãn đã mua hàng) và tác động tới hệ khuyến nghị \cite{shrestha2021empirical}.]}
+
+\subsection{Đánh giá sản phẩm và hệ khuyến nghị trên sàn thương mại điện tử}
+
+Trên các sàn thương mại điện tử như Tiki, người mua không được cầm sản phẩm trên tay trước khi trả tiền. Vì vậy họ dựa vào hai nguồn thông tin: số sao và lời nhận xét của những người mua trước, và danh sách sản phẩm do hệ khuyến nghị gợi ý. Hai nguồn này gắn chặt với nhau. Hệ khuyến nghị lọc cộng tác học trực tiếp từ lịch sử tương tác (ai đã mua, đã đánh giá sản phẩm nào), nên bất kỳ sai lệch nào trong dữ liệu đánh giá cũng đi thẳng vào danh sách gợi ý mà người dùng nhìn thấy.
+
+Các nghiên cứu đã chỉ ra rằng dữ liệu đánh giá trực tuyến không phải là một mẫu trung thực về chất lượng sản phẩm. Thứ nhất, đánh giá giả tồn tại có hệ thống: người bán có động cơ kinh tế để mua đánh giá tốt, và đã hình thành cả một thị trường mua bán đánh giá giả \cite{jindal2008opinion,luca2016fake,he2022market}. Thứ hai, ngay cả đánh giá thật cũng bị lệch: người hài lòng nhiều hoặc bất mãn nhiều mới viết đánh giá, nên phân bố số sao có dạng chữ J và dồn về mức cao nhất \cite{hu2017selfselection}. Thứ ba, các hệ khuyến nghị lọc cộng tác đã được chứng minh là dễ bị bẻ cong khi kẻ tấn công chèn hồ sơ giả vào dữ liệu huấn luyện \cite{shrestha2021empirical}.
+
+\subsection{Thực trạng trên dữ liệu Tiki thu thập được}
+
+Nhóm thu thập đánh giá công khai của 15.336 sản phẩm thuộc 9 danh mục trên Tiki. Sau khi bỏ dòng trùng, bộ dữ liệu còn 353.035 đánh giá của 227.557 tài khoản, trải dài từ 09/2014 đến 10/2026. Bảng~\ref{tab:ch1_thuc_trang} tóm tắt những đặc điểm cho thấy dữ liệu này không thể đưa thẳng vào hệ khuyến nghị.
+
+\begin{table}[H]
+\centering
+\caption{Một số đặc điểm của dữ liệu đánh giá Tiki sau khi làm sạch}
+\label{tab:ch1_thuc_trang}
+\begin{tabularx}{\textwidth}{|X|r|}
+\hline
+\textbf{Đặc điểm} & \textbf{Giá trị} \\ \hline
+Số đánh giá (sau lọc trùng) & 353.035 \\ \hline
+Tỉ lệ đánh giá 5 sao & 88,0\% (310.621) \\ \hline
+Tỉ lệ đánh giá không có nội dung chữ & 60,5\% (213.440) \\ \hline
+Tỉ lệ đánh giá có nhãn ``đã mua hàng'' & 99,9\% \\ \hline
+Tỉ lệ tài khoản chỉ có đúng 1 tương tác & 75,7\% \\ \hline
+Tỉ lệ tương tác của 10\% sản phẩm phổ biến nhất & 77,3\% \\ \hline
+Đánh giá bị gắn cờ ``nội dung lặp'' (\texttt{dup\_content}) & 2.200 \\ \hline
+Đánh giá bị gắn cờ ``quảng cáo'' (\texttt{promo}) & 688 \\ \hline
+Đánh giá bị gắn cờ ``đăng dồn dập'' (\texttt{burst}) & 14.594 \\ \hline
+\end{tabularx}
+\end{table}
+
+Từ bảng trên có thể rút ra ba vấn đề. (1) Độ lệch về 5 sao rất mạnh: gần chín trên mười đánh giá là 5 sao, nên số sao gần như không còn phân biệt được sản phẩm tốt và sản phẩm thường. (2) Phần lớn đánh giá không có chữ, nên không thể kiểm tra nội dung của chúng; với phần có chữ, khối lượng 139.595 văn bản là quá lớn để đọc thủ công. (3) Có những dấu hiệu bất thường đo được bằng luật đơn giản (nội dung lặp lại nhiều lần, chứa từ khóa quảng cáo, nhiều đánh giá đăng dồn trong thời gian ngắn). Các dấu hiệu này chỉ là \emph{nghi ngờ}, chưa phải bằng chứng gian lận; đánh giá thủ công một mẫu của nhóm cho thấy phần lớn đánh giá bị gắn cờ vẫn là đánh giá thật. Nhãn ``đã mua hàng'' cũng không loại trừ được tài khoản thuê, vì gần như mọi đánh giá đều có nhãn này.
+
+\subsection{Nhu cầu đặt ra}
+
+Đề tài này là phần hạ tầng dữ liệu của một nghiên cứu đo lường lớn hơn: đo xem đánh giá rác và độ lệch 5 sao làm sai lệch các mô hình khuyến nghị đến mức nào, và các biện pháp giảm nhẹ có sẵn bù lại được bao nhiêu. Để trả lời câu hỏi đó, cần một hệ thống có thể:
+\begin{itemize}
+  \item làm sạch, chia tập theo thời gian, lọc $k$-core và gắn cờ nghi ngờ một cách tái lập được, không rò rỉ dữ liệu tương lai vào tập huấn luyện \cite{ji2023critical};
+  \item chạy rất nhiều cấu hình thí nghiệm độc lập (nhiều mô hình, nhiều bản dữ liệu, nhiều hạt giống ngẫu nhiên);
+  \item làm giàu nội dung đánh giá bằng mô hình ngôn ngữ tiếng Việt để có thêm một tín hiệu nghi rác ngoài các luật thủ công;
+  \item và vẫn chạy được khi lượng dữ liệu tăng lên nhiều lần.
+\end{itemize}
+Đây là lý do nhóm chọn xây dựng hệ thống trên Apache Spark.
 
 \section{Đặt bài toán dữ liệu lớn}
-% TODO (Thiên Bảo, ~1.5 trang):
-% - Trả lời thẳng và trung thực câu hỏi "Vì sao cần PySpark?":
-%   (1) Xử lý 1 lần dữ liệu gốc 353k dòng bằng Pandas mất ~20 giây, nhưng khi mở rộng 5x (1,76 triệu) và 10x (3,53 triệu),
-%       Pandas tốn >200 giây và ~3,4 GB RAM trong khi PySpark rút xuống 65,2 giây (nhanh gấp 3,12 lần).
-%   (2) Bài toán thí nghiệm cần chạy phân phối hàng trăm cấu hình độc lập (~950 lần huấn luyện mô hình).
-%   (3) Bài toán xử lý dữ liệu phi cấu trúc: suy luận mô hình ngôn ngữ ViSoBERT trên 139.595 văn bản review
-%       (chạy 1 lõi CPU mất ~7 giờ, cần phân tán mapInPandas / tăng tốc GPU T4 xuống còn 3,4 phút).
-\textit{[Thiên Bảo viết mục 1.2: làm rõ 3 nút thắt tính toán của bài toán (quy mô nhân bản 10x, chạy phân tán hàng trăm cấu hình mô hình, suy luận NLP trên 139.595 văn bản) và lý do chọn Apache Spark \cite{zaharia2016apache}.]}
+
+Câu hỏi đầu tiên cần trả lời trung thực là: \emph{dữ liệu này có ``lớn'' không?} Xét riêng dữ liệu thô thì không. Toàn bộ 353.035 đánh giá chỉ chiếm vài trăm MB bộ nhớ, và đường ống xử lý chuẩn (đọc dữ liệu, tạo cặp tương tác, gắn cờ, lọc 2-core) chạy bằng Pandas trên một máy mất khoảng 20,03 giây. Ở quy mô gốc này, PySpark còn \emph{chậm hơn} Pandas (29,62 giây) vì phải trả chi phí khởi tạo phiên và lập lịch tác vụ. Nhóm không che giấu kết quả này mà dùng nó làm điểm xuất phát.
+
+Bài toán trở nên nặng ở ba chỗ khác, được tóm tắt trong Bảng~\ref{tab:ch1_nut_that}.
+
+\begin{table}[H]
+\centering
+\caption{Ba nút thắt tính toán của đề tài và cách xử lý bằng Spark}
+\label{tab:ch1_nut_that}
+\begin{tabularx}{\textwidth}{|p{3.2cm}|X|X|}
+\hline
+\textbf{Nút thắt} & \textbf{Vì sao nặng} & \textbf{Cách xử lý} \\ \hline
+(1) Khối lượng dữ liệu tăng &
+Khi nhân bản dữ liệu lên 10 lần (3.530.350 dòng), Pandas cần 203,20 giây và bộ nhớ Python đạt đỉnh khoảng 3,4 GB. &
+ETL bằng PySpark trên định dạng Parquet; ở quy mô 10$\times$ còn 65,21 giây (nhanh gấp 3,12 lần). \\ \hline
+(2) Nhiều cấu hình thí nghiệm độc lập &
+Kế hoạch thí nghiệm của nghiên cứu gồm khoảng 954 lần huấn luyện mô hình (6 mô hình $\times$ nhiều bản dữ liệu $\times$ nhiều hạt giống $\times$ nhiều kịch bản). Chạy tuần tự trên một lõi tốn nhiều giờ. &
+Mỗi cấu hình là một hàm thuần nhận \texttt{RunConfig}; Spark RDD phân phối các cấu hình lên nhiều lõi, có cơ chế bỏ qua cấu hình đã chạy xong. \\ \hline
+(3) Suy luận mô hình ngôn ngữ trên văn bản &
+139.595 đánh giá có chữ cần chạy qua mô hình Transformer ViSoBERT. Trên 1 lõi CPU, tốc độ đo được là 5,36 đánh giá/giây; ước tính tuyến tính cần khoảng 7,2 giờ cho toàn bộ. &
+Lọc sớm đánh giá rỗng bằng Spark SQL, suy luận theo lô bằng \texttt{mapInPandas}; trên GPU T4 đạt 686,22 đánh giá/giây (203,43 giây cho toàn bộ). \\ \hline
+\end{tabularx}
+\end{table}
+
+Ba nút thắt này tương ứng với ba dạng khối lượng công việc điển hình của dữ liệu lớn: xử lý dữ liệu có cấu trúc khi kích thước tăng, chạy song song nhiều tác vụ độc lập, và xử lý dữ liệu phi cấu trúc bằng mô hình học sâu. Apache Spark \cite{zaharia2012rdd,zaharia2016apache} phù hợp với cả ba: cùng một khung cho phép viết ETL bằng DataFrame/SQL \cite{armbrust2015spark}, phân phối tác vụ bằng RDD, và gọi mô hình Python theo lô qua Apache Arrow. Hệ thống cũng có thể chuyển từ một máy lên cụm nhiều máy mà không phải viết lại mã.
+
+Cần nói rõ hai giới hạn ngay từ đầu. Thứ nhất, dữ liệu ở quy mô 5$\times$ và 10$\times$ được tạo bằng cách \emph{nhân bản} dữ liệu thật (đổi mã đánh giá và mã tài khoản cho mỗi bản sao), không phải dữ liệu thu thập thêm; mục đích là kiểm tra khả năng mở rộng, không phải mô phỏng hành vi người dùng mới. Thứ hai, mọi thí nghiệm chạy ở chế độ Spark \emph{local} trên một máy Kaggle 4 vCPU, nên giới hạn phần cứng sẽ lộ ra khi tăng số lõi (phân tích ở Chương 4).
 
 \section{Mục tiêu nghiên cứu và xây dựng hệ thống}
-% TODO (Thiên Bảo, ~1 trang): Liệt kê 4 mục tiêu cụ thể, có tiêu chí đo lường rõ ràng
-% để Chương 5 đối chiếu lại từng mục tiêu.
-Hệ thống hướng tới bốn mục tiêu chính sau đây:
+
+Đề tài đặt ra bốn mục tiêu. Mỗi mục tiêu có một tiêu chí đo được để Chương 5 đối chiếu lại.
+
 \begin{enumerate}
-  \item Xây dựng pipeline ETL bằng PySpark theo kiến trúc Medallion (Bronze -- Silver -- Gold) trên định dạng Parquet, bảo đảm đối khớp 100\% (115/115 chỉ số kiểm tra) với phiên bản chuẩn Pandas, không rò rỉ dữ liệu tương lai \cite{ji2023critical}.
-  \item Triển khai mô hình lọc cộng tác phân tán Spark MLlib ALS \cite{meng2016mllib,hu2008collaborative} và khung phân phối cấu hình thí nghiệm \texttt{RunConfig} trên Spark RDD có cơ chế \texttt{broadcast} và \texttt{resume}.
-  \item Tích hợp bước làm giàu dữ liệu văn bản phân tán bằng PySpark \texttt{mapInPandas} kết hợp mô hình ViSoBERT tiền huấn luyện \cite{nguyen2023visobert,dinh2022vispamreviews}, đảm bảo bảo mật dữ liệu (chạy cục bộ/Kaggle, không lưu văn bản thô ở tầng Gold).
-  \item Thực hiện đánh giá hiệu năng định lượng: xác định điểm hòa vốn Pandas so với PySpark (1$\times$, 5$\times$, 10$\times$), đo hiệu quả tối ưu cấu hình Spark (Parquet, \texttt{shuffle\_partitions}, AQE) và đo khả năng mở rộng theo số lõi xử lý (1--2--4 lõi).
+  \item \textbf{Pipeline ETL theo kiến trúc Medallion.} Xây dựng pipeline PySpark gồm ba tầng Bronze -- Silver -- Gold trên định dạng Parquet: làm sạch, chia tập theo mốc thời gian toàn cục, lọc $k$-core chỉ trên tập huấn luyện và gắn ba cờ nghi ngờ. \emph{Tiêu chí:} kết quả khớp toàn bộ 115 trường thống kê tổng hợp với bản chuẩn viết bằng Pandas; mốc chia thời gian toàn cục không dùng tương tác tương lai vào tập huấn luyện \cite{ji2023critical} (riêng cờ nghi ngờ trong pilot vẫn tính trên toàn kỳ và được ghi nhận là điểm cần tách theo mốc thời gian ở giai đoạn sau).
+  \item \textbf{Mô hình phân tán và phân phối thí nghiệm.} Huấn luyện mô hình lọc cộng tác ALS cho phản hồi ngầm bằng Spark MLlib \cite{meng2016mllib,hu2008collaborative} và xây dựng khung chạy các cấu hình thí nghiệm (\texttt{RunConfig}) trên Spark RDD, có \texttt{broadcast} bảng cờ và khả năng chạy tiếp sau khi bị ngắt. \emph{Tiêu chí:} Spark ALS cho chất lượng gợi ý (NDCG@10) tương đương bản ALS một máy; runner Spark cho cùng kết quả với bản Pandas.
+  \item \textbf{Làm giàu văn bản phân tán bằng mô hình ngôn ngữ.} Tích hợp mô hình ViSoBERT \cite{nguyen2023visobert} đã được tinh chỉnh cho bài toán phát hiện đánh giá rác tiếng Việt \cite{dinh2022vispamreviews} vào Spark qua \texttt{mapInPandas}, gán cho mỗi đánh giá có chữ một xác suất nghi rác. \emph{Tiêu chí:} suy luận đủ 139.595 đánh giá có chữ; tầng Gold không chứa văn bản gốc.
+  \item \textbf{Đánh giá hiệu năng định lượng.} Đo (a) sự đổi chiều lợi thế thời gian giữa Pandas và PySpark ở quy mô 1$\times$, 5$\times$, 10$\times$ trong phép thử tải nhân bản; (b) hiệu quả của tối ưu cấu hình Spark (Parquet, số phân vùng shuffle, AQE, \texttt{checkpoint}); (c) khả năng mở rộng theo cấu hình số lõi (1 -- 2 -- 4 lõi); (d) thông lượng suy luận trên CPU và GPU. \emph{Tiêu chí:} mọi số liệu được sinh tự động từ lần chạy thật và lưu thành tệp JSON.
 \end{enumerate}
 
 \section{Phạm vi và đóng góp của đề tài}
-% TODO (Thiên Bảo, ~1 trang):
-% - Phạm vi dữ liệu: 9 danh mục sản phẩm Tiki (09/2014–10/2026), 15.336 sản phẩm, 353.035 review.
-% - Phạm vi hạ tầng: Kaggle Notebook (4 vCPU, GPU Tesla T4), Spark local mode; kiểm thử tự động với pytest.
-% - Đóng góp: pipeline tái lập hoàn toàn, bộ kiểm chứng parity tự động, phân tích trung thực cả điểm mạnh lẫn điểm bão hòa.
-\textit{[Thiên Bảo viết mục 1.4: phạm vi dữ liệu, môi trường thực nghiệm và các đóng góp chính của đồ án.]}
+
+\subsection{Phạm vi}
+
+\begin{itemize}
+  \item \textbf{Dữ liệu:} đánh giá công khai của 15.336 sản phẩm thuộc 9 danh mục trên Tiki, giai đoạn 09/2014 -- 10/2026; 353.035 đánh giá sau lọc trùng. Mã tài khoản đã được thay bằng mã ẩn danh; số điện thoại và email trong nội dung (5 và 2 trường hợp) đã được che trước khi xử lý. Nhóm không thu thập thêm dữ liệu trong quá trình làm đề tài.
+  \item \textbf{Hạ tầng:} Kaggle Notebook (4 vCPU, GPU Tesla T4), Spark ở chế độ local. Mô hình ngôn ngữ chạy cục bộ trên Kaggle; nội dung đánh giá không được gửi tới bất kỳ dịch vụ AI bên ngoài nào.
+  \item \textbf{Mô hình:} báo cáo này tập trung vào phần dữ liệu lớn (ETL, ALS phân tán, runner phân tán, suy luận ViSoBERT, benchmark). Phần đo độ bền của sáu mô hình khuyến nghị trước tấn công thuộc đồ án môn Hệ khuyến nghị và chỉ được nhắc tới khi cần thiết.
+  \item \textbf{Ngoài phạm vi:} triển khai trên cụm nhiều máy thật, xử lý dữ liệu luồng (streaming), và dùng xác suất nghi rác của ViSoBERT làm biện pháp phòng thủ cho hệ khuyến nghị.
+\end{itemize}
+
+\subsection{Đóng góp}
+
+\begin{enumerate}
+  \item Một pipeline dữ liệu lớn tái lập được ở cấp tổng hợp: bản PySpark khớp 115/115 trường thống kê tổng hợp với bản Pandas trên cả 8 bản chia dữ liệu và 3 cờ, được kiểm tra tự động bằng \texttt{pytest}.
+  \item Một cách tích hợp mô hình Transformer vào Spark có chú ý tới chi phí và quyền riêng tư: lọc sớm 60,5\% đánh giá rỗng trước khi suy luận, nạp mô hình một lần trên mỗi tiến trình, và chỉ lưu điểm số (không lưu văn bản) ở tầng Gold.
+  \item Một bộ kết quả benchmark trung thực, bao gồm cả các kết quả bất lợi: Pandas nhanh hơn ở quy mô gốc, và tốc độ gần như không tăng khi đi từ 2 lên 4 lõi trên máy 4 vCPU.
+\end{enumerate}
 
 \section{Bố cục báo cáo}
 Báo cáo được tổ chức thành năm chương:
@@ -46,6 +113,6 @@ Báo cáo được tổ chức thành năm chương:
   \item \textbf{Chương 1 -- Tổng quan:} Trình bày lý do chọn đề tài, bài toán dữ liệu lớn, mục tiêu, phạm vi và đóng góp.
   \item \textbf{Chương 2 -- Cơ sở kỹ thuật:} Hệ thống hóa các nền tảng công nghệ được sử dụng gồm Apache Spark, Parquet và kiến trúc Medallion, Apache Arrow \texttt{mapInPandas}, Spark MLlib ALS, ViSoBERT và các thước đo hiệu năng.
   \item \textbf{Chương 3 -- Đề xuất phương pháp:} Mô tả kiến trúc tổng thể, đặc điểm bộ dữ liệu Tiki, thiết kế từng module PySpark và giải thích các quyết định kỹ thuật then chốt.
-  \item \textbf{Chương 4 -- Thực thi và so sánh:} Trình bày môi trường chạy, kiểm chứng đối khớp 115/115 trường, đối chiếu Spark ALS, kết quả benchmark hiệu năng và phân tích làm giàu văn bản ViSoBERT.
+  \item \textbf{Chương 4 -- Thực thi và so sánh:} Trình bày môi trường chạy, kiểm chứng đối khớp 115/115 chỉ số, đối chiếu Spark ALS, kết quả benchmark hiệu năng và phân tích làm giàu văn bản bằng ViSoBERT.
   \item \textbf{Chương 5 -- Tổng kết:} Tổng hợp các kết quả đạt được so với mục tiêu, phân tích các hạn chế và đề xuất hướng phát triển.
 \end{itemize}

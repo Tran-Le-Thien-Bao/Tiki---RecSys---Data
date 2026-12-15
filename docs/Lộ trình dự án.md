@@ -231,8 +231,6 @@ flowchart LR
 ## 5. Quy tắc áp dụng cho mọi bước
 
 Tóm tắt, chi tiết ở `docs/DO_AN.md` mục 4.3:
-1. Không in hay ghi nội dung review của từng người, không ghi `user_id` kèm nội dung. Chỉ dùng số tổng hợp.
-2. Không công bố dữ liệu thô ra ngoài nhóm (repo giữ chế độ Private; chỉ chia sẻ nội bộ qua `tiki_data_raw.zip`/Drive riêng; không commit `data/`, `*.parquet`, `mau_gan_nhan*.csv`). Không gửi nội dung review cho dịch vụ AI bên ngoài.
-3. Không bịa số: mọi số trong báo cáo hay slide đều từ lần chạy thật.
-4. Test không bao giờ bị lọc bằng bộ gắn cờ. λ và ngưỡng cố định trước khi sinh dữ liệu tấn công. Tài khoản giả chỉ có trong train.
-5. Chọn tham số theo validation, không theo test. Mọi hàm ngẫu nhiên nhận `seed` tường minh.
+1. Không bịa số: mọi số trong báo cáo hay slide đều từ lần chạy thật.
+2. Test không bao giờ bị lọc bằng bộ gắn cờ. λ và ngưỡng cố định trước khi sinh dữ liệu tấn công. Tài khoản giả chỉ có trong train.
+3. Chọn tham số theo validation, không theo test. Mọi hàm ngẫu nhiên nhận `seed` tường minh.

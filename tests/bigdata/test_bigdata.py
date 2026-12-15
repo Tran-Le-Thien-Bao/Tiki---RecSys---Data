@@ -323,3 +323,49 @@ def test_spark_als_on_toy_data(toy_interactions):
         assert len(recs1[4]) == 2
     finally:
         spark.stop()
+
+
+def test_get_model_dung_tham_so_da_chot_b2():
+    """Runner phải dùng tham số đã chốt ở B2 khi RunConfig.params rỗng; params truyền vào thì ghi đè."""
+    from bigdata.runner import get_model
+
+    m = get_model("mf_bce")
+    assert m.epochs == recsys_config.MF_BCE_PARAMS["epochs"]
+    assert m.factors == recsys_config.MF_BCE_PARAMS["factors"]
+    assert get_model("bpr").epochs == recsys_config.BPR_PARAMS["epochs"]
+    lf = get_model("lightfm")
+    assert lf.no_components == recsys_config.LIGHTFM_PARAMS["no_components"]
+    assert lf.epochs == recsys_config.LIGHTFM_PARAMS["epochs"]
+    assert get_model("mf_bce", {"epochs": 3}).epochs == 3
+
+
+def test_run_single_config_lightfm_nhan_dac_trung_san_pham(tmp_path, toy_interactions, monkeypatch):
+    """LightFM chạy qua runner phải nhận bảng sản phẩm (category, brand_name)."""
+    import bigdata.runner as runner
+    from recsys.models.lightfm_model import LightFMModel
+
+    sp_dir = tmp_path / "splits" / "all_0core"
+    sp_dir.mkdir(parents=True)
+    train = toy_interactions[toy_interactions["user_id"] > 0].copy()
+    train.to_parquet(sp_dir / "train.parquet", index=False)
+    train.head(2).to_parquet(sp_dir / "val.parquet", index=False)
+    prod = pd.DataFrame({
+        "product_id": sorted(train["product_id"].unique()),
+    })
+    prod["category"] = "sach"
+    prod["brand_name"] = "x"
+    prod_path = tmp_path / "products.parquet"
+    prod.to_parquet(prod_path, index=False)
+
+    seen: dict = {}
+    orig_fit = LightFMModel.fit
+
+    def spy_fit(self, train, item_features=None, sample_weight=None, seed=0):
+        seen["item_features"] = item_features
+        return orig_fit(self, train, item_features=item_features, sample_weight=sample_weight, seed=seed)
+
+    monkeypatch.setattr(LightFMModel, "fit", spy_fit)
+    cfg = RunConfig(stage="stage1", model="lightfm", star="all", k=0, seed=0, params={"epochs": 1})
+    runner.run_single_config(cfg, tmp_path / "splits", tmp_path / "res", products_path=prod_path)
+    assert seen["item_features"] is not None
+    assert set(seen["item_features"].columns) == {"product_id", "category", "brand_name"}

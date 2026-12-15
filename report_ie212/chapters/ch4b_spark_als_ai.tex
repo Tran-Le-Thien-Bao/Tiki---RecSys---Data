@@ -1,106 +1,339 @@
 % ====================================================================
-% CHƯƠNG 4 (PHẦN B: Kiểm chứng ETL, Spark ALS & ViSoBERT)
-% Người viết: Nguyễn Hồ Phúc Bảo (~8.5 trang)
+% CHƯƠNG 4: THỰC THI VÀ SO SÁNH — gộp cả chương trong một file
+% 4.1, 4.4: An Bình · 4.2, 4.3, 4.5, 4.6: Phúc Bảo
 % ====================================================================
 
-\section{Kiểm chứng độ chính xác PySpark ETL so với Pandas}
-% TODO (Phúc Bảo, ~2 trang):
-% - Kết quả từ parity_check.json & etl_summary.json:
-%   + all_match = true, 115/115 trường khớp tuyệt đối (0 sai lệch).
-%   + Thời gian chạy toàn bộ 8 bản chia (all/pos45 x 0/2/3/5-core) + 3 cờ Window Functions: 115,33 giây.
-%   + Đối chiếu khớp từng mốc thời gian t_val = 06/11/2023, t_test = 02/12/2024 và số lượng cờ (dup_content: 2.200; promo: 688; burst: 14.594).
-\textit{[Phúc Bảo viết mục này: trình bày bảng đối chiếu 115/115 trường từ \texttt{parity\_check.json} và \texttt{etl\_summary.json}, khẳng định pipeline PySpark thay thế hoàn toàn Pandas mà không làm sai lệch bất kỳ dữ liệu thí nghiệm nào.]}
+% ====================================================================
+% CHƯƠNG 4 (PHẦN A: 4.1, 4.4) — Người viết: Huỳnh An Bình (~5.5 trang)
+% ====================================================================
 
-\section{Đối chiếu Spark MLlib ALS và phân phối thí nghiệm Pilot}
-% TODO (Phúc Bảo, ~2 trang):
-% - Phân tích Bảng~\ref{tab:spark_als} (từ spark_als_summary.json):
-%   + Spark MLlib ALS đạt NDCG@10 cùng bậc và nhỉnh hơn implicit ở cả 0-core (0,0218 vs 0,0176) và 2-core (0,0306 vs 0,0290).
-%   + Kiểm tra nhiễu hạt giống: Jaccard gốc vs lọc (0,296 và 0,423) ngang bằng mức đổi seed 0->1 (0,301 và 0,428).
-% - Phân tích kết quả Spark RDD Runner trên 12 cấu hình pilot (43,06 giây, runner_summary.json):
-%   + Popular và ItemKNN khớp NDCG@10 tới 4 chữ số thập phân với kết quả chạy Pandas.
-
+\section{Môi trường thực nghiệm và quy trình kiểm thử}
+% TODO (An Bình, ~1.5 trang):
+% - Bảng cấu hình môi trường chạy Kaggle (4 vCPU, GPU Tesla T4, PySpark 3.5+, Python, PyTorch, transformers==4.57.6).
+% - Quy trình chạy trọn gói qua notebook bigdata/notebooks/ie212_colab.ipynb và kiểm chứng tự động bằng pytest (106 passed) + bigdata/report.py.
 \begin{table}[H]
   \centering
+  \caption{Cấu hình môi trường thực nghiệm IE212}
+  \label{tab:env}
   \small
-  \begin{tabular}{|l|r|r|r|r|r|r|}
+  \begin{tabular}{|l|l|}
     \hline
-    \textbf{Bản chia (warm val)} & \textbf{Spark ALS gốc} & \textbf{Spark ALS lọc} & \textbf{implicit gốc} & \textbf{implicit lọc} & \textbf{Jaccard lọc} & \textbf{Jaccard seed} \\ \hline
-    \texttt{all\_0core} (6.447 user) & 0,0218 & 0,0220 & 0,0176 & 0,0167 & 0,296 & 0,301 \\ \hline
-    \texttt{all\_2core} (3.206 user) & 0,0306 & 0,0333 & 0,0290 & 0,0281 & 0,423 & 0,428 \\ \hline
+    \textbf{Thành phần} & \textbf{Cấu hình thực nghiệm} \\ \hline
+    Nền tảng chạy chính & Kaggle Notebook (chế độ Private Dataset) \\ \hline
+    CPU / GPU & 4 vCPU / NVIDIA Tesla T4 \\ \hline
+    Nền tảng Big Data & Apache Spark (PySpark 3.5+, local mode), Apache Arrow, Parquet \\ \hline
+    Thư viện AI & PyTorch, \texttt{transformers==4.57.6}, \texttt{safetensors}, \texttt{sentencepiece} \\ \hline
+    Kiểm thử tự động & \texttt{pytest} (116 test đạt, 3 bỏ qua trên máy local chưa cài Spark; kiểm chứng \texttt{bigdata/report.py}) \\ \hline
   \end{tabular}
-  \caption{Đối chiếu NDCG@10 và Jaccard@10 giữa Spark MLlib ALS và \texttt{implicit} ALS (nguồn: \texttt{spark\_als\_summary.json})}
-  \label{tab:spark_als}
 \end{table}
 
-\textit{[Phúc Bảo viết phân tích chi tiết Bảng~\ref{tab:spark_als} và kết quả đối chiếu 12 cấu hình của Spark RDD Runner trong 43,06 giây.]}
+\textit{[An Bình bổ sung đoạn mô tả ngắn quy trình chạy notebook và có thể chèn ảnh chụp màn hình terminal chạy \texttt{pytest -q} / cell notebook đã hoàn thành.]}
 
-\section{Kết quả làm giàu dữ liệu văn bản phân tán với ViSoBERT}
-% TODO (Phúc Bảo, ~3.5 trang):
-% - Lọc sớm 213.440 review rỗng (60,5%) ở Spark SQL; suy luận 139.595 review có chữ trên GPU T4 mất 203,43 giây
-%   -> thông lượng 686,22 review/giây (nhanh gấp 128 lần so với 1 lõi CPU là 5,36 rev/s).
-% - Phân tích Bảng~\ref{tab:ai_scaling} & Hình~\ref{fig:bd4}: CPU scaling 1->2->4 lõi tăng 1,81x -> 1,87x,
-%   cả 3 mức đều phát hiện chính xác 360/1.200 cờ (chứng minh tính tất định của pipeline).
-% - Phân tích Bảng~\ref{tab:ai_rating_flags} & Hình~\ref{fig:bd5}:
-%   + 44.467/139.595 (31,85%) review có chữ bị gắn cờ nghi rác (p_spam >= 0,5; trung bình 0,3211; trung vị 0,0403).
-%   + Tỉ lệ nghi rác tăng mạnh ở nhóm 4–5 sao (2 sao: 14,26% -> 5 sao: 33,56%), phản ánh hiện tượng đánh giá 5 sao hình thức/seeding.
-%   + So sánh với 3 cờ thủ công và liên hệ kết quả gán nhãn tay B1 (precision luật thủ công 0–13%).
+
+% IE212 Tiki RecSys -- phần 4.2, 4.3, 4.5, 4.6.
+% Số liệu dùng trong chương lấy từ results/bigdata/, results/prep_summary.json và results/pilot/pilot_summary.json.
+
+\begingroup
+\setlength{\parskip}{6pt}
+\section{Kiểm chứng độ chính xác PySpark ETL so với Pandas}
+\label{sec:ie212-parity}
+Hai quy trình có thể đọc cùng số dòng nhưng tạo ra hai tập huấn luyện khác nhau nếu mốc chia lệch nhau. Nhóm dùng \path{prep_summary.json} để kiểm tra dữ liệu và các bản chia. Số đếm cờ tham chiếu lấy từ \path{pilot_summary.json}. Bảng~\ref{tab:ie212_parity} tổng hợp kết quả từ \path{parity_check.json}. Cả 115/115 trường đều khớp, không có sai lệch.
+
+Thời gian 115,33 giây trong \path{etl_summary.json} bao gồm đọc dữ liệu, làm sạch, lập bảng cặp, tạo tám bản chia, tính cờ và ghi các bảng đầu ra. Bộ đếm dừng trước khi đối chiếu với Pandas. Phép đo này có phạm vi khác với thử tải ở Bảng~\ref{tab:bench_scale}.
+
+Ngay cả khi số đếm khớp, hai tập vẫn có thể khác khóa hoặc cùng dùng tín hiệu từ tương lai. Để kiểm tra hai rủi ro này, cần so khớp khóa theo cả hai chiều và rà lại thời điểm phát sinh từng tín hiệu.
+
+\begin{table}[H]
+\centering\small
+\caption[Đối chiếu 115 trường thống kê]{Đối chiếu PySpark với Pandas theo sáu nhóm thống kê. Nguồn dữ liệu là \texttt{etl\_summary.json} và \texttt{parity\_check.json}.}
+\label{tab:ie212_parity}
+\begin{tabularx}{\linewidth}{@{}lXr@{}}
+\toprule
+Nhóm & Đại lượng và giá trị đối chiếu & Khớp \\
+\midrule
+Quy mô & 408.160 dòng, 353.035 đánh giá duy nhất, 227.557 người dùng, 347.901 cặp và 7.360 sản phẩm được đánh giá. Danh mục có 15.338 dòng, 15.336 sản phẩm duy nhất. & 7/7 \\
+Số sao & Từ một đến năm sao lần lượt có 5.016, 2.376, 5.366, 29.656 và 310.621 đánh giá. & 5/5 \\
+Mốc cắt (UTC) & Xác thực từ 17:54:24 ngày 06/11/2023, kiểm tra từ 12:58:42 ngày 02/12/2024. & 2/2 \\
+Che và gộp & 5 đánh giá có số điện thoại và 2 có email trước khi che. Có 3.717 cặp có nhiều đánh giá. & 3/3 \\
+Tám bản chia & Mỗi tập đếm cặp, người dùng và sản phẩm. Hai tập đánh giá đếm thêm người dùng warm, tổng cộng $8\times(3+4+4)=88$ trường. & 88/88 \\
+Cờ nghi vấn & Hai tổng số đánh giá và số cặp. Ba luật trùng nội dung, quảng bá và đăng dồn dập lần lượt đánh dấu 2.200, 688, 14.594 đánh giá và 2.138, 678, 9.460 cặp. Hợp hai luật đầu có 2.810 cặp, hợp cả ba có 11.749 cặp. & 10/10 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ở bản \texttt{all\_0core}, tập huấn luyện có 278.320 tương tác. Sau khi loại sản phẩm ngoài danh mục huấn luyện, tập xác thực giữ 29.694 tương tác của 20.152 người dùng. Trong số đó, 6.447 người đã xuất hiện trong tập huấn luyện (warm). Một người có thể tương tác với nhiều sản phẩm và một cặp có thể có nhiều đánh giá. Bởi vậy, tỉ lệ warm là $6.447/20.152$, còn số tương tác được giữ lại trả lời một câu hỏi khác.
+
+Bảng~\ref{tab:etl_splits_parity} cho thấy số người dùng warm thay đổi theo ngưỡng $k$.
+
+\begin{table}[H]
+\centering\small
+\caption[Tám bản chia theo mức sao và ngưỡng lõi]{Thống kê tám bản chia từ \texttt{etl\_summary.json}. SP là số sản phẩm. Tỉ lệ trong ngoặc dùng tổng số người dùng của từng tập đánh giá làm mẫu số.}
+\label{tab:etl_splits_parity}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+&\multicolumn{4}{c}{Huấn luyện}&\multicolumn{2}{c}{Xác thực}&\multicolumn{2}{c}{Kiểm tra}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+Mẫu, $k$ & Cặp & Người & SP & Mật độ & Cặp & Warm (\%) & Cặp & Warm (\%)\\
+\midrule
+all, 0 & 278.320 & 198.339 & 3.915 & 0,0358\% & 29.694 & 6.447 (31,99) & 19.829 & 3.329 (26,27) \\
+all, 2 & 121.541 & 42.290 & 2.477 & 0,1160\% & 28.103 & 3.206 (16,77) & 18.561 & 1.700 (14,33) \\
+all, 3 & 66.474 & 15.255 & 1.693 & 0,2574\% & 25.462 & 1.769 (10,19) & 16.967 & 980 (9,07) \\
+all, 5 & 26.190 & 3.585 & 919 & 0,7949\% & 21.670 & 642 (4,35) & 14.133 & 338 (3,72) \\
+\midrule
+pos45, 0 & 267.862 & 190.549 & 3.838 & 0,0366\% & 28.735 & 6.181 (31,76) & 19.189 & 3.198 (26,21) \\
+pos45, 2 & 117.383 & 40.788 & 2.430 & 0,1184\% & 27.395 & 3.092 (16,65) & 18.025 & 1.646 (14,37) \\
+pos45, 3 & 64.396 & 14.769 & 1.671 & 0,2609\% & 24.912 & 1.706 (10,08) & 16.525 & 933 (8,91) \\
+pos45, 5 & 25.370 & 3.474 & 908 & 0,8043\% & 21.253 & 625 (4,33) & 13.806 & 324 (3,66) \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Mật độ bằng số cặp chia cho tích số người dùng và số sản phẩm trong tập huấn luyện. Mật độ và tỉ lệ warm nằm ngoài 88 trường đối chiếu. Trên biến thể \texttt{all}, tăng $k$ từ 0 lên 5 làm mật độ tăng từ 0,0358\% lên 0,7949\%, nhưng số người dùng warm trên tập xác thực giảm từ 6.447 xuống 642. Khi đọc điểm ALS ở Mục~\ref{sec:ie212-als-results}, cần xét cả sự thay đổi của nhóm người được đánh giá.
+
+\section{Đối chiếu Spark MLlib ALS và phân phối thí nghiệm pilot}
+\label{sec:ie212-als-results}
+\subsection{So sánh ALS theo cùng quy tắc chọn người dùng trong từng bản chia}
+Trong từng bản chia, nhóm so sánh Spark MLlib ALS với \texttt{implicit} theo cùng quy tắc chọn người dùng warm của tập xác thực (đối chiếu 115/115 là ở cấp trường thống kê tổng hợp, chưa so khớp từng khóa giữa hai đầu ra). Nhánh lọc bỏ các cặp bị gắn cờ trùng nội dung hoặc quảng bá khỏi tập huấn luyện. Nhóm vẫn giữ người dùng mất hết lịch sử sau lọc trong tập đánh giá. Bảng~\ref{tab:spark_als} trình bày khoảng tin cậy 95\% (KTC) của từng trung bình. Bảng~\ref{tab:ie212_seed_ci} ước lượng chênh lệch của MLlib bằng cách lấy mẫu lại các cặp điểm gốc và lọc theo người dùng ở cùng seed.
+
+\begin{table}[H]
+  \centering\small
+  \caption[NDCG@10 của hai thư viện ALS]{NDCG@10 trên tập xác thực theo \texttt{spark\_als\_summary.json}.}
+  \label{tab:spark_als}
+  \begin{tabular}{@{}llrr@{}}
+    \toprule
+    Bản chia & Thư viện & Gốc (KTC 95\%) & Lọc (KTC 95\%) \\
+    \midrule
+    \texttt{all\_0core} & MLlib & 0,0218 [0,0193; 0,0244] & 0,0220 [0,0195; 0,0243] \\
+    (6.447 người) & \texttt{implicit} & 0,0176 [0,0154; 0,0202] & 0,0167 [0,0146; 0,0188] \\
+    \texttt{all\_2core} & MLlib & 0,0306 [0,0267; 0,0343] & 0,0333 [0,0289; 0,0377] \\
+    (3.206 người) & \texttt{implicit} & 0,0290 [0,0248; 0,0331] & 0,0281 [0,0242; 0,0322] \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering\small
+  \caption[Ảnh hưởng của lọc và đổi seed trên MLlib]{Chênh lệch sau lọc so với gốc ở seed 0 và độ trùng lặp khi đổi seed trên dữ liệu gốc. Nguồn số liệu là \texttt{spark\_als\_summary.json}.}
+  \label{tab:ie212_seed_ci}
+  \begin{tabularx}{\textwidth}{@{}lXrr@{}}
+    \toprule
+    Bản chia & $\Delta$NDCG@10 và KTC 95\% &
+    \shortstack{Jaccard@10\\gốc và lọc} & \shortstack{Jaccard@10\\seed 0 và 1} \\
+    \midrule
+    \texttt{all\_0core} & $+0{,}00023$ [$-0{,}00129$; $+0{,}00184$] & 0,2964 & 0,3008 \\
+    \texttt{all\_2core} & $+0{,}00270$ [$+0{,}00024$; $+0{,}00518$] & 0,4231 & 0,4277 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Ở cả hai bản chia, NDCG@10 trung bình của MLlib trên dữ liệu gốc cao hơn một ít so với \texttt{implicit}. Nhóm chưa ước lượng khoảng tin cậy của hiệu giữa hai thư viện và chưa đồng nhất cách khởi tạo, chia khối và điều chuẩn. Do đó, kết quả chỉ mô tả hai cấu hình đã chạy. Thời gian nhánh gốc của MLlib là 247,0 giây ở 0-core và 62,1 giây ở 2-core. Hàm \texttt{fit\_recommend\_spark\_als} tính cả ánh xạ chỉ số, huấn luyện, sinh và thu gợi ý.
+
+Ở 0-core, khoảng tin cậy của chênh lệch chứa 0. Ở 2-core, cận dưới dương cho thấy điểm tăng trên nhóm xác thực với seed 0. Chưa thể suy rộng sang tập kiểm tra hay quy mức tăng cho việc loại đúng đánh giá rác. Trong pilot, nhóm tính cờ trên dữ liệu toàn kỳ. Một nội dung có thể chỉ đạt ngưỡng lặp sau mốc huấn luyện. Lần thử tiếp theo cần tính cờ từ dữ liệu trước mốc đó và bổ sung nhánh bỏ ngẫu nhiên cùng số cặp, qua đó tách ảnh hưởng của luật khỏi ảnh hưởng của việc làm thưa ma trận.
+
+Ở 0-core, Jaccard@10 trước và sau lọc đạt 0,2964 (KTC 95\% [0,2908; 0,3020]), gần mức 0,3008 [0,2952; 0,3064] khi chỉ đổi seed. Ở 2-core, hai kết quả tương ứng là 0,4231 [0,4171; 0,4299] và 0,4277 [0,4217; 0,4341]. Hai danh sách có thể khác nhiều sản phẩm mà vẫn xếp sản phẩm liên quan ở vị trí gần nhau. Mức trùng lặp thấp khi chỉ đổi seed cho thấy cần lặp lại thí nghiệm với nhiều seed trước khi quy biến động danh sách cho bước lọc.
+
+\subsection{Runner phân phối 12 cấu hình và đối chiếu đầu ra}
+Bảng~\ref{tab:ie212_runner_parity} đối chiếu từng lượt chạy. Runner dùng Spark để phân phối các lần chạy độc lập. Mỗi tác vụ ALS ở đây gọi \texttt{implicit}. Trên \texttt{local[*]} với mức song song mặc định 4, cả 12 cấu hình dùng seed 0 đều hoàn tất trong 43,06 giây tính theo đồng hồ của driver. Không cấu hình nào dùng lại kết quả cũ.
+
+\begin{table}[H]
+\centering\small
+\caption[Đối chiếu 12 cấu hình pilot]{Kết quả Runner trên biến thể \texttt{all}. Thời gian tính riêng cho từng cấu hình. Hai nguồn là \texttt{runner\_summary.json} và \texttt{pilot\_summary.json}.}
+\label{tab:ie212_runner_parity}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llcrrrrr@{}}
+\toprule
+&&&\multicolumn{2}{c}{NDCG@10}&\multicolumn{2}{c}{Runner}&\\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Mô hình & Bản chia & Lọc & Runner & Đối chiếu & Recall@10 & NDCG@20 & Giây\\
+\midrule
+Popular & 0-core & Không & 0,002435 & 0,002435 & 0,0054 & 0,0044 & 4,68 \\
+Popular & 0-core & Có & 0,001562 & 0,001562 & 0,0027 & 0,0045 & 5,34 \\
+ItemKNN & 0-core & Không & 0,024718 & 0,024717 & 0,0415 & 0,0323 & 4,44 \\
+ItemKNN & 0-core & Có & 0,023898 & 0,023898 & 0,0407 & 0,0313 & 4,69 \\
+ALS & 0-core & Không & 0,017630 & 0,017630 & 0,0286 & 0,0244 & 22,45 \\
+ALS & 0-core & Có & 0,016714 & 0,016714 & 0,0297 & 0,0241 & 17,50 \\
+\midrule
+Popular & 2-core & Không & 0,008934 & 0,008934 & 0,0152 & 0,0134 & 1,45 \\
+Popular & 2-core & Có & 0,008406 & 0,008406 & 0,0137 & 0,0140 & 1,57 \\
+ItemKNN & 2-core & Không & 0,032797 & 0,032797 & 0,0525 & 0,0436 & 1,60 \\
+ItemKNN & 2-core & Có & 0,032346 & 0,032346 & 0,0520 & 0,0426 & 1,66 \\
+ALS & 2-core & Không & 0,028965 & 0,028965 & 0,0495 & 0,0398 & 4,76 \\
+ALS & 2-core & Có & 0,028128 & 0,028128 & 0,0480 & 0,0370 & 4,60 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Cả tám cấu hình Popular và ItemKNN khớp NDCG@10 khi làm tròn đến bốn chữ số thập phân. Ví dụ, ItemKNN gốc trên \texttt{all\_0core} đạt 0,024718 ở Runner và 0,024717 ở bản đối chiếu, cùng làm tròn thành 0,0247. Phép kiểm này chỉ xét trung bình, chưa so sánh từng danh sách gợi ý.
+
+Hai cấu hình ALS ở 0-core mất 22,45 và 17,50 giây. Thời lượng khác nhau giữa các tác vụ khiến thời điểm hoàn tất từng lát RDD cũng có thể khác nhau. Các tác vụ chạy chồng lấn nên tổng thời gian từng hàng không thể dùng làm mốc tuần tự. Bảng~\ref{tab:bench_scaling} đo riêng sáu cấu hình ở 1, 2 và 4 lõi. Kết quả pilot chỉ áp dụng cho 12 cấu hình đã chạy.
+
+\endgroup
+
+\section{So sánh hiệu năng Pandas với PySpark, tối ưu Spark và Strong Scaling}
+% TODO (An Bình, ~4 trang):
+% - Phân tích sâu 3 thí nghiệm hiệu năng từ Bảng~\ref{tab:bench_scale}, \ref{tab:bench_tuning}, \ref{tab:bench_scaling}
+%   và 3 Hình~\ref{fig:bd1}, \ref{fig:bd2}, \ref{fig:bd3}:
+%   1) Điểm hòa vốn Pandas vs Spark (1x: 0,68x do overhead khởi tạo Spark -> 5x: 2,23x -> 10x: 3,12x).
+%   2) Tối ưu Spark trên 5x (1,76 triệu dòng): đổi JSONL->Parquet giảm 21,4%; giảm shuffle_partitions 200->8 + AQE giảm tổng 57,5% (nhanh 2,35x).
+%   3) Strong Scaling (6 cấu hình Runner): 1->2 core tăng 1,84x (hiệu suất 91,9%), nhưng 2->4 core bão hòa (1,81x, hiệu suất 45,2%).
+%      Giải thích nguyên nhân kỹ thuật: hiệu ứng nghẽn đuôi (2 task ALS dài nhất chi phối theo định luật Amdahl) + 2 nhân vật lý Hyper-Threading.
 
 \begin{table}[H]
   \centering
+  \caption{So sánh thời gian thực thi giữa Pandas và PySpark theo quy mô dữ liệu}
+  \label{tab:bench_scale}
   \small
-  \begin{tabular}{|c|r|r|r|r|r|}
+  \begin{tabular}{|c|r|r|r|r|r|r|}
     \hline
-    \textbf{Cấu hình chạy} & \textbf{Số review} & \textbf{Số cờ AI} & \textbf{Thời gian (s)} & \textbf{Thông lượng (rev/s)} & \textbf{Speedup (CPU)} \\ \hline
-    CPU -- 1 lõi (\texttt{local[1]}) & 1.200   & 360    & 223,89 & 5,36   & 1,00$\times$ \\ \hline
-    CPU -- 2 lõi (\texttt{local[2]}) & 1.200   & 360    & 123,43 & 9,72   & 1,81$\times$ \\ \hline
-    CPU -- 4 lõi (\texttt{local[4]}) & 1.200   & 360    & 119,45 & 10,05  & 1,87$\times$ \\ \hline
-    \textbf{GPU Tesla T4 (toàn bộ)}  & \textbf{139.595} & \textbf{44.467} & \textbf{203,43} & \textbf{686,22} & \textbf{128$\times$ so với 1 lõi CPU} \\ \hline
+    \textbf{Quy mô} & \textbf{Số dòng review} & \textbf{Cặp 2-core} & \textbf{Pandas (s)} & \textbf{Pandas Peak Py (MB)} & \textbf{PySpark (s)} & \textbf{Tốc độ (Pandas/Spark)} \\ \hline
+    $1\times$  & 353.035   & 173.263   & 20,03  & 343,1   & 29,62 & 0,68$\times$ \\ \hline
+    $5\times$  & 1.765.175 & 878.206   & 100,56 & 1.713,0 & 45,06 & 2,23$\times$ \\ \hline
+    $10\times$ & 3.530.350 & 1.757.468 & 203,20 & 3.398,3 & 65,21 & \textbf{3,12$\times$} \\ \hline
   \end{tabular}
-  \caption{Hiệu năng suy luận phân tán ViSoBERT qua PySpark \texttt{mapInPandas} (nguồn: \texttt{ai\_enrichment\_summary.json})}
-  \label{tab:ai_scaling}
 \end{table}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.92\textwidth]{figures/bd4_ai_spark_scaling.png}
-  \caption{Thông lượng và hệ số tăng tốc suy luận ViSoBERT qua PySpark \texttt{mapInPandas} theo số lõi CPU}
+  \includegraphics[width=0.92\textwidth]{figures/bd1_pandas_vs_spark.png}
+  \caption{So sánh hiệu năng Pandas và PySpark ở các mức quy mô $1\times$, $5\times$, $10\times$}
+  \label{fig:bd1}
+\end{figure}
+
+\textit{[An Bình viết phân tích chi tiết Bảng~\ref{tab:bench_scale} và Hình~\ref{fig:bd1}: chỉ rõ điểm hòa vốn giữa 1$\times$ và 5$\times$ và tốc độ vượt trội 3,12$\times$ ở mức 3,53 triệu dòng.]}
+
+\begin{table}[H]
+  \centering
+  \caption{Hiệu quả tối ưu định dạng lưu trữ và tham số thực thi Spark trên tập dữ liệu $5\times$ (1,76 triệu dòng)}
+  \label{tab:bench_tuning}
+  \small
+  \begin{tabular}{|l|c|r|c|r|r|}
+    \hline
+    \textbf{Cấu hình} & \textbf{Định dạng} & \textbf{Shuffle Partitions} & \textbf{AQE} & \textbf{Thời gian (s)} & \textbf{Giảm so với gốc} \\ \hline
+    \texttt{naive\_jsonl\_200p} & JSONL   & 200 & Tắt & 96,54 & --- \\ \hline
+    \texttt{parquet\_200p}      & Parquet & 200 & Tắt & 75,85 & $-21,4\%$ \\ \hline
+    \texttt{parquet\_tuned}     & Parquet & 8   & Bật & \textbf{41,01} & \textbf{$-57,5\%$ (2,35$\times$)} \\ \hline
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.82\textwidth]{figures/bd2_spark_tuning.png}
+  \caption{So sánh thời gian chạy của ba cấu hình tối ưu Spark trên dữ liệu $5\times$}
+  \label{fig:bd2}
+\end{figure}
+
+\textit{[An Bình viết phân tích chi tiết Bảng~\ref{tab:bench_tuning} và Hình~\ref{fig:bd2}: tác động của lưu trữ hướng cột Parquet, loại bỏ 192 phân vùng shuffle dư thừa và cơ chế AQE.]}
+
+\begin{table}[H]
+  \centering
+  \caption{Kết quả Strong Scaling của Spark RDD Runner trên 6 cấu hình thí nghiệm}
+  \label{tab:bench_scaling}
+  \small
+  \begin{tabular}{|c|r|r|r|}
+    \hline
+    \textbf{Số lõi CPU} & \textbf{Thời gian (giây)} & \textbf{Speedup ($T_1/T_n$)} & \textbf{Hiệu suất ($E_n$)} \\ \hline
+    1 & 47,07 & 1,00$\times$ & 100,0\% \\ \hline
+    2 & 25,62 & \textbf{1,84$\times$} & \textbf{91,9\%} \\ \hline
+    4 & 26,02 & 1,81$\times$ & 45,2\% \\ \hline
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/bd3_core_scaling.png}
+  \caption{Thời gian chạy và hệ số tăng tốc (Strong Scaling) của Spark RDD Runner theo số lõi CPU}
+  \label{fig:bd3}
+\end{figure}
+
+\textit{[An Bình viết phân tích Bảng~\ref{tab:bench_scaling} và Hình~\ref{fig:bd3}: giải thích rõ lý do tăng mạnh từ 1 lên 2 lõi (1,84$\times$) và bão hòa ở 4 lõi (hiệu ứng straggler của 2 cấu hình ALS + định luật Amdahl + siêu phân luồng 2 nhân vật lý trên Kaggle).]}
+
+\begingroup
+\setlength{\parskip}{6pt}
+\section{Kết quả làm giàu dữ liệu văn bản phân tán với ViSoBERT}
+\label{sec:ie212-ai-results}
+\subsection{Thông lượng theo cấu hình thực thi}
+Spark SQL tách 213.440 trong 353.035 đánh giá có nội dung rỗng (60,5\%). Các dòng này vẫn xuất hiện trong bảng điểm. Chỉ 139.595 văn bản đi qua mô hình. Trên GPU T4, nhóm dùng \texttt{local[1]}, một phân vùng suy luận, lô 64 chuỗi và tối đa 128 token mỗi chuỗi. Trong 203,43 giây, hệ thống đọc bảng Silver, chấm điểm và ghi hai bảng Gold. Nhóm đã tải tệp mô hình trước khi tính giờ. Thông lượng 686,22 đánh giá/giây dùng số văn bản thực sự được chấm làm tử số.
+
+Bảng~\ref{tab:ai_scaling} và Hình~\ref{fig:bd4} dùng cùng mẫu 1.200 văn bản để so sánh ba cấu hình CPU \texttt{local[1]}, \texttt{local[2]} và \texttt{local[4]}. Theo \texttt{bigdata/spark\_ai.py}, các mức này đi kèm lần lượt 2, 4 và 8 phân vùng suy luận cùng 4, 4 và 8 phân vùng shuffle, nên phép đo so sánh tổng thể từng cấu hình thay vì tách riêng hiệu ứng thuần của số lõi.
+
+\begin{table}[H]
+  \centering\small
+  \caption[Thông lượng ViSoBERT trên CPU và GPU]{Thông lượng ViSoBERT từ \texttt{ai\_enrichment\_summary.json}. Ba lượt CPU dùng chung mẫu 1.200 văn bản với cấu hình \texttt{local[1/2/4]} (2/4/8 phân vùng suy luận, 4/4/8 phân vùng shuffle).}
+  \label{tab:ai_scaling}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    Thiết bị & Văn bản & Cờ AI & Giây & Văn bản/giây & $S_p$ & $E_p$ \\
+    \midrule
+    CPU, 1 lõi & 1.200 & 360 & 223,89 & 5,36 & 1,00 & 100,0\% \\
+    CPU, 2 lõi & 1.200 & 360 & 123,43 & 9,72 & 1,81 & 90,7\% \\
+    CPU, 4 lõi & 1.200 & 360 & 119,45 & 10,05 & 1,87 & 46,9\% \\
+    GPU T4 & 139.595 & 44.467 & 203,43 & 686,22 & --- & --- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.85\textwidth]{figures/bd4_ai_spark_scaling.png}
+  \caption[Mở rộng suy luận ViSoBERT trên CPU]{Thông lượng và hệ số tăng tốc của ViSoBERT giữa các cấu hình CPU \texttt{local[1/2/4]} trên cùng mẫu 1.200 văn bản.}
   \label{fig:bd4}
 \end{figure}
 
+Từ cấu hình \texttt{local[1]} sang \texttt{local[2]}, thời gian giảm 100,46 giây. Từ \texttt{local[2]} sang \texttt{local[4]}, thời gian chỉ giảm thêm khoảng 3,99 giây và hiệu suất giảm từ 90,7\% xuống 46,9\%. Do số phân vùng suy luận (2/4/8) và phân vùng shuffle (4/4/8) thay đổi cùng số lõi, thời gian tổng chỉ so sánh hiệu năng theo cấu hình, chưa tách riêng hiệu ứng số lõi hay phần chi phí chi phối giữa khởi tạo tiến trình, chia phân vùng và chuyển lô Arrow. Hàm \texttt{check\_cpu\_flags} kiểm tra tập khóa của mẫu và tập khóa mang cờ. Cả ba lần chạy đều gắn cờ đúng cùng 360 dòng, dù chưa có phép so sánh từng điểm liên tục giữa CPU và GPU.
+
+Tỉ số thông lượng $686{,}22/5{,}36\approx128$ mô tả hai cấu hình khác nhau. GPU dùng toàn bộ văn bản với lô 64, còn CPU dùng mẫu 1.200 dòng với lô tối đa 32 và đo đến lúc thu kết quả về driver. Để ước lượng riêng tác động của thiết bị, cần đo lặp trên cùng mẫu với cùng cỡ lô và cùng điểm bắt đầu, kết thúc.
+
+\subsection{Phân bố điểm, mức sao và sự chồng lấp giữa các cờ}
+Với ngưỡng $p_{\mathrm{spam}}\geq 0{,}5$, mô hình gắn cờ nghi vấn cho 44.467 đánh giá. Con số này chiếm 31,85\% trong 139.595 đánh giá có chữ và 12,60\% trên toàn bộ 353.035 đánh giá. Điểm trung bình trên phần có chữ là 0,3211, trung vị là 0,0403 và phân vị thứ 75 là 0,7837. Nâng ngưỡng lên 0,7 hoặc 0,9 làm tỉ lệ cờ trong nhóm này giảm còn 27,45\% hoặc 20,18\%. Số trường hợp cần rà soát giảm, còn độ chính xác tại từng ngưỡng cần đo bằng nhãn độc lập.
+
+Bảng~\ref{tab:ai_rating_flags} và Hình~\ref{fig:bd5} dùng cùng mẫu số trong từng nhóm là số đánh giá có chữ. Một đánh giá chỉ thuộc một mức sao nhưng có thể mang nhiều cờ theo luật.
+
 \begin{table}[H]
-  \centering
-  \small
-  \begin{tabular}{|l|r|r|r|r|}
-    \hline
-    \textbf{Nhóm phân tích} & \textbf{Review có nội dung} & \textbf{Số cờ AI ($p_{\text{spam}} \ge 0,5$)} & \textbf{Tỉ lệ cờ AI} & \textbf{$\overline{p}_{\text{spam}}$} \\ \hline
-    Đánh giá 1 sao & 4.965   & 969    & 19,52\% & 0,2043 \\ \hline
-    Đánh giá 2 sao & 2.336   & 333    & 14,26\% & 0,1581 \\ \hline
-    Đánh giá 3 sao & 4.737   & 799    & 16,87\% & 0,1811 \\ \hline
-    Đánh giá 4 sao & 11.864  & 3.538  & 29,82\% & 0,3014 \\ \hline
-    Đánh giá 5 sao & 115.693 & 38.828 & \textbf{33,56\%} & \textbf{0,3371} \\ \hline \hline
-    Cờ thủ công \texttt{dup\_content} & 2.200   & 736    & 33,45\% & 0,3148 \\ \hline
-    Cờ thủ công \texttt{promo}        & 688     & 172    & 25,00\% & 0,2438 \\ \hline
-    Cờ thủ công \texttt{burst}        & 4.320   & 1.521  & 35,21\% & 0,3478 \\ \hline
-    Không bị gắn cờ thủ công          & 132.986 & 42.232 & 31,76\% & 0,3206 \\ \hline
-  \end{tabular}
-  \caption{Tỉ lệ phát hiện nghi rác của ViSoBERT theo số sao và theo 3 cờ thủ công}
+  \centering\small
+  \caption[Cờ ViSoBERT theo mức sao và luật]{Phân bố cờ ViSoBERT theo \texttt{ai\_enrichment\_summary.json}. Ba nhóm cờ luật riêng có thể giao nhau.}
   \label{tab:ai_rating_flags}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Nhóm & Tổng số & Có chữ & Cờ AI & Tỉ lệ trên phần có chữ \\
+    \midrule
+    1 sao & 5.016 & 4.965 & 969 & 19,52\% \\
+    2 sao & 2.376 & 2.336 & 333 & 14,26\% \\
+    3 sao & 5.366 & 4.737 & 799 & 16,87\% \\
+    4 sao & 29.656 & 11.864 & 3.538 & 29,82\% \\
+    5 sao & 310.621 & 115.693 & 38.828 & 33,56\% \\
+    \midrule
+    \texttt{dup\_content} & 2.200 & 2.200 & 736 & 33,45\% \\
+    \texttt{promo} & 688 & 688 & 172 & 25,00\% \\
+    \texttt{burst} & 14.594 & 4.320 & 1.521 & 35,21\% \\
+    Có ít nhất một cờ luật & 16.883 & 6.609 & 2.235 & 33,82\% \\
+    Không có cờ luật & 336.152 & 132.986 & 42.232 & 31,76\% \\
+    \bottomrule
+  \end{tabular}
 \end{table}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.92\textwidth]{figures/bd5_ai_enrichment_overview.png}
-  \caption{Tỉ lệ nghi rác (ViSoBERT) theo nhóm cờ thủ công và theo mức sao đánh giá}
+  \includegraphics[width=.87\textwidth]{figures/bd5_ai_enrichment_overview.png}
+  \caption[Cờ AI trong các nhóm có chữ]{Tỉ lệ cờ ViSoBERT theo số sao và theo nhóm cờ luật trên các đánh giá có chữ.}
   \label{fig:bd5}
 \end{figure}
 
-\textit{[Phúc Bảo viết phân tích chi tiết Bảng~\ref{tab:ai_scaling}--\ref{tab:ai_rating_flags} và Hình~\ref{fig:bd4}--\ref{fig:bd5}.]}
+Tỉ lệ cờ tăng từ 14,26\% ở nhóm hai sao lên 33,56\% ở nhóm năm sao, nhưng nhóm một sao lại có tỉ lệ cao hơn nhóm hai sao. Trong 310.621 đánh giá năm sao, chỉ 115.693 có nội dung để chấm. Vì thế, 33,56\% chỉ mô tả phần có chữ. Phân bố này chưa cho biết đánh giá nào xuất phát từ hành vi thao túng.
+
+Trong nhóm \texttt{burst}, chỉ 4.320/14.594 đánh giá có chữ. Tỉ lệ cờ AI trên phần này là 35,21\%. Xét chung cả ba luật, tỉ lệ ở nhóm mang ít nhất một cờ cao hơn nhóm không mang cờ 2,06 điểm phần trăm. Hai cơ chế quan sát những tín hiệu khác nhau. Luật có thể dùng nhịp đăng bài, còn bộ phân loại chỉ nhận nội dung văn bản.
+
+Theo \texttt{recsys/config.py}, số nhãn rác là 0/100 trường hợp \texttt{dup\_content}, 13/100 trường hợp \texttt{promo} và 1/30 trường hợp \texttt{burst}. Trong mẫu của luật cuối, 70/100 dòng thiếu nội dung. Các nhãn này dùng để kiểm tra luật. ViSoBERT chưa được xác thực bằng nhãn Tiki. Để đo precision và recall, cần lấy mẫu cả dòng có cờ lẫn không có cờ ở mỗi mức sao.
 
 \section{Thảo luận tổng hợp và bài học kỹ thuật}
-% TODO (Phúc Bảo, ~1 trang):
-% - Tổng kết các bài học thực tiễn khi vận hành PySpark:
-%   1) Không nên dùng Spark một cách mù quáng cho dữ liệu nhỏ (<500k dòng đơn giản), mà phải nắm rõ điểm hòa vốn (~2x–5x)
-%      và tác vụ nặng (nhiều cấu hình, NLP).
-%   2) Tối ưu định dạng (Parquet) và cấu hình shuffle/AQE mang lại mức giảm thời gian 57,5% mà không cần đổi phần cứng.
-%   3) Kết hợp lọc sớm Spark SQL + mapInPandas trên GPU giải quyết hiệu quả bài toán làm giàu văn bản tiếng Việt quy mô lớn.
-\textit{[Phúc Bảo viết mục thảo luận tổng hợp các phát hiện kỹ thuật từ toàn bộ Chương 4.]}
+\label{sec:ie212-discussion}
+Theo Bảng~\ref{tab:bench_scale} và \texttt{benchmark\_summary.json}, ở quy mô gốc ($1\times$), Pandas mất 20,03 giây và Spark mất 29,62 giây. Ở mức $5\times$ và $10\times$, tỉ số thời gian lần lượt là 2,23 và 3,12 lần. Tuy nhiên, phép thử tải này nhân bản trực tiếp bảng dữ liệu đã làm sạch ở tầng Silver (dịch \texttt{review\_id} và \texttt{user\_id} nhưng giữ nguyên nội dung văn bản và mã sản phẩm), khiến số cặp bị gắn ít nhất một trong hai cờ \texttt{dup\_content} hoặc \texttt{promo} tăng mạnh từ 2.810 ở $1\times$ lên 505.435 ở $5\times$ và 1.010.870 ở $10\times$. Vì đặc trưng tải lặp thay đổi theo phép nhân bản, các tỉ số 2,23 và 3,12 lần chỉ phản ánh kịch bản thử tải này, không suy rộng thành mức tăng tốc trên dữ liệu thật mới và cũng chưa đủ cơ sở để ấn định một điểm hòa vốn cụ thể ngoài nhận xét lợi thế thời gian đổi chiều giữa $1\times$ và $5\times$.
+
+\textbf{Chi phí lưu trữ và điều phối.} Ở quy mô $5\times$ trong Bảng~\ref{tab:bench_tuning}, thay JSONL bằng Parquet làm thời gian giảm từ 96,537 xuống 75,849 giây khi giữ 200 phân vùng, tắt tối ưu truy vấn thích ứng (AQE) và tắt checkpoint. Với Parquet, nhóm đồng thời giảm xuống 8 phân vùng, bật AQE và đặt \texttt{use\_checkpoint=True}. Thời gian còn 41,006 giây. Mức giảm 57,5\% bao gồm cả bước đổi định dạng. Muốn biết đóng góp riêng của từng lựa chọn, cần thay đổi từng yếu tố trong khi giữ cố định các yếu tố còn lại.
+
+\textbf{Phạm vi đo.} Trong \texttt{bigdata/benchmark.py}, nhóm tạo phiên Spark trước khi bấm giờ xử lý. Chỉ nhánh Pandas dùng \texttt{tracemalloc} để theo dõi cấp phát bộ nhớ Python. Dung lượng bộ nhớ thường trú (RSS) của tiến trình Python là giá trị lớn hơn trong hai lần đọc đầu và cuối ở Pandas, còn PySpark chỉ đọc một lần cuối. Các số này không cho biết đỉnh bộ nhớ của máy ảo Java hay toàn hệ thống.
+
+\textbf{Chọn đơn vị song song.} Runner phân phối các cấu hình độc lập, còn MLlib chia việc trong một lần huấn luyện. Với sáu cấu hình ở Bảng~\ref{tab:bench_scaling}, hai lõi mất 25,616 giây và bốn lõi mất 26,023 giây. Cần đo thời gian từng lát và mức sử dụng CPU để kiểm tra giả thuyết mất cân bằng tải. Với ViSoBERT, lọc sớm bằng Spark SQL tránh mã hóa 213.440 dòng rỗng. Thông lượng trên T4 cho thấy có thể chấm toàn bộ phần có chữ trong một phiên cục bộ. Chi phí truyền dữ liệu giữa các máy vẫn chưa được đo.
+
+\textbf{Phạm vi đánh giá gợi ý.} Tỉ lệ người dùng warm ở tập xác thực giảm từ 6.447/20.152 (32,0\%) xuống 3.206/19.112 (16,8\%) khi chuyển từ 0-core sang 2-core trên biến thể \texttt{all}. Điểm ALS cao hơn ở 2-core đi kèm phạm vi đánh giá hẹp hơn. Cần cố định người dùng và danh mục ứng viên, rồi so sánh trên nhiều seed.
+\endgroup

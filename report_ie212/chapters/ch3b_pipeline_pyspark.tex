@@ -1,53 +1,222 @@
-% ====================================================================
-% CHƯƠNG 3 (PHẦN B: 3.3–3.6) — Người viết: Nguyễn Hồ Phúc Bảo (~7.5 trang)
-% ====================================================================
+% IE212 | Phần 3.3--3.6. Nối sau phần dữ liệu của Chương 3.
+% Đối chiếu theo mã tại c3ebb85: bigdata/{etl,spark_als,runner,spark_ai,visobert,report}.py.
+\begingroup
+\setlength{\parskip}{6pt}
+\section{Thiết kế quy trình PySpark ETL và đối chiếu với Pandas}
+\label{sec:thietke-etl}
 
-\section{Thiết kế pipeline PySpark ETL và đối khớp 100\%}
-% TODO (Phúc Bảo, ~2.5 trang):
-% - 6 bước xử lý trong bigdata/etl.py:
-%   1) Đọc Bronze JSONL với schema khai báo rõ.
-%   2) Khử trùng lặp dropDuplicates theo review_id/product_id.
-%   3) Ghi cờ had_phone/had_email trước khi che PII bằng regexp_replace -> ghi Silver Parquet.
-%   4) Nhị phân hóa cặp (user_id, product_id) bằng Window row_number() sắp theo (created_at, review_id).
-%   5) Chia thời gian toàn cục bằng phân vị chính xác (t_val = 06/11/2023; t_test = 02/12/2024), KHÔNG dùng approxQuantile.
-%   6) Lọc k-core ∈ {0, 2, 3, 5} chỉ trên train bằng vòng lặp groupBy + join kèm checkpoint() cắt lineage -> Gold Splits.
-% - 3 cờ Window Functions (dup_content, promo, burst) và hàm compare_parity đối chiếu 115 trường với Pandas.
-\textit{[Phúc Bảo viết mục 3.3: mô tả chi tiết luồng PySpark ETL, cách viết 3 cờ bằng Window Functions, cơ chế \texttt{checkpoint()} cho vòng lặp $k$-core và cơ chế \texttt{compare\_parity}.]}
+\subsection{Từ dữ liệu thu thập đến bảng tương tác}
+
+Quy trình trong \texttt{bigdata/etl.py} tách hai câu hỏi khi xử lý dữ liệu đánh giá: một sản phẩm đã được người dùng quan tâm từ thời điểm nào, và các bài viết của người dùng đó có dấu hiệu nào cần kiểm tra? Câu hỏi thứ nhất cần một dòng cho mỗi cặp người dùng và sản phẩm. Câu hỏi thứ hai cần giữ được mọi bài đánh giá sau khử trùng, kể cả các bài viết về cùng một sản phẩm. Vì vậy, nhóm tạo bảng tương tác từ bảng đánh giá đã làm sạch nhưng không dùng bảng tương tác để thay thế bảng đánh giá.
+
+\textbf{Bước 1. Đọc và kiểm tra dữ liệu Bronze.}
+Spark đọc riêng hai tệp JSONL chứa đánh giá và sản phẩm. Phiên bản hiện tại gọi \texttt{spark.read.json} để suy luận lược đồ đầu vào, sau đó mới kiểm tra tập cột bắt buộc và ép kiểu cho bảng chuẩn. Bảng đánh giá cần đủ các trường về mã, số sao, tiêu đề, nội dung, số lượt cảm ơn, thời điểm và trạng thái xác minh mua hàng. Nếu thiếu cột bắt buộc, quy trình dừng thay vì tự sinh một cột rỗng. Với dữ liệu thu thập theo nhiều đợt, bước kiểm tra này giúp phát hiện sớm thay đổi cấu trúc nguồn.
+
+\textbf{Bước 2. Phân biệt trùng mã và trùng nội dung.}
+Mỗi bảng được bổ sung một số thứ tự kỹ thuật bằng \texttt{monotonically\_increasing\_id()}. Trong từng nhóm có cùng mã đánh giá hoặc mã sản phẩm, hàm cửa sổ \texttt{row\_number()} xếp dòng theo số này và giữ dòng đầu. Cách chọn phụ thuộc vào cách Spark đọc và phân vùng đầu vào, không biểu thị thời gian phát sinh. Nếu những bản ghi cùng mã có nội dung mâu thuẫn, cần một khóa phụ bền vững từ nguồn để phân xử. Hai bài viết khác mã nhưng giống văn bản vẫn được giữ lại cho luật phát hiện nội dung lặp.
+
+\textbf{Bước 3. Kiểm soát dữ liệu thiếu và thông tin liên hệ.}
+Sau khử trùng, nếu một trong các trường người dùng, sản phẩm, số sao hoặc thời điểm bị thiếu, chương trình báo lỗi. Trường văn bản rỗng được đưa về chuỗi rỗng. Trước khi che thông tin liên hệ bằng biểu thức chính quy, hệ thống lưu hai giá trị đúng/sai \texttt{had\_phone} và \texttt{had\_email} trên tổ hợp tiêu đề và nội dung. Nhờ đó, luật quảng bá có thể sử dụng dấu hiệu xuất hiện số điện thoại mà không cần đọc lại số gốc. Việc che hai mẫu nhận dạng phổ biến không bảo đảm đã loại hết mọi thông tin có thể nhận diện cá nhân.
+
+\textbf{Bước 4. Tạo tương tác nhị phân.}
+Gọi $R_{ui}$ là tập đánh giá còn lại của người dùng $u$ cho sản phẩm $i$. Với mỗi tập khác rỗng, chọn bản ghi đại diện $r^*_{ui}$ theo thứ tự từ điển của thời điểm và mã đánh giá:
+\[
+ r^*_{ui}=\underset{r\in R_{ui}}{\arg\min}\,
+         \bigl(t_r,\operatorname{id}(r)\bigr),
+ \qquad n_{ui}=|R_{ui}|.
+\]
+Hàm đếm trên toàn bộ cửa sổ cho $n_{ui}$; một cửa sổ thứ hai xếp hạng để lấy thời điểm và số sao của cùng bản ghi đầu tiên. Nếu người dùng chấm ba sao rồi mới chấm năm sao, cặp vẫn có mặt trong biến thể \texttt{all}, nhưng không được đưa vào \texttt{pos45}. Dùng số sao lớn nhất thay cho số sao đầu tiên sẽ thay đổi cả định nghĩa của mẫu dương lẫn thông tin có thể biết ở thời điểm tương tác.
+
+\subsection{Chia theo thời gian và lọc trên tập huấn luyện}
+
+\textbf{Bước 5. Dùng chung hai mốc thời gian.}
+Hệ thống lấy phân vị chính xác 80\% và 90\% trên thời điểm của toàn bộ cặp trong \texttt{all} bằng hàm SQL \texttt{percentile}, sau đó làm tròn lên đến giây. Theo \texttt{etl\_summary.json}, hai mốc tương ứng rơi vào ngày 06/11/2023 và 02/12/2024 theo UTC. Biến thể \texttt{pos45} chỉ nhận những cặp có số sao đại diện từ bốn trở lên, nhưng dùng lại hai mốc này. Bởi vậy, khi thay tiêu chí chọn phản hồi, khoảng thời gian cần dự báo vẫn giữ nguyên.
+
+Với $t$ là thời điểm đại diện của cặp, miền huấn luyện thỏa $t<t_{\mathrm{val}}$, miền xác thực thỏa $t_{\mathrm{val}}\le t<t_{\mathrm{test}}$, còn miền kiểm tra thỏa $t\ge t_{\mathrm{test}}$. Mọi cặp cùng giây tại ranh giới đều về cùng phía. Phân vị là cách xác định mốc chứ không bắt buộc tỉ lệ số dòng cuối cùng đúng 80:10:10, nhất là sau khi giới hạn tập ứng viên.
+
+\textbf{Bước 6. Tìm lõi ổn định của đồ thị hai phía.}
+Xét tập cạnh $E_0$ gồm các cặp thuộc miền huấn luyện. Ở vòng $j$, gọi $d_j(u)$ và $d_j(i)$ là bậc người dùng và sản phẩm trên $E_j$. Tập cạnh kế tiếp là
+\[
+ E_{j+1}=\{(u,i)\in E_j:\ d_j(u)\ge k,\ d_j(i)\ge k\}.
+\]
+Với $k=0$, giữ nguyên tập đầu vào. Với $k\in\{2,3,5\}$, Spark đếm theo từng phía rồi dùng hai phép nối \texttt{left\_semi} để giữ các cạnh đủ điều kiện. Danh sách sản phẩm hợp lệ được phát đến các tiến trình bằng \texttt{broadcast}. Do $E_{j+1}\subseteq E_j$, khi số cạnh không giảm thì tập cạnh đã ổn định. Chỉ kiểm tra bậc một lần là chưa đủ vì một sản phẩm có thể mất những người dùng vừa bị loại và không còn đạt ngưỡng ở vòng sau.
+
+Ở vòng lẻ, Spark lưu kết quả vào bộ nhớ đệm bằng \texttt{cache()}. Nếu bật checkpoint, các vòng chẵn gọi \texttt{localCheckpoint} với \texttt{eager=True} để cắt chuỗi phụ thuộc ngay khi tạo bảng trung gian. Điểm lưu này phụ thuộc vào tài nguyên của tiến trình thực thi. Nếu tắt checkpoint, Spark dùng bộ nhớ đệm ở mọi vòng. Sau khi hội tụ, mỗi tập xác thực và kiểm tra được nối với danh sách sản phẩm còn trong tập huấn luyện. Trong mỗi tập đánh giá, người có ít nhất một tương tác ở tập huấn luyện là người dùng \emph{warm}. Nhóm đếm riêng những người chưa có lịch sử để xác định phạm vi phục vụ của mô hình. Việc chia theo thời gian trước khi lọc lõi bảo đảm mức bậc tối thiểu được kiểm tra trên chính đồ thị dùng để huấn luyện~\cite{gusak2026fivecore}.
+
+\subsection{Ba luật gắn cờ và giới hạn về thời gian}
+
+Ba cờ nghi vấn ở Bảng~\ref{tab:quy-tac-co} được tính trên bảng đánh giá đã làm sạch. Nhóm dùng biểu thức Spark SQL khi có thể quyết định trên từng dòng, phép gom nhóm khi cần tần suất và hàm cửa sổ khi cần quan hệ theo thời gian. Cách tách này tránh phải tập hợp mọi văn bản của một người dùng trong một hàm Python.
+
+\begin{table}[!htbp]
+\centering
+\caption{Điều kiện ở cấp đánh giá theo cấu hình của dự án}
+\label{tab:quy-tac-co}
+\small
+\begin{tabularx}{\linewidth}{@{}p{3.0cm}X@{}}
+\toprule
+Cờ & Điều kiện và phép xử lý \\
+\midrule
+\texttt{dup\_content} & Chuyển nội dung về chữ thường, thu gọn khoảng trắng. Chỉ xét chuỗi dài hơn 20 ký tự. Gom nhóm, chọn chuỗi xuất hiện ít nhất 5 lần rồi nối lại bảng đánh giá. \\
+\addlinespace
+\texttt{promo} & Chuẩn hóa tiêu đề ghép với nội dung. Kiểm tra một trong các cụm từ quảng bá đã định trước hoặc dấu hiệu \texttt{had\_phone} có từ trước khi che thông tin. \\
+\addlinespace
+\texttt{burst} & Một người dùng có ít nhất 2 đánh giá cho cùng một sản phẩm, hoặc có đánh giá cho ít nhất 5 sản phẩm khác nhau trong một cửa sổ 60 phút. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ví dụ, một người dùng lần lượt đánh giá năm sản phẩm khác nhau trong một giờ. Tại đánh giá thứ năm, cửa sổ lùi 3.600 giây đếm đủ năm sản phẩm phân biệt. Cửa sổ tiến của từng đánh giá trong bốn lần đầu cũng chứa mốc này nên cả năm đều nhận cờ \texttt{burst}. Khi tổng hợp theo cặp, chỉ cần một đánh giá có cờ thì cặp đó mang cờ tương ứng.
+
+Bảng cờ Gold hiện được tính từ toàn bộ lịch sử đã làm sạch. Nếu một chuỗi chỉ đạt lần lặp thứ năm sau mốc xác thực thì bốn bài viết trước đó vẫn có thể nhận cờ. Đây là rủi ro dùng thông tin tương lai dù bản thân các cặp đã được chia theo thời gian \cite{ji2023critical}. Để đánh giá một chính sách lọc có thể áp dụng tại thời điểm huấn luyện, cần giới hạn các bài viết trước mốc cắt \emph{rồi mới} đếm, mở cửa sổ và gộp cờ. Chỉ nối bảng cờ toàn kỳ với các cặp huấn luyện không loại được rủi ro này.
+
+\subsection{Đối chiếu tự động với kết quả Pandas}
+
+Hàm \texttt{compare\_parity} đọc các thống kê do quy trình chuyển vào. Với quy mô dữ liệu, phân bố sao, mốc cắt và các tập sau chia, giá trị tham chiếu lấy từ \texttt{prep\_summary.json}. Với số đếm cờ theo đánh giá và theo cặp, nhóm dùng \texttt{pilot\_summary.json}. Mỗi lần so sánh gắn với đường dẫn của trường trong cấu trúc kết quả. Nhờ vậy, nếu số người dùng warm lệch ở một bản chia, nhóm có thể xác định đúng tập cần kiểm tra.
+
+Hàm trả về số trường đã xét, trạng thái khớp và danh sách sai lệch. Quy trình ETL ghi kết quả vào \texttt{parity\_check.json}. Mục~\ref{sec:ie212-parity} trình bày kết quả theo sáu nhóm trong Bảng~\ref{tab:ie212_parity}.
 
 \section{Spark MLlib ALS và phân phối cấu hình thí nghiệm trên RDD}
-% TODO (Phúc Bảo, ~2 trang):
-% - Trong bigdata/spark_als.py: ánh xạ user_id/product_id (int64) sang int32 liên tiếp qua Window row_number(),
-%   broadcast item_map, huấn luyện pyspark.ml.recommendation.ALS(implicitPrefs=True), loại sản phẩm đã xem bằng left_anti join.
-% - Trong bigdata/runner.py: mô hình hóa mỗi thí nghiệm bằng hàm thuần RunConfig, phân phối qua Spark RDD,
-%   broadcast bảng cờ đã gắn, và cơ chế resume/skip tự bỏ qua các run_id đã có summary.json khi Colab/Kaggle ngắt phiên.
-\textit{[Phúc Bảo viết mục 3.4: thiết kế \texttt{bigdata/spark\_als.py} và khung chạy phân tán \texttt{bigdata/runner.py}.]}
+\label{sec:thietke-als}
 
-\section{Làm giàu văn bản phân tán bằng \texttt{mapInPandas} và ViSoBERT}
-% TODO (Phúc Bảo, ~2 trang):
-% - Bài toán xử lý dữ liệu phi cấu trúc: chấm điểm nghi rác (p_spam) cho review có nội dung.
-% - 3 tối ưu kỹ thuật cốt lõi trong bigdata/spark_ai.py & bigdata/visobert.py:
-%   1) Lọc sớm tại Spark SQL: tách riêng 213.440 review không nội dung (60,5%) không gửi qua PyTorch.
-%   2) Tải trước snapshot cố định revision fe092af8 trên driver; nạp chặt strict=True đủ 201 tensor
-%      (XLMRobertaModel + CLS + Linear(768,2)) đúng 1 lần trên mỗi worker thông qua mapInPandas & cache tiến trình.
-%   3) Đầu ra tầng Gold (review_ai_scores.parquet, pair_ai_scores.parquet) loại bỏ hoàn toàn cột văn bản thô để bảo đảm quyền riêng tư.
-\textit{[Phúc Bảo viết mục 3.5: kiến trúc pipeline làm giàu dữ liệu văn bản phân tán \texttt{spark\_ai.py} + \texttt{visobert.py}, nhấn mạnh tối ưu lọc sớm ở Spark SQL, nạp mô hình 1 lần/worker và bảo mật tầng Gold.]}
+\subsection{Chuẩn hóa chỉ số và sinh danh sách chưa tương tác}
+
+Trong \texttt{bigdata/spark\_als.py}, mã người dùng và mã sản phẩm được lưu bằng số nguyên 64 bit, còn giao diện ALS của Spark yêu cầu giá trị trong miền số nguyên 32 bit. Ép kiểu trực tiếp có thể làm mất thông tin. Nhóm lấy các mã phân biệt ở từng phía, sắp tăng dần, rồi dùng số thứ tự trừ một làm chỉ số liên tiếp. Hai bảng ánh xạ được giữ trong phiên để chuyển đổi cả chiều vào và chiều ra. Bảng sản phẩm nhỏ hơn được phát đến các tác vụ khi nối.
+
+Phép gán chỉ số có thứ tự toàn cục đòi hỏi sắp xếp. Lợi ích của cách làm này là có quy tắc ánh xạ rõ ràng với cùng tập mã đầu vào. Nếu phép lọc làm mất một số người dùng hoặc sản phẩm, ánh xạ có thể thay đổi. Vì vậy, kết quả của hai lần huấn luyện phải được đưa về khóa dữ liệu ban đầu trước khi so sánh, không đối chiếu theo chỉ số nội bộ của ALS.
+
+Đầu vào huấn luyện gồm chỉ số hai phía và trọng số. Trong phép thử gốc, trọng số từng tương tác bằng 1. Cấu hình mặc định dùng 64 nhân tố ẩn, 15 vòng lặp, hệ số điều chuẩn 0,01, $\alpha=1$ và \texttt{implicitPrefs=True}. Nhóm đổi hạt giống từ 0 sang 1 trên tập gốc để có một mốc so sánh độ ổn định. Nhánh lọc dùng hạt giống 0, bỏ cặp trúng luật trùng nội dung hoặc quảng bá trước khi huấn luyện mô hình.
+
+Một vấn đề khi dùng \texttt{recommendForUserSubset} là các sản phẩm có điểm cao có thể đã xuất hiện trong lịch sử. Nếu chỉ yêu cầu đúng $K$ phần tử rồi mới xóa các mục đã thấy, danh sách dễ bị hụt. Nhóm yêu cầu trước
+\[
+ L=\min\left\{|I_{\mathrm{train}}|,\
+ K+\max_{u\in U_{\mathrm{eval}}}|H_u|\right\},
+\]
+trong đó $H_u$ là tập sản phẩm người dùng đã tương tác trong dữ liệu dùng để huấn luyện mô hình. Chẳng hạn, nếu cần 20 gợi ý và người có lịch sử dài nhất đã xem 12 sản phẩm, việc lấy trước 32 ứng viên đủ để loại tối đa 12 mục, miễn là danh mục còn đủ lớn.
+
+Danh sách ứng viên được trải thành các dòng, dùng phép nối \texttt{left\_anti} để loại sản phẩm có trong lịch sử huấn luyện còn lại của người dùng ở từng nhánh, rồi xếp theo điểm giảm dần và mã sản phẩm tăng dần khi hòa điểm. Hệ thống thu về tối đa 20 sản phẩm mỗi người để tính chỉ số ở hai mức 10 và 20. Người thuộc tập đánh giá gốc nhưng mất toàn bộ lịch sử sau lọc vẫn được giữ trong mẫu số; nếu không nhận được gợi ý thì danh sách là rỗng. Quy ước này ngăn việc loại những trường hợp khó chỉ ở một nhánh.
+
+\subsection{Điều phối nhiều thí nghiệm độc lập}
+
+Trong khi MLlib chia việc trong một lần huấn luyện, \texttt{bigdata/runner.py} cho Spark phân phối \emph{các lần huấn luyện độc lập}. Mỗi đối tượng \texttt{RunConfig} mô tả giai đoạn, mô hình, tiêu chí sao, mức lõi, hạt giống, biện pháp xử lý, tập đánh giá và tham số. Trong thí nghiệm thăm dò (pilot), tích Descartes của ba mô hình, hai mức lõi và hai chế độ lọc tạo ra 12 cấu hình. Mỗi cấu hình gọi cùng một hàm thực thi ở cả chế độ tuần tự và chế độ Spark.
+
+Hình~\ref{fig:tikz_rdd_runner} mô tả cách driver phát tập cặp mang cờ qua biến dùng chung chỉ đọc (\texttt{broadcast}) và chia danh sách cấu hình thành các lát RDD. Theo từng cấu hình, tiến trình Python thực thi (worker) đọc các tệp Parquet bằng Pandas, xác định nhóm warm theo dữ liệu gốc, huấn luyện và tính chỉ số. Mỗi lượt ghi kết quả vào thư mục riêng theo mã lượt chạy rồi trả bản tóm tắt về driver.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,box/.style={draw=blue!45!black,rounded corners=2pt,align=center,inner sep=5pt,minimum height=1.38cm},flow/.style={->,>=stealth,thick,draw=blue!55!black}]
+\node[box,fill=blue!7,text width=3.45cm] (d) at (0,0) {\textbf{Driver}\\12 \texttt{RunConfig}\\Tập cặp mang cờ};
+\node[box,fill=green!8,text width=4.1cm] (w) at (6.1,0) {\textbf{Worker Python}\\Đọc từng cấu hình\\Huấn luyện và đánh giá};
+\node[box,fill=orange!12,text width=3.5cm] (r) at (12,0) {\textbf{Theo mã lượt chạy}\\Chỉ số từng người\\và \texttt{summary.json}};
+\node[box,fill=cyan!8,text width=4.1cm] (g) at (6.1,2.35) {\textbf{Parquet ở tầng Gold}\\Tập huấn luyện\\và tập đánh giá};
+\draw[flow] ([yshift=4mm]d.east) -- node[above,font=\footnotesize]{8 lát} ([yshift=4mm]w.west);
+\draw[flow,dashed] ([yshift=-4mm]d.east) -- node[below,font=\footnotesize]{broadcast} ([yshift=-4mm]w.west);
+\draw[flow] (g) -- node[right]{đọc} (w);
+\draw[flow] (w) -- node[above]{ghi} (r);
+\draw[flow] (w.south) -- ++(0,-1.05) -| node[pos=.25,below]{thu bản tóm tắt} (d.south);
+\end{tikzpicture}
+\caption[Phân phối cấu hình thí nghiệm qua RDD]{Phân phối cấu hình thí nghiệm trong pilot cục bộ. Khối worker biểu diễn luồng thực hiện chung cho mỗi lát.}
+\label{fig:tikz_rdd_runner}
+\end{figure}
+
+Với $N$ cấu hình và mức song song mặc định $P$, số lát RDD mặc định là $\max(1,\min(N,2P))$. Ở phép thử $N=12$ và $P=4$, công thức cho tám lát. Một lát có thể chứa nhiều cấu hình chạy nối tiếp. Do đó, ngay cả khi số cấu hình chia hết cho số lõi, thời gian hoàn tất vẫn phụ thuộc vào cách những mô hình tốn thời gian được xếp vào các lát. Driver chỉ thu các bản tóm tắt thay vì toàn bộ danh sách gợi ý.
+
+Một nguồn tranh chấp tài nguyên là thư viện đại số tuyến tính BLAS. Giả sử bốn worker cùng mở bốn luồng BLAS trên máy có bốn vCPU, riêng phần đại số đã có thể tạo ra 16 luồng tranh nhau chạy. Đây là ví dụ giả định. Khi có \texttt{threadpoolctl} và thư viện BLAS hỗ trợ, Runner giới hạn mỗi worker ở một luồng BLAS trong phạm vi tính toán được điều khiển.
+
+Khi chạy tiếp một phiên bị ngắt, mỗi công việc kiểm tra tệp \texttt{summary.json} trong thư mục giai đoạn và mã lượt chạy. Nếu tệp tồn tại và cho phép dùng lại, chương trình đọc kết quả và đánh dấu đã bỏ qua bước tính. Việc có tệp chưa chứng minh dữ liệu nguồn hay phiên bản mã vẫn như cũ. Phép đo so sánh thời gian vì thế phải dùng thư mục riêng, tắt chế độ chạy tiếp bằng \texttt{--no-resume}, đồng thời kiểm tra số lượt bỏ qua bằng 0. Nếu chuyển từ máy đơn sang cụm nhiều máy, các đường dẫn đọc và ghi cũng phải truy cập được nhất quán từ mọi tiến trình.
+
+\section{Làm giàu dữ liệu văn bản bằng \texttt{mapInPandas} và ViSoBERT}
+\label{sec:thietke-ai}
+
+\subsection{Tách các dòng cần suy luận ngay trong Spark SQL}
+
+Nhánh xử lý văn bản đọc bảng đánh giá Silver thay vì bảng tương tác. Bên cạnh khóa và thời điểm để nối kết quả, thành phần thực sự đi vào mô hình là cột nội dung sau làm sạch. Cột tiêu đề có tham gia luật quảng bá, nhưng không được ghép vào văn bản chấm bằng ViSoBERT. Vì thế, một đánh giá chỉ có tiêu đề có thể vừa nhận cờ quảng bá, vừa không có điểm AI.
+
+Spark thay giá trị rỗng kiểu \texttt{null} bằng chuỗi rỗng, bỏ khoảng trắng ở hai đầu và xét độ dài còn lại. Nhánh không có nội dung nhận \texttt{has\_text = false}, điểm \texttt{p\_spam} bằng \texttt{null} và cờ \texttt{ai\_flag = false}. Biểu diễn này giữ được sự khác nhau giữa không có văn bản và có văn bản nhưng điểm thấp hơn ngưỡng. Khi ước lượng tỉ lệ bị gắn cờ trong số đã chấm, chỉ những dòng có điểm mới được đưa vào mẫu số.
+
+Trong lần chạy ghi ở \texttt{ai\_enrichment\_summary.json}, mô-đun \texttt{bigdata/spark\_ai.py} tách 213.440 dòng rỗng trước khi suy luận và chuyển 139.595 dòng có chữ sang nhánh mô hình. Hình~\ref{fig:ch3_ai_pipeline} cho thấy hai nhánh gặp nhau trước khi ghi điểm từng đánh giá.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,box/.style={draw=blue!45!black,rounded corners=2pt,align=center,inner sep=5pt},flow/.style={->,>=stealth,thick,draw=blue!55!black}]
+\node[box,fill=blue!7,text width=3.55cm] (in) at (0,0) {\textbf{Silver}\\353.035 đánh giá\\Spark SQL lọc theo độ dài nội dung};
+\node[box,fill=gray!10,text width=4.55cm] (emp) at (5.5,1.4) {\textbf{213.440 dòng rỗng}\\\texttt{has\_text=false}\\\texttt{p\_spam=NULL}\\\texttt{ai\_flag=false}};
+\node[box,fill=green!9,text width=4.55cm] (mip) at (5.5,-1.4) {\textbf{139.595 dòng có chữ}\\\texttt{mapInPandas}\\ViSoBERT chấm điểm};
+\node[box,fill=cyan!8,text width=3.95cm] (merge) at (11.3,0) {\textbf{Hợp hai nhánh}\\\texttt{unionByName}\\Ghi điểm từng đánh giá};
+\node[box,fill=orange!12,text width=3.95cm] (pair) at (11.3,-2.6) {\textbf{Điểm theo cặp}\\Gom nhóm và ghi bảng};
+\draw[flow] (in.east) -- (2.55,0) |- (emp.west);
+\draw[flow] (2.55,0) |- (mip.west);
+\draw[flow] (emp.east) -- (8.55,1.4) |- (merge.west);
+\draw[flow] (mip.east) -- (8.55,-1.4) |- (merge.west);
+\draw[flow] (merge) -- node[right]{đọc lại} (pair);
+\end{tikzpicture}
+\caption[Hai nhánh xử lý nội dung đánh giá]{Hai nhánh xử lý của Spark SQL và ViSoBERT. Dòng không có nội dung vẫn được giữ khi ghi bảng điểm.}
+\label{fig:ch3_ai_pipeline}
+\end{figure}
+
+Nhánh có chữ được phân vùng lại trước khi đi qua \texttt{mapInPandas}. Đối với CPU, số phân vùng mặc định bằng hai lần mức song song và không thấp hơn hai. Đối với một GPU duy nhất, chương trình dùng một phân vùng suy luận để tránh nhiều tiến trình cùng chiếm bộ nhớ thiết bị. Sau khi chấm, hai nhánh có cùng lược đồ được hợp nhất theo tên cột bằng \texttt{unionByName}. Việc nối theo khóa sau đó không phụ thuộc vào thứ tự dòng do Spark trả về.
+
+\subsection{Kiểm tra và tái sử dụng mô hình}
+
+Driver chuẩn bị mô hình \path{visolex/visobert-spam-binary} ở phiên bản có mã bắt đầu bằng \texttt{fe092af8}. Hàm nạp trong \texttt{bigdata/visobert.py} kiểm tra kiến trúc XLM-RoBERTa và thứ tự nhãn: chỉ số 0 là lớp không rác, 1 là lớp rác. Trình nạp dựng bộ mã hóa và lớp tuyến tính có hai đầu ra rồi nạp trọng số từ tệp \texttt{safetensors} ở chế độ \texttt{strict=True}. Sau đó, driver kiểm đủ 201 tensor và chạy thử trên CPU để phát hiện điểm không hữu hạn trước khi xử lý dữ liệu chính.
+
+Trong mỗi tiến trình Python, bộ tách token và mô hình được lưu theo cặp khóa tên mô hình và thiết bị. Lần đầu tiếp nhận phân vùng, tiến trình lấy bản đã chuẩn bị từ bộ nhớ đệm trên máy, nạp các trọng số rồi chuyển sang chế độ đánh giá. Những lô sau trong cùng tiến trình có thể dùng lại các đối tượng này. Nếu tiến trình bị thay thế thì tiến trình mới phải nạp lại; việc dùng chung ở đây không có nghĩa là mọi tiến trình trên cùng máy chỉ giữ một bản trọng số.
+
+Hàm chấm chia tiếp từng lô do Arrow chuyển đến thành các lô nhỏ vừa với thiết bị. Bộ tách token cắt chuỗi dài ở giới hạn 128 token và đệm các chuỗi ngắn trong cùng lô. Lớp phân loại nhận véc-tơ 768 chiều ở vị trí đầu của chuỗi. Chương trình tắt tính đạo hàm, dùng độ chính xác hỗn hợp khi chạy CUDA rồi chuyển đầu ra về số thực 32 bit trước khi tính softmax. Điểm của lớp 1 được so với ngưỡng 0,5 để tạo cờ.
+
+\subsection{Ghi kết quả một lần, dùng lại ở hai mức}
+
+Bảng~\ref{tab:luoc-do-ai} phân biệt điểm của một đánh giá với thống kê trên toàn bộ đánh giá của cùng một cặp. Cả hai bảng đều giữ khóa liên kết để có thể đối chiếu với các cờ theo luật.
+
+\begin{table}[H]
+\centering
+\caption[Lược đồ hai bảng điểm AI]{Hai bảng điểm AI của tầng Gold, đều không chứa văn bản}
+\label{tab:luoc-do-ai}
+\small
+\begin{tabularx}{\linewidth}{@{}p{3.1cm}XX@{}}
+\toprule
+Đơn vị & Trường chính ngoài khóa & Câu hỏi có thể trả lời \\
+\midrule
+Một đánh giá & Số sao, thời điểm, trạng thái có chữ, điểm lớp rác và cờ AI. & Đánh giá có được chấm không? Điểm của đánh giá có đạt ngưỡng đã chọn không? \\
+\addlinespace
+Một cặp người dùng và sản phẩm & Điểm lớn nhất, điểm trung bình, số lượt được chấm và cờ có ít nhất một lượt đạt ngưỡng. & Cặp được chấm bao nhiêu lần? Điểm lớn nhất cách điểm trung bình bao xa? \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Nhóm ghi \texttt{review\_ai\_scores.parquet} trước, đọc lại bảng này rồi mới dùng phép gom nhóm để tạo \texttt{pair\_ai\_scores.parquet}. Nếu ghi trực tiếp hai nhánh từ cùng một kế hoạch chưa được lưu, Spark có thể phải thực thi lại bước suy luận khi ghi bảng thứ hai. Việc đọc lại điểm đã lưu đặt một ranh giới rõ ràng giữa công đoạn tốn tài nguyên và các phép tổng hợp có thể thay đổi thường xuyên.
+
+Khi một cặp chỉ có đánh giá rỗng, số lượt được chấm bằng 0 và cả trung bình lẫn cực đại của điểm đều không xác định. Khi chỉ một trong nhiều đánh giá có chữ, cực đại và trung bình cùng nhận giá trị của lần duy nhất đó. Muốn diễn giải đúng hai thống kê, người sử dụng bảng cần đọc cùng số lượt được chấm. Hai bảng vẫn giữ khóa liên kết nên được lưu trong vùng làm việc có kiểm soát, không đưa trực tiếp vào gói số liệu dùng cho báo cáo.
 
 \section{Tổng hợp các quyết định kỹ thuật và kiểm soát chất lượng}
-% TODO (Phúc Bảo, ~1 trang): Giải thích ngắn gọn ý nghĩa của từng quyết định trong Bảng~\ref{tab:design_decisions}
-% và quy trình kiểm thử tự động (pytest + bigdata/report.py).
+\label{sec:kiem-soat-ie}
+
+Bảng~\ref{tab:design_decisions} nối từng quyết định trong quy trình với điều kiện cần kiểm tra khi chạy lại trên dữ liệu khác hoặc khi đổi môi trường thực thi.
+
 \begin{table}[H]
-  \centering
-  \small
-  \begin{tabularx}{\textwidth}{|p{3.8cm}|X|}
-    \hline
-    \textbf{Quyết định kỹ thuật} & \textbf{Lý do lựa chọn} \\ \hline
-    Dùng phân vị chính xác thay vì \texttt{approxQuantile} & Bảo đảm mốc chia thời gian $t_{\text{val}}, t_{\text{test}}$ khớp tuyệt đối 115/115 chỉ số với bản Pandas, tránh lệch tập đánh giá. \\ \hline
-    Gọi \texttt{checkpoint()} mỗi vòng lặp $k$-core & Cắt đồ thị lineage tăng tuyến tính theo số vòng lặp, ngăn lỗi tràn ngăn xếp hoặc cạn bộ nhớ trên Spark. \\ \hline
-    Không phân vùng Parquet theo \texttt{category} & Danh mục Sách chiếm tới 63,4\% tổng tương tác; phân vùng theo danh mục sẽ gây lệch tải (\textit{data skew}) nghiêm trọng. \\ \hline
-    Lọc sớm review rỗng bằng Spark SQL trước \texttt{mapInPandas} & Loại bỏ ngay 213.440 dòng không có văn bản (60,5\%), giảm hơn một nửa khối lượng suy luận Transformer. \\ \hline
-    Khóa revision ViSoBERT \& nạp \texttt{strict=True} (201 tensor) & Đảm bảo tính tái lập giữa các lần chạy và kiểm soát đúng kiến trúc phân loại nhị phân của checkpoint ViSoLex. \\ \hline
-    Chạy AI cục bộ/Kaggle, không gửi API ngoài & Tuân thủ tuyệt đối quy tắc bảo mật dữ liệu đánh giá; tầng Gold chỉ lưu điểm số tổng hợp, không lưu nội dung review. \\ \hline
-  \end{tabularx}
-  \caption{Tổng hợp các quyết định kỹ thuật then chốt của hệ thống}
-  \label{tab:design_decisions}
+\centering
+\caption{Sáu quyết định kỹ thuật và giới hạn tương ứng}
+\label{tab:design_decisions}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.9cm}XX@{}}
+\toprule
+Quyết định & Lý do & Điều cần kiểm soát \\
+\midrule
+Tính phân vị chính xác & Dùng chung mốc cắt với Pandas thay vì chấp nhận sai số thứ hạng. & So hai mốc đến giây và số cặp ở cả tám bản chia. \\
+\addlinespace
+Cắt kế hoạch mỗi hai vòng lọc lõi & Hạn chế độ dài chuỗi phép nối lặp. & Điểm lưu cục bộ không thay được bản lưu bền vững khi mất phiên. \\
+\addlinespace
+Không tách thư mục Parquet theo danh mục & Nhóm sách chiếm 63,4\% tương tác (Bảng~\ref{tab:dataset_stats}), dễ gây chênh lệch lớn về kích thước tệp. & Vẫn cần theo dõi tải khi gom theo người dùng, sản phẩm hoặc văn bản. \\
+\addlinespace
+Lọc trước trong Spark SQL & Tránh chuyển 213.440 dòng rỗng qua bộ phân loại. & Bảo toàn số dòng khi hợp nhất và giữ trạng thái không có điểm. \\
+\addlinespace
+Khóa phiên bản và nạp chặt trọng số & Tránh thay đổi ngầm lớp phân loại hoặc thứ tự nhãn. & Kiểm tra cấu hình, 201 tensor và đầu ra hữu hạn trước khi chấm. \\
+\addlinespace
+Suy luận tại máy xử lý dữ liệu & Không gửi nội dung đánh giá đến dịch vụ chấm điểm bên ngoài. & Giới hạn quyền truy cập các bảng có khóa; chỉ xuất thống kê tổng hợp. \\
+\bottomrule
+\end{tabularx}
 \end{table}
+
+Khi thay đổi mã, nhóm dùng \texttt{pytest} để kiểm tra hành vi các hàm. Khi nhận kết quả chạy thật, mô-đun \texttt{bigdata/report.py} kiểm tra sự nhất quán giữa các tệp. Chẳng hạn, trạng thái khớp của \texttt{compare\_parity} chỉ được chấp nhận nếu có ít nhất 115 trường, tám bản chia, không có sai lệch và hai bản tóm tắt cùng ghi nhận kết quả đó. Điều này tránh trường hợp thiếu dữ liệu tham chiếu nhưng danh sách sai lệch vẫn rỗng.
+
+Đối với Runner, kiểm tra yêu cầu đủ 12 mã lượt thử khác nhau, không dùng lại kết quả cũ, và đối chiếu NDCG@10 của Popular cùng ItemKNN với bản tham chiếu đến bốn chữ số thập phân. Đối với AI, số dòng có và không có nội dung phải cộng lại đúng quy mô bảng Silver. Nhóm chỉ xuất các tệp tổng hợp và hình trong danh sách cho phép. Phép đo tốc độ Runner ở giai đoạn tiếp theo có bộ kiểm tra riêng, yêu cầu cùng danh sách cấu hình ở cả chế độ tuần tự và ba mức song song.
+\endgroup

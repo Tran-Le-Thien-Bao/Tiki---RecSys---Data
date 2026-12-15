@@ -11,20 +11,20 @@
 
 \begin{table}[H]
   \centering
+  \caption{Tổng hợp các module triển khai trong gói \texttt{bigdata/}}
+  \label{tab:bigdata_modules}
   \small
   \begin{tabularx}{\textwidth}{|l|X|}
     \hline
     \textbf{Module} & \textbf{Chức năng chính trong pipeline IE212} \\ \hline
     \texttt{bigdata/config.py} & Chuẩn hóa đường dẫn Medallion (Bronze -- Silver -- Gold) và khởi tạo \texttt{SparkSession} tối ưu cho Colab/Kaggle. \\ \hline
-    \texttt{bigdata/etl.py} & PySpark ETL (lọc trùng, che PII, nhị phân hóa, chia thời gian, k-core + checkpoint), 3 cờ Window Functions và kiểm chứng đối khớp 115 trường. \\ \hline
+    \texttt{bigdata/etl.py} & PySpark ETL (lọc trùng, che PII, nhị phân hóa, chia thời gian, $k$-core + checkpoint), 3 cờ Window Functions và kiểm chứng đối khớp 115 trường. \\ \hline
     \texttt{bigdata/spark\_als.py} & Huấn luyện Spark MLlib ALS (\texttt{implicitPrefs=True}), loại sản phẩm đã xem bằng \texttt{left\_anti} join và đối chiếu với \texttt{implicit} ALS. \\ \hline
     \texttt{bigdata/runner.py} & Phân phối danh sách \texttt{RunConfig} trên Spark RDD, \texttt{broadcast} bảng cờ và hỗ trợ \texttt{resume/skip} khi phiên chạy bị ngắt. \\ \hline
     \texttt{bigdata/benchmark.py} & Benchmark Pandas so với PySpark (1$\times$, 5$\times$, 10$\times$), tối ưu Spark (JSONL $\rightarrow$ Parquet $\rightarrow$ Tuned), đo Strong Scaling (1--2--4 lõi) và xuất \texttt{bd1--bd3}. \\ \hline
     \texttt{bigdata/spark\_ai.py}, \texttt{visobert.py} & Lọc sớm review rỗng ở Spark SQL, nạp chặt checkpoint ViSoBERT (\texttt{strict=True}, 201 tensor), suy luận phân tán qua \texttt{mapInPandas}, ghi Gold Parquet không lưu văn bản và xuất \texttt{bd4--bd5}. \\ \hline
     \texttt{bigdata/report.py} & Kiểm tra tự động tính hợp lệ của các file JSON tổng hợp và đóng gói kết quả an toàn quyền riêng tư. \\ \hline
   \end{tabularx}
-  \caption{Tổng hợp các module triển khai trong gói \texttt{bigdata/}}
-  \label{tab:bigdata_modules}
 \end{table}
 
 \section{Thu thập, làm sạch và đặc điểm tập dữ liệu Tiki}
@@ -36,6 +36,8 @@
 
 \begin{table}[H]
   \centering
+  \caption{Thống kê tổng quan tập dữ liệu Tiki (nguồn: \texttt{results/prep\_summary.json})}
+  \label{tab:dataset_stats}
   \small
   \begin{tabular}{|l|r|}
     \hline
@@ -53,8 +55,6 @@
     Mật độ ma trận người dùng $\times$ sản phẩm & 0,02\% \\ \hline
     Review chứa SĐT / email trước khi che & 5 / 2 \\ \hline
   \end{tabular}
-  \caption{Thống kê tổng quan tập dữ liệu Tiki (nguồn: \texttt{results/prep\_summary.json})}
-  \label{tab:dataset_stats}
 \end{table}
 
 \begin{figure}[H]

@@ -55,13 +55,9 @@ flowchart LR
 
 ## 2. Quy tắc bắt buộc
 
-1. **Không đưa dữ liệu lên chỗ công khai.**
-   - File thô chỉ để trên Drive **chỉ chia sẻ cho 4 thành viên**, hoặc Kaggle Dataset ở chế độ **Private**.
-   - Không tạo Kaggle Dataset công khai. Không chia sẻ link Drive ở chế độ "ai có link cũng xem được".
-2. Không commit `data/`, `*.parquet`, `per_user.parquet` hay notebook còn output. Trước khi commit notebook: **Edit → Clear all outputs**.
-3. Không in nội dung review hay `user_id` trong notebook. Chỉ in số tổng hợp.
-4. Không đổi `recsys/config.py`: λ, từ khóa và ngưỡng cờ đã chốt ở B1.
-5. **Không bịa số:** con số nào trong báo cáo IE212 cũng phải có trong một file JSON ở `results/bigdata/`.
+1. Trước khi commit notebook: **Edit → Clear all outputs**.
+2. Không đổi `recsys/config.py`: λ, từ khóa và ngưỡng cờ đã chốt ở B1.
+3. **Không bịa số:** con số nào trong báo cáo IE212 cũng phải có trong một file JSON ở `results/bigdata/`.
 
 ---
 
@@ -84,21 +80,7 @@ flowchart LR
 | Số CPU | thường 2 | **4** |
 | Phù hợp | phần B | **phần C** (đo tăng tốc 1–2–4 core cần 4 core) |
 
-Kaggle: tạo Dataset **Private** tên `tiki-recsys-raw` chứa thư mục `raw/`, rồi thêm Dataset đó vào notebook (notebook đã có sẵn đường dẫn `/kaggle/input/tiki-recsys-raw`).
-
-### 3.3 Nếu repo đã chuyển sang Private
-
-Cell 3 của notebook `git clone` repo. Repo riêng tư thì cần token:
-
-1. Tạo token trên GitHub: Settings → Developer settings → Fine-grained token, chỉ quyền **Read** cho repo này.
-2. Colab: biểu tượng chìa khóa (Secrets) ở thanh trái → thêm `GH_TOKEN`. Kaggle: Add-ons → Secrets.
-3. Sửa dòng clone thành:
-   ```python
-   from google.colab import userdata          # Kaggle: from kaggle_secrets import UserSecretsClient
-   TOKEN = userdata.get("GH_TOKEN")
-   !git clone -b {BRANCH} https://{TOKEN}@github.com/Tran-Le-Thien-Bao/Tiki---RecSys---Data.git {REPO_DIR}
-   ```
-**Không** dán token thẳng vào notebook, và không commit token.
+Kaggle: tạo Dataset tên `tiki-recsys-raw` chứa thư mục `raw/`, rồi thêm Dataset đó vào notebook (notebook đã có sẵn đường dẫn `/kaggle/input/tiki-recsys-raw`).
 
 ---
 

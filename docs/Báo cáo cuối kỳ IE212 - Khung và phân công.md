@@ -102,14 +102,14 @@
 | Giai đoạn | Việc cụ thể | Ai làm | Sản phẩm chốt |
 |---|---|---|---|
 | **Ngày 1–2** | Viết xong **Chương 4** (điền số liệu bảng ở Mục 3 + chèn `bd1–bd5`) và **Chương 3** (vẽ sơ đồ kiến trúc + chèn `h1–h4`) | Phúc Bảo + An Bình | Bản nháp Ch3 + Ch4 |
-| **Ngày 3** | Viết xong **Chương 2** (Phúc Bảo), **Chương 1 + Chương 5 + Tài liệu tham khảo** (An Bình) | Phúc Bảo + An Bình | Bản nháp đủ 5 chương |
+| **Ngày 3** | Viết xong **Chương 2** (Phúc Bảo), **Tài liệu tham khảo** (An Bình), **Chương 1 + Chương 5** (Thiên Bảo) | Phúc Bảo + An Bình + Thiên Bảo | Bản nháp đủ 5 chương |
 | **Ngày 4** | **Thiên Bảo** duyệt theo Checklist Mục 5, ghép thành 1 file Word chuẩn (Times New Roman 13pt, giãn dòng 1.3–1.5, mục lục/danh mục hình/bảng tự động, kiểm tra đủ ≥ 40 trang) | Thiên Bảo (chính) + nhóm sửa góp ý | **File Word hoàn chỉnh** |
 | **Ngày 5** | Làm **Slide PPT (~20 slide)** từ bản Word (template nhóm) + duyệt slide | Phúc Bảo + An Bình làm; Thiên Bảo duyệt | **File PPT hoàn chỉnh** |
 | **Ngày 6** | Quay **Video Demo (4–5 phút)** và **Video Thuyết trình (12–15 phút)** | Phúc Bảo quay Demo; cả 3 quay Thuyết trình; Thiên Bảo ghép & kiểm âm thanh/hình | **2 file Video hoàn chỉnh** |
 
 ### Khung Slide PPT (~20 slide)
 - Slide 1–2: Tiêu đề, thành viên, mục lục *(Thiên Bảo)*
-- Slide 3–4: Chương 1 — Bối cảnh thực tiễn Tiki (88% 5★, 60,5% không chữ) & vì sao cần Big Data *(An Bình)*
+- Slide 3–4: Chương 1 — Bối cảnh thực tiễn Tiki (88% 5★, 60,5% không chữ) & vì sao cần Big Data *(Thiên Bảo)*
 - Slide 5–7: Chương 2 — Kiến trúc Spark/AQE, Medallion Parquet, `mapInPandas` Arrow & ViSoBERT *(Phúc Bảo)*
 - Slide 8–10: Chương 3 — Kiến trúc tổng thể End-to-End, dữ liệu Tiki (`h1`, `h4`), thiết kế ETL + 5 quyết định kỹ thuật *(An Bình + Phúc Bảo)*
 - Slide 11–16: Chương 4 — Parity 115/115, Spark MLlib ALS vs `implicit`, Pandas vs Spark (`bd1`), Spark Tuning (`bd2`), Strong Scaling (`bd3`), ViSoBERT `mapInPandas` (`bd4`, `bd5`) *(An Bình + Phúc Bảo)*

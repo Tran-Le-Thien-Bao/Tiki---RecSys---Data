@@ -8,18 +8,18 @@
 % - Quy trình chạy trọn gói qua notebook bigdata/notebooks/ie212_colab.ipynb và kiểm chứng tự động bằng pytest (106 passed) + bigdata/report.py.
 \begin{table}[H]
   \centering
+  \caption{Cấu hình môi trường thực nghiệm IE212}
+  \label{tab:env}
   \small
   \begin{tabular}{|l|l|}
     \hline
     \textbf{Thành phần} & \textbf{Cấu hình thực nghiệm} \\ \hline
     Nền tảng chạy chính & Kaggle Notebook (chế độ Private Dataset) \\ \hline
-    CPU / GPU & 4 vCPU (2 nhân vật lý Hyper-Threading) / NVIDIA Tesla T4 \\ \hline
+    CPU / GPU & 4 vCPU / NVIDIA Tesla T4 \\ \hline
     Nền tảng Big Data & Apache Spark (PySpark 3.5+, local mode), Apache Arrow, Parquet \\ \hline
     Thư viện AI & PyTorch, \texttt{transformers==4.57.6}, \texttt{safetensors}, \texttt{sentencepiece} \\ \hline
-    Kiểm thử tự động & \texttt{pytest} (106 test qua trên máy local, tích hợp kiểm chứng \texttt{bigdata/report.py}) \\ \hline
+    Kiểm thử tự động & \texttt{pytest} (116 test đạt, 3 bỏ qua trên máy local chưa cài Spark; kiểm chứng \texttt{bigdata/report.py}) \\ \hline
   \end{tabular}
-  \caption{Cấu hình môi trường thực nghiệm IE212}
-  \label{tab:env}
 \end{table}
 
 \textit{[An Bình bổ sung đoạn mô tả ngắn quy trình chạy notebook và có thể chèn ảnh chụp màn hình terminal chạy \texttt{pytest -q} / cell notebook đã hoàn thành.]}
@@ -39,16 +39,16 @@
 
 \begin{table}[H]
   \centering
+  \caption{So sánh thời gian thực thi giữa Pandas và PySpark theo quy mô dữ liệu}
+  \label{tab:bench_scale}
   \small
   \begin{tabular}{|c|r|r|r|r|r|r|}
     \hline
-    \textbf{Quy mô} & \textbf{Số dòng review} & \textbf{Cặp 2-core} & \textbf{Pandas (s)} & \textbf{Pandas RSS (MB)} & \textbf{PySpark (s)} & \textbf{Tốc độ (Pandas/Spark)} \\ \hline
-    $1\times$  & 353.035   & 173.263   & 20,03  & 679,5   & 29,62 & 0,68$\times$ \\ \hline
-    $5\times$  & 1.765.175 & 878.206   & 100,56 & 1.768,3 & 45,06 & 2,23$\times$ \\ \hline
-    $10\times$ & 3.530.350 & 1.757.468 & 203,20 & 3.277,3 & 65,21 & \textbf{3,12$\times$} \\ \hline
+    \textbf{Quy mô} & \textbf{Số dòng review} & \textbf{Cặp 2-core} & \textbf{Pandas (s)} & \textbf{Pandas Peak Py (MB)} & \textbf{PySpark (s)} & \textbf{Tốc độ (Pandas/Spark)} \\ \hline
+    $1\times$  & 353.035   & 173.263   & 20,03  & 343,1   & 29,62 & 0,68$\times$ \\ \hline
+    $5\times$  & 1.765.175 & 878.206   & 100,56 & 1.713,0 & 45,06 & 2,23$\times$ \\ \hline
+    $10\times$ & 3.530.350 & 1.757.468 & 203,20 & 3.398,3 & 65,21 & \textbf{3,12$\times$} \\ \hline
   \end{tabular}
-  \caption{So sánh thời gian thực thi và bộ nhớ giữa Pandas và PySpark theo quy mô dữ liệu}
-  \label{tab:bench_scale}
 \end{table}
 
 \begin{figure}[H]
@@ -62,6 +62,8 @@
 
 \begin{table}[H]
   \centering
+  \caption{Hiệu quả tối ưu định dạng lưu trữ và tham số thực thi Spark trên tập dữ liệu $5\times$ (1,76 triệu dòng)}
+  \label{tab:bench_tuning}
   \small
   \begin{tabular}{|l|c|r|c|r|r|}
     \hline
@@ -70,8 +72,6 @@
     \texttt{parquet\_200p}      & Parquet & 200 & Tắt & 75,85 & $-21,4\%$ \\ \hline
     \texttt{parquet\_tuned}     & Parquet & 8   & Bật & \textbf{41,01} & \textbf{$-57,5\%$ (2,35$\times$)} \\ \hline
   \end{tabular}
-  \caption{Hiệu quả tối ưu định dạng lưu trữ và tham số thực thi Spark trên tập dữ liệu $5\times$ (1,76 triệu dòng)}
-  \label{tab:bench_tuning}
 \end{table}
 
 \begin{figure}[H]
@@ -85,6 +85,8 @@
 
 \begin{table}[H]
   \centering
+  \caption{Kết quả Strong Scaling của Spark RDD Runner trên 6 cấu hình thí nghiệm}
+  \label{tab:bench_scaling}
   \small
   \begin{tabular}{|c|r|r|r|}
     \hline
@@ -93,8 +95,6 @@
     2 & 25,62 & \textbf{1,84$\times$} & \textbf{91,9\%} \\ \hline
     4 & 26,02 & 1,81$\times$ & 45,2\% \\ \hline
   \end{tabular}
-  \caption{Kết quả Strong Scaling của Spark RDD Runner trên 6 cấu hình thí nghiệm}
-  \label{tab:bench_scaling}
 \end{table}
 
 \begin{figure}[H]

@@ -1,44 +1,63 @@
 % ====================================================================
-% CHƯƠNG 5: TỔNG KẾT — Người viết: Trần Lê Thiên Bảo (~3–4 trang)
+% CHƯƠNG 5: TỔNG KẾT — Người viết: Trần Lê Thiên Bảo (~4 trang)
+% Đã rà soát và hiệu chỉnh theo phản biện kỹ thuật (15/12/2026)
 % ====================================================================
 \chapter{TỔNG KẾT}
 
+Chương này tổng hợp các kết quả cốt lõi mà đồ án đã đạt được so với bốn mục tiêu đề ra ở Chương 1, phân tích thẳng thắn các hạn chế về quy mô dữ liệu, phép đo bộ nhớ, sự chênh lệch giữa mô hình ngôn ngữ và bộ luật thủ công, cũng như giới hạn hạ tầng, từ đó đề xuất các hướng mở rộng thực tiễn.
+
 \section{Kết quả đạt được}
-% TODO (Thiên Bảo, ~1.5 trang):
-% - Đối chiếu từng mục tiêu ở Chương 1 với kết quả đo được thực tế ở Chương 4 (Bảng~\ref{tab:goal_check}).
-% - Nhấn mạnh tính tái lập, bộ kiểm thử tự động (106 passed) và tính tuân thủ quyền riêng tư.
+
+Trong khuôn khổ đồ án môn Công nghệ dữ liệu lớn (IE212), nhóm đã xây dựng hoàn chỉnh một quy trình xử lý dữ liệu lớn đầu--cuối bằng Apache Spark (PySpark) \cite{zaharia2016apache} trên tập dữ liệu đánh giá sản phẩm thực tế thu thập từ sàn thương mại điện tử Tiki (408.160 dòng thô, sau khử trùng lặp còn 353.035 đánh giá của 227.557 người dùng trên 15.336 sản phẩm thuộc 9 danh mục, tương ứng 347.901 cặp tương tác). Trọng tâm của đồ án là triển khai kỹ thuật xử lý dữ liệu lớn có kiểm chứng định lượng, bảo đảm tính tái lập và tuân thủ nghiêm ngặt yêu cầu bảo mật thông tin người dùng.
+
+Về kiến trúc lưu trữ và độ chính xác dữ liệu, toàn bộ quy trình làm sạch, che thông tin định danh cá nhân (PII), nhị phân hóa tương tác, chia tập theo mốc thời gian toàn cục nhằm tránh dùng tương tác tương lai vào tập huấn luyện \cite{ji2023critical}, lọc $k$-core lặp kèm \texttt{checkpoint()} và bộ ba cờ hành vi bằng Window Functions đã được tổ chức theo kiến trúc Medallion ba tầng (Bronze -- Silver -- Gold) \cite{armbrust2021lakehouse,databricks_medallion} trên định dạng Parquet \cite{parquet_doc}. Khi thực thi trọn bộ trên Kaggle (4 vCPU, GPU Tesla T4), quy trình PySpark ETL hoàn thành toàn bộ 8 biến thể dữ liệu cùng 3 dấu hiệu gắn cờ trong 115,33 giây và đạt kết quả đối khớp 115/115 trường thống kê tổng hợp (\texttt{all\_match = true}, không có sai lệch) so với quy trình chuẩn Pandas. Phép đối chiếu này xác nhận sự nhất quán ở cấp độ số liệu thống kê tổng hợp (chưa so khớp từng khóa bản ghi và riêng bộ cờ pilot vẫn tính trên toàn kỳ).
+
+Về tính toán phân tán cho hệ khuyến nghị và hiệu năng mở rộng, mô hình lọc cộng tác Spark MLlib ALS \cite{meng2016mllib} trên phản hồi ngầm cho kết quả NDCG@10 cao hơn bản tham chiếu \texttt{implicit} ở bản \texttt{all\_0core} (0,0218 [0,0193; 0,0244] so với 0,0176 --- giá trị của \texttt{implicit} nằm ngoài khoảng tin cậy 95\%) và tương đương trong khoảng tin cậy 95\% ở bản \texttt{all\_2core} (0,0306 [0,0267; 0,0343] so với 0,0290). Thí nghiệm cũng xác nhận độ dao động danh sách top-10 của Spark ALS khi lọc tương tác bị gắn cờ (Jaccard@10 lần lượt là 0,296 và 0,423) nằm ngang mức nhiễu khi đổi hạt giống khởi tạo từ 0 sang 1 (0,301 và 0,428). Khung chạy phân tán \texttt{RunConfig} trên Spark RDD đã thực thi trọn bộ 12 cấu hình thử nghiệm pilot trong 43,06 giây với độ khớp 4 chữ số thập phân đối với hai mô hình tất định Popular và ItemKNN. Bên cạnh đó, chuỗi thí nghiệm benchmark đã ghi nhận ba kết quả định lượng rõ ràng về vận hành Apache Spark:
+\begin{itemize}
+  \item \textbf{Sự đổi chiều lợi thế thời gian trong phép thử tải nhân bản:} Ở quy mô gốc $1\times$ (353.035 dòng), Pandas nhanh hơn PySpark (20,03 giây so với 29,62 giây, tỉ số $0,68\times$) do chi phí khởi tạo phiên và điều phối tác vụ của Spark. Trong phép thử tải nhân bản ở mức $5\times$ (1.765.175 dòng) và $10\times$ (3.530.350 dòng), lợi thế thời gian đảo chiều với tỉ số lần lượt là $2,23\times$ (45,06 giây so với 100,56 giây) và $3,12\times$ (65,21 giây so với 203,20 giây); kết quả cho thấy lợi thế đổi chiều giữa $1\times$ và $5\times$ trong kịch bản nhân bản, chưa đủ cơ sở ấn định một ngưỡng hòa vốn cố định trên dữ liệu thật mới.
+  \item \textbf{Hiệu quả tối ưu định dạng lưu trữ và tham số thực thi:} Trên cùng tập dữ liệu $5\times$, việc chuyển định dạng đầu vào từ JSONL sang Parquet (giữ 200 phân vùng, tắt AQE và tắt checkpoint) giúp giảm 21,4\% thời gian chạy (96,54 giây xuống 75,85 giây). Khi đồng thời giảm \texttt{spark.sql.shuffle.partitions} xuống 8, kích hoạt Adaptive Query Execution (AQE) \cite{spark_tuning_doc} và bật \texttt{use\_checkpoint=True}, thời gian thực thi giảm xuống còn 41,01 giây --- tiết kiệm tổng cộng 57,5\% (tỉ số $2,35\times$) so với cấu hình JSONL ban đầu.
+  \item \textbf{Khả năng mở rộng theo cấu hình số lõi:} Khi chuyển từ cấu hình 1 lõi sang 2 lõi CPU, cả Spark RDD Runner và suy luận văn bản phân tán đều tăng tốc rõ rệt ($1,84\times$ với hiệu suất 91,9\% cho Runner; $1,81\times$ với hiệu suất 90,7\% cho ViSoBERT CPU), nhưng gần như đi ngang ở mức 4 vCPU ($1,81\times$ và $1,87\times$). Với bài toán Runner, nguyên nhân trực tiếp là chỉ có 6 cấu hình chia cho 4 lõi trong khi các cấu hình ALS chạy lâu nhất chi phối tổng thời gian hoàn thành (\textit{straggler} \cite{ananthanarayanan2010mantri,dean2013tail}); với suy luận ViSoBERT CPU, ba mức \texttt{local[1/2/4]} đi kèm thay đổi số phân vùng suy luận (2/4/8) và phân vùng shuffle (4/4/8), nên phép đo so sánh tổng thể giữa các cấu hình thay vì tách riêng hiệu ứng thuần của số lõi, đồng thời gợi mở giả thuyết về phần tuần tự theo định luật Amdahl \cite{amdahl1967validity} và giới hạn phần cứng ảo hóa.
+\end{itemize}
+
+Về xử lý dữ liệu văn bản ở quy mô lớn, nhóm đã tích hợp bước làm giàu dữ liệu phân tán qua \texttt{mapInPandas} trên Apache Arrow \cite{spark_arrow_doc} kết hợp mô hình ngôn ngữ tiếng Việt tiền huấn luyện \texttt{visolex/visobert-spam-binary} \cite{visolex_spam_binary} (theo trang mô tả mô hình, trọng số được tinh chỉnh từ kiến trúc ViSoBERT \cite{nguyen2023visobert} cho tác vụ phân loại đánh giá rác tiếng Việt trên nền bài toán ViSpamReviews \cite{dinh2022vispamreviews}). Bằng cơ chế nạp chặt kiểm soát đủ 201 tensor (\texttt{strict=True}, cố định revision \texttt{fe092af8}), lọc sớm 213.440 đánh giá không có nội dung (60,5\%) ngay tại tầng Spark SQL và nạp trọng số đúng một lần trên mỗi tiến trình worker, pipeline đã chấm điểm toàn bộ 139.595 văn bản trên GPU Tesla T4 trong 203,43 giây, đạt thông lượng 686,22 đánh giá/giây. Xét riêng về thông lượng (số đánh giá xử lý mỗi giây), tỉ số thông lượng quan sát giữa hai cấu hình khác nhau này đạt khoảng 128 lần (686,22 so với 5,36 đánh giá/giây; khác nhau về quy mô mẫu 139.595 so với 1.200 dòng, cỡ lô 64 so với 32 và phạm vi bấm giờ, nên không phải phép đối chứng thuần thiết bị). Tổng cộng có 44.467 đánh giá có nội dung (31,85\%) đạt ngưỡng $p_{\text{spam}} \ge 0,5$, và tầng Gold Parquet chỉ lưu mã định danh cùng điểm số tổng hợp nhằm bảo vệ hoàn toàn quyền riêng tư. Toàn bộ mã nguồn đi kèm bộ kiểm thử tự động \texttt{pytest} (116 kiểm thử đạt, 3 kiểm thử PySpark tự bỏ qua trên máy cục bộ chưa cài Spark) cùng công cụ xác thực đóng gói \texttt{bigdata/report.py}.
+
+Bảng~\ref{tab:goal_check} đối chiếu trực tiếp bốn mục tiêu ở Chương 1 với kết quả đo được thực tế ở Chương 4.
+
 \begin{table}[H]
   \centering
+  \caption{Đối chiếu kết quả thực nghiệm với các mục tiêu đề ra ở Chương 1}
+  \label{tab:goal_check}
   \small
-  \begin{tabularx}{\textwidth}{|p{4.5cm}|X|}
+  \begin{tabularx}{\textwidth}{|p{4.6cm}|X|}
     \hline
     \textbf{Mục tiêu (Chương 1)} & \textbf{Kết quả đạt được thực tế (Chương 4)} \\ \hline
-    1. PySpark ETL Medallion đối khớp 100\% Pandas & Hoàn thành: \texttt{parity\_check.json} đạt \texttt{all\_match = true}, khớp 115/115 trường trên 8 bản chia và 3 cờ (115,33 giây). \\ \hline
-    2. Spark MLlib ALS và phân phối RDD \texttt{RunConfig} & Hoàn thành: Spark ALS đạt NDCG@10 ngang/nhỉnh hơn \texttt{implicit} (0,0218 và 0,0306); Runner phân tán 12 cấu hình pilot trong 43,06 giây, khớp 4 chữ số thập phân với Pandas. \\ \hline
-    3. Làm giàu văn bản phân tán \texttt{mapInPandas} + ViSoBERT & Hoàn thành: lọc sớm 60,5\% dòng rỗng ở Spark SQL; chấm 139.595 văn bản trên GPU T4 với 686,22 review/giây (nhanh 128$\times$ 1 lõi CPU); tầng Gold không lưu văn bản thô. \\ \hline
-    4. Benchmark định lượng quy mô, tối ưu và scaling & Hoàn thành: xác định điểm hòa vốn 1$\times$ vs 5$\times$ (2,23$\times$) và 10$\times$ (3,12$\times$); tối ưu Spark giảm 57,5\% thời gian (96,54 s $\rightarrow$ 41,01 s); lý giải rõ hiện tượng bão hòa 4 vCPU. \\ \hline
+    1. Xây dựng PySpark ETL theo kiến trúc Medallion Parquet, đối khớp Pandas & \textbf{Đạt:} Hoàn thành trọn 8 bản chia và 3 cờ Window Functions trong 115,33 giây; \texttt{parity\_check.json} xác nhận \texttt{all\_match = true} trên 115/115 trường thống kê tổng hợp (0 sai lệch). \\ \hline
+    2. Triển khai Spark MLlib ALS và phân phối \texttt{RunConfig} qua Spark RDD & \textbf{Đạt:} Spark MLlib ALS cho NDCG@10 cao hơn \texttt{implicit} ở 0-core (0,0218 so với 0,0176) và tương đương trong CI 95\% ở 2-core (0,0306 so với 0,0290); RDD Runner chạy 12 cấu hình pilot trong 43,06 giây, Popular/ItemKNN khớp 4 chữ số thập phân. \\ \hline
+    3. Làm giàu văn bản phân tán qua \texttt{mapInPandas} và ViSoBERT, bảo mật tầng Gold & \textbf{Đạt:} Lọc sớm 60,5\% dòng rỗng ở Spark SQL; nạp chặt 201 tensor; chấm 139.595 văn bản trên GPU T4 trong 203,43 giây (thông lượng 686,22 rev/s; tỉ số thông lượng quan sát khoảng $128\times$ giữa hai cấu hình GPU và CPU khác nhau); hai bảng điểm AI tầng Gold không lưu văn bản thô. \\ \hline
+    4. Đánh giá định lượng quy mô ($1\times$--$10\times$), tối ưu Spark và mở rộng theo cấu hình lõi & \textbf{Đạt:} Ghi nhận sự đổi chiều lợi thế thời gian giữa $1\times$ ($0,68\times$) và $5\times$ ($2,23\times$), $10\times$ ($3,12\times$) trong phép thử tải nhân bản; tối ưu Parquet + 8p + AQE + checkpoint giảm 57,5\% thời gian; phân tích hiện tượng bão hòa ở 4 vCPU. \\ \hline
   \end{tabularx}
-  \caption{Đối chiếu kết quả thực tế với các mục tiêu đề ra ở Chương 1}
-  \label{tab:goal_check}
 \end{table}
 
-\textit{[Thiên Bảo viết thêm đoạn đánh giá tổng thể các kết quả đạt được dựa trên Bảng~\ref{tab:goal_check}.]}
-
 \section{Hạn chế của đề tài}
-% TODO (Thiên Bảo, ~1 trang): Thừa nhận trung thực 4 hạn chế (giảng viên đánh giá rất cao sự trung thực khoa học):
-% 1) Tập dữ liệu Tiki thu thập gốc (353.035 review) ở mức 1x vẫn nhỏ hơn ngưỡng vượt trội của Spark,
-%    nên phải dùng phương pháp nhân bản (5x, 10x) để kiểm thử khả năng mở rộng.
-% 2) Thực nghiệm chạy ở chế độ Spark local mode trên 1 máy (Kaggle 4 vCPU + GPU T4),
-%    chưa đo được chi phí truyền mạng (network shuffle) trên cụm phân tán nhiều máy vật lý (YARN/Kubernetes).
-% 3) Mô hình ViSoBERT sử dụng trọng số tiền huấn luyện trên ViSpamReviews, chưa fine-tune riêng trên tập nhãn Tiki;
-%    do đó điểm p_spam phản ánh mức nghi rác theo miền TMĐT tổng quát.
-% 4) Phần đo tăng tốc mở rộng trên toàn bộ 144 cấu hình giai đoạn 1 của bài toán hệ khuyến nghị sẽ được tiếp tục hoàn thiện
-%    khi tích hợp đầy đủ 6 mô hình.
-\textit{[Thiên Bảo viết mục 5.2: trình bày rõ ràng, trung thực 4 hạn chế kỹ thuật nêu trên.]}
+
+Bên cạnh các kết quả đạt được, nhóm ghi nhận thẳng thắn sáu hạn chế kỹ thuật và phương pháp luận cần lưu ý khi diễn giải kết quả của đồ án:
+
+\begin{enumerate}
+  \item \textbf{Dữ liệu nhân bản $5\times$/$10\times$ làm cờ ``nội dung lặp'' phình giả:} Ở quy mô gốc $1\times$ (353.035 dòng), dữ liệu còn nhỏ hơn ngưỡng phát huy lợi thế của Spark nên nhóm phải nhân bản lên $5\times$ và $10\times$ để đo khả năng mở rộng. Tuy nhiên, do mỗi bản sao giữ nguyên nội dung văn bản gốc, hầu hết các đánh giá có chữ dài hơn 20 ký tự đều vượt ngưỡng lặp $\ge 5$ lần của cờ \texttt{dup\_content}: số cặp bị gắn cờ tăng vọt từ 2.810 ở mức $1\times$ lên 505.435 ở mức $5\times$ (tăng khoảng 180 lần) và 1.010.870 ở mức $10\times$. Vì vậy, khối lượng công việc ở các mức nhân bản không phản ánh đúng phân bố dữ liệu thực tế mà chỉ mang ý nghĩa kiểm thử tải tổng hợp.
+  \item \textbf{Phép đo bộ nhớ chưa bao phủ tiến trình JVM của Spark:} Trong mã benchmark hiện tại, chỉ số RSS được đọc trực tiếp từ tiến trình Python điều phối (\texttt{psutil.Process()}), trong khi phần thực thi thực tế của Spark chạy trên tiến trình Java (JVM) riêng biệt và chưa được đo cộng gộp (thể hiện qua việc cả ba cấu hình tối ưu Spark đều ghi nhận cùng mức 3.151,12 MB). Do đó, báo cáo không rút ra kết luận so sánh mức tiêu thụ RAM giữa Pandas và PySpark.
+  \item \textbf{Tín hiệu từ mô hình AI và bộ luật thủ công gần như không liên quan nhau và chưa được kiểm chứng bằng nhãn Tiki:} Tỉ lệ đánh giá có nội dung bị ViSoBERT gắn cờ nghi rác trong nhóm đã bị ít nhất một luật thủ công gắn cờ là 33,82\% (2.235/6.609), gần như ngang bằng với nhóm không bị luật thủ công nào gắn cờ là 31,76\% (42.232/132.986). Nhóm chưa đánh giá mô hình \texttt{visolex/visobert-spam-binary} trên tập nhãn thật của Tiki để xác định bên nào chính xác hơn; tương tự, việc mô hình gắn cờ đánh giá 5 sao nhiều hơn (33,56\% so với 14,26\% ở mức 2 sao) mới là quan sát phân bố, chưa đủ căn cứ khẳng định đó là rác thật hay thiên lệch dự đoán của mô hình tiền huấn luyện. Ngoài ra, mô hình chỉ áp dụng được cho 39,5\% đánh giá có nội dung chữ.
+  \item \textbf{Môi trường thực thi mới dừng ở chế độ một máy (\textit{local mode}):} Toàn bộ thực nghiệm PySpark chạy trên một máy ảo Kaggle (4 vCPU, 1 GPU Tesla T4) thay vì cụm phân tán nhiều nút vật lý (YARN hoặc Kubernetes kèm HDFS/S3). Do đó, hệ thống chưa đo được chi phí truyền dữ liệu qua mạng (\textit{network shuffle}), độ trễ đồng bộ cụm hay cơ chế phục hồi lỗi khi một nút tính toán gặp sự cố.
+  \item \textbf{Chưa có phép đo trực tiếp phần cứng CPU để khẳng định nguyên nhân bão hòa 4 vCPU:} Ngoài lý do trực tiếp là bài toán Runner chỉ có 6 tác vụ không đồng đều chia cho 4 lõi, các giải thích liên quan đến siêu phân luồng hay giới hạn định luật Amdahl ở mức 4 vCPU mới dừng ở mức giả thuyết do môi trường Kaggle không cung cấp phép đo chi tiết ở tầng phần cứng vật lý.
+  \item \textbf{Phạm vi đo tăng tốc cho bài toán hệ khuyến nghị quy mô đầy đủ:} Khung \texttt{bigdata/runner.py} mới được đo kiểm chính thức trên 12 cấu hình pilot và 6 cấu hình đo Strong Scaling. Việc phân phối toàn bộ khoảng 954 lần huấn luyện (144 cấu hình giai đoạn 1 và 810 cấu hình giai đoạn 2 đánh giá tấn công shilling cùng các biện pháp khử nhiễu \cite{wang2021denoising}) sẽ được tiếp tục thực hiện trong giai đoạn tiếp theo của nghiên cứu hệ khuyến nghị.
+\end{enumerate}
 
 \section{Hướng phát triển}
-% TODO (Thiên Bảo, ~1 trang):
-% 1) Triển khai pipeline trên cụm phân tán nhiều nút thực tế (Apache Spark trên Kubernetes/YARN, lưu trữ phân tán HDFS hoặc MinIO/S3).
-% 2) Mở rộng sang xử lý luồng thời gian thực bằng Apache Kafka + Spark Structured Streaming để chấm điểm nghi rác ngay khi người dùng gửi đánh giá mới.
-% 3) Kết hợp đặc trưng p_spam từ tầng Gold AI với bộ trọng số tin cậy trong các mô hình khuyến nghị chịu nhiễu (MF-BCE, BPR, ALS).
-\textit{[Thiên Bảo viết mục 5.3: đề xuất 3 hướng mở rộng thực tế cho hệ thống dữ liệu lớn.]}
+
+Từ những kết quả và hạn chế đã nêu, hệ thống có thể được phát triển tiếp theo bốn hướng cụ thể sau:
+
+\begin{enumerate}
+  \item \textbf{Triển khai trên cụm phân tán nhiều nút kèm giám sát tài nguyên toàn diện:} Chuyển kiến trúc Medallion Parquet lên hệ thống lưu trữ phân tán (HDFS hoặc MinIO/S3) và vận hành Spark trên cụm Kubernetes hoặc YARN nhiều máy chủ; đồng thời tích hợp giám sát tổng bộ nhớ cả tiến trình Python lẫn các tiến trình JVM executor (qua Spark Metrics / Prometheus) và sinh dữ liệu thử tải tổng hợp có biến thể văn bản để tránh phình giả cờ \texttt{dup\_content}.
+  \item \textbf{Kiểm chứng và tinh chỉnh mô hình AI trên nhãn Tiki kết hợp siêu dữ liệu:} Đối chiếu xác suất $p_{\text{spam}}$ trực tiếp trên tập mẫu đã gán nhãn tay của Tiki để đo Precision, Recall, F1 và ROC-AUC giữa mô hình ngôn ngữ và bộ luật thủ công, tiến tới tinh chỉnh ViSoBERT kết hợp siêu dữ liệu sản phẩm theo hướng của Dinh và Luu \cite{dinh2024metadata} trước khi cân nhắc đưa vào trọng số tin cậy cho hệ khuyến nghị.
+  \item \textbf{Mở rộng sang xử lý luồng thời gian thực (Streaming):} Kết hợp Apache Kafka và Spark Structured Streaming \cite{armbrust2018structured} để chấm điểm $p_{\text{spam}}$ và cập nhật cờ hành vi đăng dồn dập (\texttt{burst}) ngay khi có đánh giá mới, thay vì chỉ xử lý theo lô định kỳ (\textit{batch processing}).
+  \item \textbf{Cải thiện cân bằng tải cho các tác vụ huấn luyện không đồng đều:} Khi mở rộng \texttt{bigdata/runner.py} cho 954 cấu hình có thời gian chạy chênh lệch lớn giữa các mô hình (Popular, ItemKNN so với ALS, MF-BCE, BPR), áp dụng chiến lược lập lịch ưu tiên tác vụ nặng trước (\textit{Longest Processing Time first}) và tăng số tác vụ trên mỗi lõi nhằm giảm thiểu hiệu ứng nghẽn đuôi (\textit{straggler}).
+\end{enumerate}

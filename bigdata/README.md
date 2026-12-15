@@ -18,7 +18,7 @@ Triển khai pipeline dữ liệu lớn bằng **PySpark + Medallion Parquet (Br
 
 ## Chạy notebook trên Kaggle hoặc Google Colab
 
-Mở [ie212_colab.ipynb](notebooks/ie212_colab.ipynb), bật Internet, chọn GPU T4 nếu có và ưu tiên máy 4 CPU. Giữ notebook ở chế độ riêng tư. Chọn **Run All** để thực hiện các bước 1–7. Hãy giữ phiên đang mở nếu cần chạy lại một ô. Các thư mục tạm sẽ mất khi kết thúc phiên.
+Mở [ie212_colab.ipynb](notebooks/ie212_colab.ipynb), bật Internet, chọn GPU T4 nếu có và ưu tiên máy 4 CPU. Chọn **Run All** để thực hiện các bước 1–7. Hãy giữ phiên đang mở nếu cần chạy lại một ô. Các thư mục tạm sẽ mất khi kết thúc phiên.
 
 - **Mã nguồn.** Khi chạy từ một bản clone trên máy, notebook dùng mã trong repo. Trên Kaggle/Colab, đặt `REF` thành nhánh hoặc commit muốn kiểm tra. Mặc định là `main`. Cần cả các module Python đi kèm phiên bản notebook.
 - **Dữ liệu.** Notebook chỉ giải nén hai JSONL từ `tiki_data_raw.zip`. Có thể đặt `RAW_DIR` thành thư mục chứa hai tệp này. Máy chủ Spark dùng Java 17 hoặc 11. Bước thử Arrow chạy trước ETL.

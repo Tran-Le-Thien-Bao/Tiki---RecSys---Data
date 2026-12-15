@@ -1,0 +1,25 @@
+{
+  "run_id": "lightfm__all_3core__s2__val",
+  "stage": "stage1",
+  "config": {
+    "stage": "stage1",
+    "model": "lightfm",
+    "star": "all",
+    "k": 3,
+    "seed": 2,
+    "attack": null,
+    "attack_level": 0.0,
+    "mitigation": null,
+    "eval_split": "val",
+    "params": {}
+  },
+  "n_users": 1769,
+  "mean": {
+    "recall@10": 0.047709638204267935,
+    "ndcg@10": 0.02712433151477838,
+    "recall@20": 0.08125499197082905,
+    "ndcg@20": 0.0375917749569577
+  },
+  "elapsed_s": 21.538,
+  "skipped": false
+}

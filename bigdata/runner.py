@@ -39,6 +39,15 @@ _MODEL_SPECS: dict[str, tuple[str, str]] = {
     "lightfm": ("recsys.models.lightfm_model", "LightFMModel"),
 }
 
+# Tham số đã chốt ở B2 (recsys/config.py); dùng khi RunConfig.params rỗng.
+_DEFAULT_MODEL_PARAMS: dict[str, str] = {
+    "mf_bce": "MF_BCE_PARAMS",
+    "bpr": "BPR_PARAMS",
+    "lightfm": "LIGHTFM_PARAMS",
+}
+# Mô hình cần đặc trưng sản phẩm (docs/DO_AN.md mục 4.5.2).
+_NEEDS_ITEM_FEATURES: frozenset[str] = frozenset({"lightfm"})
+
 
 def available_models() -> list[str]:
     """Danh sách tên mô hình hiện đã cài trong recsys/models/."""
@@ -54,13 +63,27 @@ def available_models() -> list[str]:
 
 
 def get_model(name: str, params: dict[str, Any] | None = None) -> Recommender:
-    """Khởi tạo mô hình theo tên và siêu tham số."""
+    """Khởi tạo mô hình: tham số đã chốt trong config.py, `params` ghi đè nếu có."""
     if name not in _MODEL_SPECS:
         raise ValueError(f"Mô hình không hợp lệ: {name!r}")
+    merged: dict[str, Any] = {}
+    attr = _DEFAULT_MODEL_PARAMS.get(name)
+    if attr is not None:
+        merged.update(getattr(recsys_config, attr))
+    merged.update(params or {})
     mod_path, cls_name = _MODEL_SPECS[name]
     mod = importlib.import_module(mod_path)
     cls = getattr(mod, cls_name)
-    return cls(**(params or {}))
+    return cls(**merged)
+
+
+def load_item_features(products_path: str | Path | None = None) -> pd.DataFrame | None:
+    """Đọc bảng sản phẩm (product_id, category, brand_name) cho LightFM; không có file thì trả None."""
+    path = Path(products_path) if products_path is not None else recsys_config.PRODUCTS_CLEAN_PATH
+    if not path.exists():
+        log.warning("Không thấy %s: LightFM chạy không có đặc trưng sản phẩm", path)
+        return None
+    return pd.read_parquet(path, columns=["product_id", "category", "brand_name"])
 
 
 def pilot_configs(
@@ -133,6 +156,7 @@ def run_single_config(
     results_root: str | Path,
     flagged_pairs: set[tuple[int, int]] | None = None,
     skip_existing: bool = True,
+    products_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Hàm thuần chạy một RunConfig; hỗ trợ bỏ qua nếu đã có summary.json (resume trên Colab)."""
     results_path = Path(results_root)
@@ -155,7 +179,8 @@ def run_single_config(
         train_fit = train[keep].reset_index(drop=True)
 
     with _single_blas_ctx():
-        model = get_model(cfg.model, cfg.params).fit(train_fit, seed=cfg.seed)
+        item_features = load_item_features(products_path) if cfg.model in _NEEDS_ITEM_FEATURES else None
+        model = get_model(cfg.model, cfg.params).fit(train_fit, item_features=item_features, seed=cfg.seed)
 
     truth = truth_from_df(eval_df[eval_df["user_id"].isin(warm)])
     users = sorted(truth)
