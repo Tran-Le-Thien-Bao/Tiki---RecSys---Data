@@ -369,3 +369,64 @@ def test_run_single_config_lightfm_nhan_dac_trung_san_pham(tmp_path, toy_interac
     runner.run_single_config(cfg, tmp_path / "splits", tmp_path / "res", products_path=prod_path)
     assert seen["item_features"] is not None
     assert set(seen["item_features"].columns) == {"product_id", "category", "brand_name"}
+
+
+def test_runner_records_effective_params_git_commit_and_validates_resume(tmp_path, toy_interactions):
+    """A1: summary.json phải ghi effective_params + git_commit; thiếu per_user.parquet hoặc khác tham số phải chạy lại."""
+    from bigdata.runner import resolve_effective_params
+
+    assert resolve_effective_params("mf_bce") == recsys_config.MF_BCE_PARAMS
+    assert resolve_effective_params("bpr") == recsys_config.BPR_PARAMS
+    assert resolve_effective_params("lightfm") == recsys_config.LIGHTFM_PARAMS
+    assert resolve_effective_params("mf_bce", {"epochs": 2})["epochs"] == 2
+
+    sp_dir = tmp_path / "splits" / "all_0core"
+    sp_dir.mkdir(parents=True)
+    train = toy_interactions[toy_interactions["user_id"] > 0].copy()
+    val = pd.DataFrame({
+        "user_id": pd.array([1, 4], dtype="int64"),
+        "product_id": pd.array([14, 11], dtype="int64"),
+        "ts": pd.array([200, 201], dtype="int64"),
+        "rating": pd.array([5, 5], dtype="int8"),
+        "n_reviews": pd.array([1, 1], dtype="int16"),
+        "is_fake": pd.array([False, False], dtype="bool"),
+    })
+    train.to_parquet(sp_dir / "train.parquet", index=False)
+    val.to_parquet(sp_dir / "val.parquet", index=False)
+
+    cfg = RunConfig(stage="stage1", model="mf_bce", star="all", k=0, seed=0, params={"epochs": 1})
+    res_root = tmp_path / "res"
+    out1 = run_single_config(cfg, tmp_path / "splits", res_root, skip_existing=True)
+    assert out1["skipped"] is False
+    expected_params = {**recsys_config.MF_BCE_PARAMS, "epochs": 1}
+    assert out1["effective_params"] == expected_params
+    assert isinstance(out1["git_commit"], str) and len(out1["git_commit"]) > 0
+
+    run_dir = res_root / "stage1" / cfg.run_id
+    saved = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+    assert saved["effective_params"] == expected_params
+    assert saved["git_commit"] == out1["git_commit"]
+
+    # Đủ 3 điều kiện (summary + per_user + effective_params khớp) -> bỏ qua
+    out2 = run_single_config(cfg, tmp_path / "splits", res_root, skip_existing=True)
+    assert out2["skipped"] is True
+
+    # Trường hợp 1: thiếu per_user.parquet -> bắt buộc chạy lại
+    (run_dir / "per_user.parquet").unlink()
+    out3 = run_single_config(cfg, tmp_path / "splits", res_root, skip_existing=True)
+    assert out3["skipped"] is False
+    assert (run_dir / "per_user.parquet").exists()
+
+    # Trường hợp 2: tham số trong summary.json khác effective_params -> bắt buộc chạy lại
+    saved["effective_params"] = {**expected_params, "epochs": 20}
+    (run_dir / "summary.json").write_text(json.dumps(saved, ensure_ascii=False, indent=2), encoding="utf-8")
+    out4 = run_single_config(cfg, tmp_path / "splits", res_root, skip_existing=True)
+    assert out4["skipped"] is False
+    assert out4["effective_params"] == expected_params
+
+    # Trường hợp 3: summary.json cũ không có khóa effective_params -> bắt buộc chạy lại
+    del saved["effective_params"]
+    (run_dir / "summary.json").write_text(json.dumps(saved, ensure_ascii=False, indent=2), encoding="utf-8")
+    out5 = run_single_config(cfg, tmp_path / "splits", res_root, skip_existing=True)
+    assert out5["skipped"] is False
+    assert out5["effective_params"] == expected_params
