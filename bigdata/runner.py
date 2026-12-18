@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import importlib
 import json
 import logging
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -62,8 +64,8 @@ def available_models() -> list[str]:
     return out
 
 
-def get_model(name: str, params: dict[str, Any] | None = None) -> Recommender:
-    """Khởi tạo mô hình: tham số đã chốt trong config.py, `params` ghi đè nếu có."""
+def resolve_effective_params(name: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Trả về tham số thực tế sau khi áp mặc định B2 từ recsys/config.py và ghi đè bằng `params`."""
     if name not in _MODEL_SPECS:
         raise ValueError(f"Mô hình không hợp lệ: {name!r}")
     merged: dict[str, Any] = {}
@@ -71,6 +73,26 @@ def get_model(name: str, params: dict[str, Any] | None = None) -> Recommender:
     if attr is not None:
         merged.update(getattr(recsys_config, attr))
     merged.update(params or {})
+    return json.loads(json.dumps(merged, sort_keys=True))
+
+
+@functools.lru_cache(maxsize=1)
+def _current_git_commit() -> str:
+    """Mã commit Git đang chạy (để truy vết trong summary.json); trả 'unknown' nếu không có git."""
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"],
+            cwd=recsys_config.ROOT,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
+def get_model(name: str, params: dict[str, Any] | None = None) -> Recommender:
+    """Khởi tạo mô hình: tham số đã chốt trong config.py, `params` ghi đè nếu có."""
+    merged = resolve_effective_params(name, params)
     mod_path, cls_name = _MODEL_SPECS[name]
     mod = importlib.import_module(mod_path)
     cls = getattr(mod, cls_name)
@@ -158,13 +180,20 @@ def run_single_config(
     skip_existing: bool = True,
     products_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Hàm thuần chạy một RunConfig; hỗ trợ bỏ qua nếu đã có summary.json (resume trên Colab)."""
+    """Hàm thuần chạy một RunConfig; chỉ bỏ qua khi đủ summary.json, per_user.parquet và khớp effective_params."""
+    effective_params = resolve_effective_params(cfg.model, cfg.params)
     results_path = Path(results_root)
-    summary_file = results_path / cfg.stage / cfg.run_id / "summary.json"
-    if skip_existing and summary_file.exists():
-        cached = json.loads(summary_file.read_text(encoding="utf-8"))
-        cached["skipped"] = True
-        return cached
+    run_dir = results_path / cfg.stage / cfg.run_id
+    summary_file = run_dir / "summary.json"
+    per_user_file = run_dir / "per_user.parquet"
+    if skip_existing and summary_file.exists() and per_user_file.exists():
+        try:
+            cached = json.loads(summary_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            cached = None
+        if isinstance(cached, dict) and cached.get("effective_params") == effective_params:
+            cached["skipped"] = True
+            return cached
 
     t0 = time.perf_counter()
     sp_dir = Path(splits_dir) / f"{cfg.star}_{cfg.k}core"
@@ -191,6 +220,8 @@ def run_single_config(
         "run_id": cfg.run_id,
         "stage": cfg.stage,
         "config": cfg.to_dict(),
+        "effective_params": effective_params,
+        "git_commit": _current_git_commit(),
         "n_users": int(len(pu)),
         "mean": {c: float(pu[c].mean()) for c in pu.columns if "@" in c},
         "elapsed_s": round(time.perf_counter() - t0, 3),
