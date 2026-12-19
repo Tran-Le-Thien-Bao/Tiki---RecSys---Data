@@ -1,0 +1,31 @@
+{
+  "run_id": "bpr__pos45_0core__s2__val",
+  "stage": "stage1",
+  "config": {
+    "stage": "stage1",
+    "model": "bpr",
+    "star": "pos45",
+    "k": 0,
+    "seed": 2,
+    "attack": null,
+    "attack_level": 0.0,
+    "mitigation": null,
+    "eval_split": "val",
+    "params": {}
+  },
+  "effective_params": {
+    "epochs": 40,
+    "factors": 64,
+    "lr": 0.001
+  },
+  "git_commit": "ea368c651f4d19d00f1f47d5916055c72f563380",
+  "n_users": 6181,
+  "mean": {
+    "recall@10": 0.031957563112293946,
+    "ndcg@10": 0.019322430154697166,
+    "recall@20": 0.05586268656480316,
+    "ndcg@20": 0.026226892648759395
+  },
+  "elapsed_s": 1932.852,
+  "skipped": false
+}

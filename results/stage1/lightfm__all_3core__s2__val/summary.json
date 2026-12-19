@@ -13,13 +13,19 @@
     "eval_split": "val",
     "params": {}
   },
+  "effective_params": {
+    "epochs": 10,
+    "loss": "warp",
+    "no_components": 32
+  },
+  "git_commit": "ea368c651f4d19d00f1f47d5916055c72f563380",
   "n_users": 1769,
   "mean": {
-    "recall@10": 0.047709638204267935,
-    "ndcg@10": 0.02712433151477838,
-    "recall@20": 0.08125499197082905,
-    "ndcg@20": 0.0375917749569577
+    "recall@10": 0.04492704035457895,
+    "ndcg@10": 0.02627444115006544,
+    "recall@20": 0.08171414998510293,
+    "ndcg@20": 0.03778769319039688
   },
-  "elapsed_s": 21.538,
+  "elapsed_s": 13.259,
   "skipped": false
 }

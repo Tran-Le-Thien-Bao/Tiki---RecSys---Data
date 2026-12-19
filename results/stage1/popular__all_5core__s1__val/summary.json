@@ -13,6 +13,8 @@
     "eval_split": "val",
     "params": {}
   },
+  "effective_params": {},
+  "git_commit": "ea368c651f4d19d00f1f47d5916055c72f563380",
   "n_users": 642,
   "mean": {
     "recall@10": 0.04510644103289369,
@@ -20,6 +22,6 @@
     "recall@20": 0.07334297083249157,
     "ndcg@20": 0.03653679462125067
   },
-  "elapsed_s": 0.047,
+  "elapsed_s": 0.187,
   "skipped": false
 }
