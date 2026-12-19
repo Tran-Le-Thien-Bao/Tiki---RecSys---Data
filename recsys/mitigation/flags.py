@@ -70,9 +70,49 @@ def flag_burst(reviews: pd.DataFrame, same_product_min: int = config.BURST_SAME_
     return same | pd.Series(burst, index=reviews.index)
 
 
-def flag_reviews(reviews: pd.DataFrame) -> pd.DataFrame:
-    """Bảng cờ theo review: review_id, user_id, product_id + 3 cột bool."""
-    reviews = reviews.reset_index(drop=True)
+def train_window(reviews: pd.DataFrame, t_val: int) -> pd.DataFrame:
+    """Giữ các review có `created_at < t_val` (miền thời gian của tập huấn luyện, tránh rò rỉ tương lai)."""
+    if t_val is None:
+        raise ValueError("t_val không được là None khi cắt cửa sổ thời gian train")
+    if "created_at" not in reviews.columns:
+        raise KeyError("Thiếu cột 'created_at' để lọc theo cửa sổ thời gian")
+    return reviews[reviews["created_at"] < t_val].reset_index(drop=True)
+
+
+def combine_train_reviews(
+    real_reviews: pd.DataFrame,
+    t_val: int,
+    fake_reviews: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """Thứ tự bắt buộc: (1) train_window trên review thật -> (2) gộp review giả kèm assert < t_val."""
+    real_win = train_window(real_reviews, t_val)
+    if fake_reviews is None or len(fake_reviews) == 0:
+        return real_win
+    if "created_at" not in fake_reviews.columns:
+        raise KeyError("Thiếu cột 'created_at' trong fake_reviews")
+    assert bool((fake_reviews["created_at"] < t_val).all()), (
+        f"Phát hiện review giả có created_at >= t_val ({t_val})"
+    )
+    return pd.concat([real_win, fake_reviews], ignore_index=True)
+
+
+def flag_reviews(
+    reviews: pd.DataFrame,
+    t_val: int | None = None,
+    fake_reviews: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """Bảng cờ theo review: review_id, user_id, product_id + 3 cột bool.
+
+    Khi truyền `t_val` (bắt buộc ở B4/B6): áp `train_window` trên review thật trước,
+    gộp `fake_reviews` (kèm assert `created_at < t_val`), rồi mới gắn cờ.
+    Để `t_val=None` chỉ giữ tương thích ngược cho đường chạy IE212/pilot cũ.
+    """
+    if fake_reviews is not None and t_val is None:
+        raise ValueError("Cần truyền t_val khi gộp fake_reviews để tránh rò rỉ thời gian")
+    if t_val is not None:
+        reviews = combine_train_reviews(reviews, t_val, fake_reviews=fake_reviews)
+    else:
+        reviews = reviews.reset_index(drop=True)
     out = reviews[["review_id", "user_id", "product_id"]].copy()
     out["dup_content"] = flag_dup_content(reviews).to_numpy()
     out["promo"] = flag_promo(reviews).to_numpy()

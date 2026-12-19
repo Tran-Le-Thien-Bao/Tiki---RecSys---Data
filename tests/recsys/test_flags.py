@@ -2,8 +2,17 @@
 from __future__ import annotations
 
 import pandas as pd
+import pytest
 
-from recsys.mitigation.flags import flag_burst, flag_dup_content, flag_promo, flag_reviews, flags_by_pair
+from recsys.mitigation.flags import (
+    combine_train_reviews,
+    flag_burst,
+    flag_dup_content,
+    flag_promo,
+    flag_reviews,
+    flags_by_pair,
+    train_window,
+)
 
 
 def _rev(rows):
@@ -39,3 +48,59 @@ def test_flags_by_pair_any():
     rf = flag_reviews(_rev([(1, 1, 10, "", "zalo", 0), (2, 1, 10, "", "ok", 5), (3, 2, 10, "", "ok", 0)]))
     pf = flags_by_pair(rf).set_index(["user_id", "product_id"])
     assert pf.loc[(1, 10), "promo"] and pf.loc[(1, 10), "burst"] and not pf.loc[(2, 10)].any()
+
+
+def test_train_window_keeps_strictly_before_t_val():
+    df = _rev([(1, 1, 10, "", "ok", 999), (2, 2, 11, "", "ok", 1000), (3, 3, 12, "", "ok", 1001)])
+    win = train_window(df, t_val=1000)
+    assert win["review_id"].tolist() == [1]
+
+
+def test_flag_reviews_time_window_blocks_future_leakage():
+    t_val = 10_000
+    long_text = "San pham rat tot giao hang nhanh gon"  # > 20 ky tu
+    # Truoc t_val: chi co 3 ban sao (chua dat nguong dup=5), user 10 chi co 3 sp trong 30p (chua dat burst=5)
+    base_rows = [
+        (1, 1, 100, "", long_text, 1000),
+        (2, 2, 101, "", long_text, 2000),
+        (3, 3, 102, "", long_text, 3000),
+        (4, 10, 201, "", "ok", 9000),
+        (5, 10, 202, "", "ok", 9300),
+        (6, 10, 203, "", "ok", 9600),
+    ]
+    # Review tuong lai (>= t_val): du de kich hoat dup_content (them 2 ban sao),
+    # burst cung san pham (user 1 danh gia lai sp 100) va burst 5 sp trong 60p (user 10 them 2 sp)
+    future_rows = [
+        (7, 4, 103, "", long_text, 10_000),
+        (8, 5, 104, "", long_text, 10_500),
+        (9, 1, 100, "", "ib minh zalo", 11_000),
+        (10, 10, 204, "", "ok", 10_000),
+        (11, 10, 205, "", "ok", 10_200),
+    ]
+    df_base = _rev(base_rows)
+    df_with_future = _rev(base_rows + future_rows)
+
+    # Khong cat cua so -> bi ro ri tuong lai (ca 3 co deu bi bat nguoc lai)
+    leaked = flag_reviews(df_with_future).set_index("review_id")
+    assert leaked.loc[1, "dup_content"] and leaked.loc[1, "burst"] and leaked.loc[4, "burst"]
+
+    # Co t_val -> review tuong lai khong lam thay doi co cua train
+    rf_base = flag_reviews(df_base, t_val=t_val)
+    rf_future = flag_reviews(df_with_future, t_val=t_val)
+    pd.testing.assert_frame_equal(rf_base, rf_future)
+    assert not rf_future[["dup_content", "promo", "burst"]].any().any()
+
+
+def test_combine_train_reviews_merges_fake_and_asserts_before_t_val():
+    t_val = 5000
+    real = _rev([(1, 1, 10, "", "ok", 1000), (2, 2, 11, "", "ok", 6000)])
+    fake_ok = _rev([(-1, -1, 10, "", "ok", 4999)])
+    combined = combine_train_reviews(real, t_val=t_val, fake_reviews=fake_ok)
+    assert combined["review_id"].tolist() == [1, -1]
+
+    fake_bad = _rev([(-2, -1, 10, "", "ok", 5000)])
+    with pytest.raises(AssertionError):
+        combine_train_reviews(real, t_val=t_val, fake_reviews=fake_bad)
+
+    with pytest.raises(ValueError):
+        flag_reviews(real, t_val=None, fake_reviews=fake_ok)

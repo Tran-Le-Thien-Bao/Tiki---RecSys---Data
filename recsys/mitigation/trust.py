@@ -14,9 +14,17 @@ from recsys import config
 from recsys.mitigation.flags import flag_reviews, flags_by_pair
 
 
-def pair_flags(reviews: pd.DataFrame) -> pd.DataFrame:
-    """Cờ theo cặp. Cột: user_id, product_id, dup_content, promo, burst."""
-    return flags_by_pair(flag_reviews(reviews))
+def pair_flags(
+    reviews: pd.DataFrame,
+    t_val: int | None = None,
+    fake_reviews: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """Cờ theo cặp. Cột: user_id, product_id, dup_content, promo, burst.
+
+    Khi truyền `t_val` (bắt buộc ở B4/B6): cắt review thật bằng `train_window(reviews, t_val)`
+    trước khi gộp `fake_reviews` (kèm assert `created_at < t_val`) và tính cờ.
+    """
+    return flags_by_pair(flag_reviews(reviews, t_val=t_val, fake_reviews=fake_reviews))
 
 
 def attach_flags(train: pd.DataFrame, flags: pd.DataFrame) -> pd.DataFrame:
