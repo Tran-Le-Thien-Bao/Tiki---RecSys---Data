@@ -1,0 +1,31 @@
+{
+  "run_id": "mf_bce__all_0core__s2__val",
+  "stage": "stage1",
+  "config": {
+    "stage": "stage1",
+    "model": "mf_bce",
+    "star": "all",
+    "k": 0,
+    "seed": 2,
+    "attack": null,
+    "attack_level": 0.0,
+    "mitigation": null,
+    "eval_split": "val",
+    "params": {}
+  },
+  "effective_params": {
+    "epochs": 40,
+    "factors": 64,
+    "lr": 0.001
+  },
+  "git_commit": "ea368c651f4d19d00f1f47d5916055c72f563380",
+  "n_users": 6447,
+  "mean": {
+    "recall@10": 0.03029434438505845,
+    "ndcg@10": 0.01874011347404109,
+    "recall@20": 0.048463510037532825,
+    "ndcg@20": 0.024107075068701838
+  },
+  "elapsed_s": 1698.759,
+  "skipped": false
+}

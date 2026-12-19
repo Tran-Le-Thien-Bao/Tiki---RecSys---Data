@@ -1,0 +1,11 @@
+{
+  "may": "Google Colab",
+  "thiet_bi": "CPU",
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "so_cpu": 2,
+  "python": "3.13.18",
+  "ban_du_lieu": "all_0core",
+  "run_id": "mf_bce__all_0core__s0__val",
+  "elapsed_s": 1703.554,
+  "git_commit": "ea368c651f4d19d00f1f47d5916055c72f563380"
+}

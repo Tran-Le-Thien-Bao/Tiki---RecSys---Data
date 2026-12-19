@@ -1,0 +1,31 @@
+{
+  "run_id": "bpr__all_3core__s1__val",
+  "stage": "stage1",
+  "config": {
+    "stage": "stage1",
+    "model": "bpr",
+    "star": "all",
+    "k": 3,
+    "seed": 1,
+    "attack": null,
+    "attack_level": 0.0,
+    "mitigation": null,
+    "eval_split": "val",
+    "params": {}
+  },
+  "effective_params": {
+    "epochs": 40,
+    "factors": 64,
+    "lr": 0.001
+  },
+  "git_commit": "ea368c651f4d19d00f1f47d5916055c72f563380",
+  "n_users": 1769,
+  "mean": {
+    "recall@10": 0.05769559996464879,
+    "ndcg@10": 0.03560738928939498,
+    "recall@20": 0.09877552769314395,
+    "ndcg@20": 0.04803555101079398
+  },
+  "elapsed_s": 27.535,
+  "skipped": false
+}

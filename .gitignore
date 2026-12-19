@@ -30,3 +30,6 @@ results/**/*.csv
 # Log, file tạm, cấu hình máy cá nhân
 *.log
 *.tmp
+
+# Nhật ký runner khi chạy --results-dir results (bản trong results/bigdata/ vẫn commit)
+/results/runner_summary.json
