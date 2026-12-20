@@ -134,3 +134,6 @@ MF_BCE_NEG_PER_POS: int = 4
 MF_BCE_PARAMS: dict = {"factors": 64, "lr": 1e-3, "epochs": 40}          # val NDCG@10 = 0.02447
 BPR_PARAMS: dict = {"factors": 64, "lr": 1e-3, "epochs": 40}             # val NDCG@10 = 0.02859
 LIGHTFM_PARAMS: dict = {"no_components": 32, "epochs": 10, "loss": "warp"}  # val NDCG@10 = 0.02351
+
+RCE_PARAMS: dict = {"beta": 1.0}
+TCE_PARAMS: dict = {}
