@@ -301,3 +301,37 @@ def test_12_invalid_inputs(synth_train: pd.DataFrame) -> None:
         generate.generate_attack(synth_train, targets, attack="unknown_attack", level=0.01, seed=0)
     with pytest.raises(ValueError):
         generate.generate_attack(synth_train, targets, attack="random", level=0.25, seed=0)
+
+
+# 13. C1: gắn cờ có cửa sổ thời gian t_val (chặn rò rỉ tương lai, assert review giả < t_val)
+def test_13_c1_flag_counts_time_window(
+    synth_train: pd.DataFrame, synth_reviews: pd.DataFrame,
+) -> None:
+    targets = generate.select_targets(synth_train, seed=0)
+    atk = generate.generate_attack(synth_train, targets, attack="random", level=0.01, seed=0)
+    t_val = int(synth_train["ts"].max()) + 1
+
+    # Thêm review tương lai (created_at >= t_val) lặp nội dung giống hệt review giả nếu có
+    base_counts = generate._flag_counts_on_combined(synth_reviews, atk.reviews, t_val=t_val)
+    future_revs = pd.DataFrame({
+        "review_id": np.arange(900_000, 900_010, dtype=np.int64),
+        "user_id": np.arange(9000, 9010, dtype=np.int64),
+        "product_id": np.full(10, int(synth_train["product_id"].iloc[0]), dtype=np.int64),
+        "title": [""] * 10,
+        "content": [config.OBSERVED_TEMPLATES[0]] * 10,
+        "created_at": np.full(10, t_val + 100, dtype=np.int64),
+        "had_phone": np.zeros(10, dtype=bool),
+    })
+    with_future = pd.concat([synth_reviews, future_revs], ignore_index=True)
+    after_counts = generate._flag_counts_on_combined(with_future, atk.reviews, t_val=t_val)
+    assert base_counts == after_counts
+
+    # Review giả có created_at >= t_val phải bị assert chặn
+    bad_fake = atk.reviews.copy()
+    bad_fake.loc[bad_fake.index[0], "created_at"] = t_val
+    with pytest.raises(AssertionError):
+        generate._flag_counts_on_combined(synth_reviews, bad_fake, t_val=t_val)
+
+    # Thiếu t_val -> ValueError
+    with pytest.raises(ValueError):
+        generate._flag_counts_on_combined(synth_reviews, atk.reviews, t_val=None)  # type: ignore[arg-type]

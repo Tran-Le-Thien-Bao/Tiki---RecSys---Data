@@ -249,11 +249,28 @@ def _check_guardrails(star: str, k: int) -> str | None:
     return None
 
 
-def _flag_counts_on_combined(real_reviews: pd.DataFrame, fake_reviews: pd.DataFrame) -> dict[str, int]:
-    """Chạy flag_reviews() trên review thật + giả gộp lại và đếm số dòng giả bị từng cờ bật."""
+def load_t_val(prep_summary_path: Path = config.PREP_SUMMARY_PATH) -> int:
+    """Đọc mốc thời gian t_val từ prep_summary.json để cắt cửa sổ thời gian train (A2)."""
+    if not prep_summary_path.exists():
+        raise FileNotFoundError(f"Không tìm thấy {prep_summary_path} để đọc t_val")
+    data = json.loads(prep_summary_path.read_text(encoding="utf-8"))
+    cutoffs = data.get("cutoffs") or {}
+    if "t_val" not in cutoffs:
+        raise KeyError(f"Thiếu khóa cutoffs.t_val trong {prep_summary_path}")
+    return int(cutoffs["t_val"])
+
+
+def _flag_counts_on_combined(
+    real_reviews: pd.DataFrame,
+    fake_reviews: pd.DataFrame,
+    t_val: int,
+) -> dict[str, int]:
+    """Chạy flag_reviews() theo đúng thứ tự A2 (train_window -> gộp giả < t_val -> gắn cờ)
+    và đếm số dòng giả bị từng cờ bật."""
+    if t_val is None:
+        raise ValueError("B4 bắt buộc truyền t_val khi gắn cờ để tránh rò rỉ thời gian")
     cols = list(REVIEW_FLAG_COLUMNS)
-    combined = pd.concat([real_reviews[cols], fake_reviews[cols]], ignore_index=True)
-    flagged = flag_reviews(combined)
+    flagged = flag_reviews(real_reviews[cols], t_val=int(t_val), fake_reviews=fake_reviews[cols])
     fake_mask = flagged["user_id"] < 0
     fake_flagged = flagged[fake_mask]
     counts = {c: int(fake_flagged[c].sum()) for c in config.FLAG_NAMES}
@@ -283,6 +300,7 @@ def main(argv: list[str] | None = None) -> int:
     train_path = config.split_dir(args.star, args.k) / "train.parquet"
     train = pd.read_parquet(train_path)
     real_reviews = pd.read_parquet(config.REVIEWS_CLEAN_PATH, columns=list(REVIEW_FLAG_COLUMNS))
+    t_val = load_t_val()
 
     out_dir = config.ATTACKS_DIR / variant
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -297,6 +315,7 @@ def main(argv: list[str] | None = None) -> int:
 
     summary: dict = {
         "variant": variant,
+        "t_val": int(t_val),
         "n_real_users": n_real_users,
         "filler_size": f_size,
         "n_fake_by_level": n_fake_by_level,
@@ -317,7 +336,7 @@ def main(argv: list[str] | None = None) -> int:
                 atk.interactions.to_parquet(out_dir / f"{stem}_interactions.parquet", index=False)
                 atk.reviews.to_parquet(out_dir / f"{stem}_reviews.parquet", index=False)
 
-                fc = _flag_counts_on_combined(real_reviews, atk.reviews)
+                fc = _flag_counts_on_combined(real_reviews, atk.reviews, t_val=t_val)
                 summary["flag_counts"][stem] = fc
                 log.info(
                     "Đã sinh %s: %d hồ sơ (%d dòng), cờ giả=%s",

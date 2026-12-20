@@ -71,6 +71,7 @@ def build_stage2a_report(
     *,
     star: str = "all",
     k: int = 0,
+    eval_split: str = "val",
     seeds: Sequence[int] = config.SEEDS_STAGE2,
     models: Sequence[str] = config.MODELS,
     attacks: Sequence[str] = config.ATTACK_TYPES,
@@ -98,7 +99,7 @@ def build_stage2a_report(
                     attack=atk,
                     attack_level=float(lvl),
                     mitigation=None,
-                    eval_split="test",
+                    eval_split=eval_split,
                 )
                 item = _load_run(root, cfg)
                 if item is None:
@@ -401,6 +402,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Tổng hợp kết quả giai đoạn 2a (T1–T5, H6).")
     p.add_argument("--star", choices=config.STAR_VARIANTS, default="all")
     p.add_argument("--k", type=int, choices=config.KCORE_LEVELS, default=0)
+    p.add_argument("--eval-split", choices=("val", "test"), default="val")
     p.add_argument("--seeds", type=int, nargs="+", default=list(config.SEEDS_STAGE2))
     return p.parse_args(argv)
 
@@ -408,7 +410,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = parse_args(argv)
-    report = build_stage2a_report(star=args.star, k=args.k, seeds=args.seeds, write=True)
+    report = build_stage2a_report(
+        star=args.star, k=args.k, eval_split=args.eval_split, seeds=args.seeds, write=True,
+    )
     log.info("Hoàn tất tổng hợp 2a: %d lần chạy (thiếu %d)", report["n_loaded_runs"], report["n_missing_runs"])
     return 0
 

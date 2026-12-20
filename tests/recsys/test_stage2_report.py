@@ -68,6 +68,7 @@ def test_stage2a_report_builds_t1_to_t5_and_markdown(tmp_path: Path) -> None:
     levels = (0.01, 0.05)
     seeds = (0, 1)
 
+    t_val = int(pd.read_parquet(splits_dir / "all_0core" / "train.parquet")["ts"].max()) + 1
     for m in models:
         for s in seeds:
             for atk, lvl in [(None, 0.0)] + [(a, l) for a in attacks for l in levels]:
@@ -76,12 +77,12 @@ def test_stage2a_report_builds_t1_to_t5_and_markdown(tmp_path: Path) -> None:
                     attack=atk, attack_level=lvl, mitigation=None, eval_split="test",
                 )
                 stage2.run_config(
-                    cfg, root=res_root, splits_dir=splits_dir,
+                    cfg, root=res_root, t_val=t_val, splits_dir=splits_dir,
                     attacks_dir=attacks_dir, reviews_path=rev_path, products_path=prod_missing,
                 )
 
     report = stage2_report.build_stage2a_report(
-        root=res_root, star="all", k=0, seeds=seeds, models=models,
+        root=res_root, star="all", k=0, eval_split="test", seeds=seeds, models=models,
         attacks=attacks, levels=levels, n_boot=50, write=True,
     )
 
