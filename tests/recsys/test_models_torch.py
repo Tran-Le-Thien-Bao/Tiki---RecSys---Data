@@ -157,12 +157,14 @@ def test_runner_available_models_has_all_six():
     models = set(available_models())
     assert {"popular", "itemknn", "als", "bpr", "mf_bce", "lightfm"}.issubset(models)
 
-
-# 8. MF-BCE báo NotImplementedError cho loss='tce'/'rce' khi chưa có recsys/mitigation/denoise.py
-def test_mfbce_denoise_loss_not_implemented_yet(toy_interactions):
+# 8. MF-BCE hỗ trợ loss='rce' (D2), báo NotImplementedError cho loss='tce' khi chưa cài T-CE
+def test_mfbce_denoise_loss_interface(toy_interactions):
     with pytest.raises(NotImplementedError):
         MFBCE(factors=4, epochs=1, loss="tce").fit(toy_interactions, seed=0)
-    with pytest.raises(NotImplementedError):
-        MFBCE(factors=4, epochs=1, loss="rce").fit(toy_interactions, seed=0)
+    m_rce = MFBCE(factors=4, epochs=2, batch_size=4, loss="rce", loss_params={"beta": 1.0})
+    m_rce.fit(toy_interactions, seed=0)
+    scores = m_rce.score([1, 2])
+    assert scores.shape == (2, len(m_rce.item_ids))
+    assert np.isfinite(scores).all()
     with pytest.raises(ValueError):
         MFBCE(loss="unknown_loss")
