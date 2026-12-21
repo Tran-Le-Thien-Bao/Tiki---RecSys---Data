@@ -1,6 +1,6 @@
 # DS300 E2 · Phiếu kiểm tra tín hiệu B4.5
 
-**Mẫu chưa đo** dành cho Phúc Bảo theo [Bước 1](DS300_Giao_viec_Buoc1.md) và [đề xuất §4.4–4.5](ESAR_V2_PROPOSAL.md). Chỉ điền số tổng hợp trên train sau khi nhóm nghiệm thu Bước 1 và cho phép đo. Không dùng tập test. Không đưa khóa cá nhân, nội dung review hoặc bảng nối vào phiếu.
+**Bản khóa ngưỡng E1 (2.0) — chờ Thiên Bảo duyệt & merge PR `docs/B45-lock-thresholds` ngày 22/12/2026.** Hai ô kiểm tra đầu phiếu đã được An Bình chạy và merge qua PR #18 (`bf83ec4`, chỉ kiểm tra cửa sổ thời gian và cặp thiếu bản ghi cờ; chưa xuất số đo độ phủ cờ). Toàn bộ 5 bảng số đo và cột *"cặp đủ bản ghi nhưng mọi cờ tắt"* vẫn để trống (`—`) cho tới khi PR này được merge thành commit riêng. Không dùng tập test. Không đưa khóa cá nhân, nội dung review hoặc bảng nối vào phiếu.
 
 ## Cách lập phiếu
 
@@ -9,9 +9,9 @@ Sao chép khối khóa sau cùng **từng bảng** cho mỗi lượt. Nếu nh�
 > Bản dữ liệu ___ · Bản chia ___ · SHA mã ___ · t_val và múi giờ ___ · Phiên bản cấu hình ___
 > Kiểu tấn công ___ · Mức ___ · Seed ___ · Điều kiện (sạch / có chèn) ___ · Đường dẫn kết quả tổng hợp ___
 
-Kịch bản được duyệt ___ · Danh sách seed ___ · Dung sai tuyệt đối δ cho bảng 4 ___ và bảng 5 ___ · Ngày khóa trước phép so ___.
+Kịch bản được duyệt: `all_0core` · 4 kiểu (`random`, `average`, `bandwagon`, `observed`) × 3 mức (1%, 3%, 5%, hồ sơ lồng nhau) · Danh sách seed: `[0]` (mở rộng `[1, 2]` cho kiểu bất thường theo mục Khóa E1 bên dưới) · Dung sai tuyệt đối `δ` cho bảng 4: `10⁻⁶` (`rtol = 0`, `float64`) và bảng 5: `10⁻⁶` (`rtol = 0`, `float64`) · Ngày khóa đề xuất trước phép so trọng số: `22/12/2026` (đối chiếu `main` `b4ac994`; chờ Thiên Bảo duyệt & merge PR `docs/B45-lock-thresholds`).
 
-[Miền cấu hình](../recsys/config.py#L102-L114) gồm `random`, `average`, `bandwagon`, `observed`. Mức 1%, 3%, 5% tính bằng số hồ sơ giả chia số người dùng train gốc. Chưa chọn bản dữ liệu hay tổ hợp chạy. Dấu **—** là chưa đo, **N/A** là không áp dụng hoặc mẫu số bằng 0 (ghi lý do). Chỉ ghi 0 khi đã kiểm chứng. Mỗi tỷ lệ ghi dạng tử số / mẫu số (phần trăm).
+[Miền cấu hình](../recsys/config.py#L102-L114) gồm `random`, `average`, `bandwagon`, `observed`. Mức 1%, 3%, 5% tính bằng số hồ sơ giả chia số người dùng train gốc. Bản dữ liệu đã chốt ở Bước 1 (PR #9): `all_0core`. Dấu **—** là chưa đo, **N/A** là không áp dụng hoặc mẫu số bằng 0 (ghi lý do). Chỉ ghi 0 khi đã kiểm chứng. Mỗi tỷ lệ ghi dạng tử số / mẫu số (phần trăm).
 
 ## Từ điển và tập đếm
 
@@ -97,15 +97,16 @@ Lặp cho bốn phạm vi. H, N và các tỷ lệ theo bảng 2 giới hạn tr
 
 ## Bảng 4 · Khác biệt trọng số giữa phương pháp
 
-**Toàn bảng chờ duyệt ESAR.** M3 là V1, M4 là V2, M6 là V2 với c cố định. Thiếu quy tắc c hoặc M6 thì chưa kiểm chứng được phép so liên quan.
+**Phạm vi chẩn đoán Bảng 4 (chờ Thiên Bảo duyệt trong E1 · 2.0).** Các phép tính M3, M4 và M6 trên train chỉ phục vụ chẩn đoán trọng số của Bảng 4 (chưa tích hợp vào huấn luyện Stage 2). M3 là V1, M4 là V2, M6 là V2 với `c₀` khớp ngân sách. Hàng **`M3 với M2`** được bổ sung theo [giao việc Bước 2 §1](DS300_Giao_viec_Buoc2.md#L48) để quyết định giữ/bỏ M3 trong Hướng B/C. Thiếu quy tắc `c` hoặc `c₀` hoặc chưa được duyệt thì chưa kiểm chứng được phép so liên quan.
 
 | Phạm vi | So sánh | Cặp ghép được G | Chỉ có bên trái | Chỉ có bên phải | Dung sai δ | Số cặp có chênh lệch tuyệt đối > δ | Chênh lệch tuyệt đối TB | Lớn nhất |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
+| — | M3 với M2 | — | — | — | — | — | — | — |
 | — | M4 với M2 | — | — | — | — | — | — | — |
 | — | M4 với M3 | — | — | — | — | — | — | — |
 | — | M4 với M6 | — | — | — | — | — | — | — |
 
-Lặp theo phạm vi. Cố định khóa lượt và điều kiện, chỉ thay phương pháp. Quy ước hai phía: M4 với M2 thì trái = M4, phải = M2; M4 với M3 thì trái = M4, phải = M3; M4 với M6 thì trái = M4, phải = M6. Ghép một-một trên khóa cặp trước lọc, dừng nếu trùng khóa. Gọi `K_trái`, `K_phải` là tập khóa cặp của hai phía cùng lượt, điều kiện và phạm vi; `G = |K_trái ∩ K_phải|`, chỉ có bên trái = `|K_trái \ K_phải|`, chỉ có bên phải = `|K_phải \ K_trái|`. Đối soát bắt buộc: `|K_trái| = G + chỉ trái`, `|K_phải| = G + chỉ phải`, và `|K_trái|`, `|K_phải|` khớp mẫu số N cùng phạm vi của bảng trọng số tương ứng (ghi rõ và xử lý nếu lệch). Hai cột thiếu rời nhau; không cộng chúng vào G hay vào thống kê chênh lệch, không đếm một cặp ở cả hai phía. Đặt d là trị tuyệt đối của hiệu hai w. Đếm d > δ, tính Σd / G và max(d) trên toàn giao, kể cả d bằng 0; mẫu số của trung bình là G, không phải N của một phía hay tổng hai phía. Khi G bằng 0 ghi N/A cho trung bình và cực đại. d và δ cùng đơn vị với w. Không điền 0 cho cột thiếu khi chưa kiểm chứng.
+Lặp theo phạm vi. Cố định khóa lượt và điều kiện, chỉ thay phương pháp. Quy ước hai phía: M3 với M2 thì trái = M3, phải = M2; M4 với M2 thì trái = M4, phải = M2; M4 với M3 thì trái = M4, phải = M3; M4 với M6 thì trái = M4, phải = M6. Ghép một-một trên khóa cặp trước lọc, dừng nếu trùng khóa. Gọi `K_trái`, `K_phải` là tập khóa cặp của hai phía cùng lượt, điều kiện và phạm vi; `G = |K_trái ∩ K_phải|`, chỉ có bên trái = `|K_trái \ K_phải|`, chỉ có bên phải = `|K_phải \ K_trái|`. Đối soát bắt buộc: `|K_trái| = G + chỉ trái`, `|K_phải| = G + chỉ phải`, và `|K_trái|`, `|K_phải|` khớp mẫu số N cùng phạm vi của bảng trọng số tương ứng (ghi rõ và xử lý nếu lệch). Hai cột thiếu rời nhau; không cộng chúng vào G hay vào thống kê chênh lệch, không đếm một cặp ở cả hai phía. Đặt d là trị tuyệt đối của hiệu hai w. Đếm d > δ, tính Σd / G và max(d) trên toàn giao, kể cả d bằng 0; mẫu số của trung bình là G, không phải N của một phía hay tổng hai phía. Ngoài trung bình không điều kiện `Σd / G`, ghi kèm trung bình có điều kiện `d̄_{s>0} = Σ_{s>0} d / N_{s>0}` (chỉ trên các cặp chịu phạt `s > 0`) để tránh pha loãng mẫu số. Khi G bằng 0 ghi N/A cho trung bình và cực đại. d và δ cùng đơn vị với w. Không điền 0 cho cột thiếu khi chưa kiểm chứng.
 
 ## Bảng 5 · Thay đổi trên người thật
 
@@ -118,6 +119,111 @@ Lặp theo phạm vi. Cố định khóa lượt và điều kiện, chỉ thay 
 Giữ cố định bản chia, cấu hình, mốc và nhóm lịch sử gốc. Ghép như bảng 4 giữa sạch và có chèn, chỉ lấy cặp gốc trước M1. Hai phía: trái = điều kiện sạch, phải = điều kiện có chèn, cùng người thật và khóa cặp gốc `(user_id, product_id)` trước M1. Gọi `K_sạch`, `K_chèn` là tập khóa cặp gốc của từng phía trong nhóm; `G = |K_sạch ∩ K_chèn|`, chỉ có bên trái = `|K_sạch \ K_chèn|`, chỉ có bên phải = `|K_chèn \ K_sạch|`. Đối soát bắt buộc theo từng nhóm: `|K_sạch| = G + chỉ trái`, `|K_chèn| = G + chỉ phải`, và các tổng này khớp mẫu số cặp gốc của từng phía trước M1 (ghi rõ nếu lệch); không đếm cặp thiếu vào G, không đếm một cặp ở cả hai phía. Trên G cặp, đếm riêng số có ít nhất một cờ đổi và số có chênh lệch tuyệt đối w của M2 vượt δ đã khóa; một cặp có thể vào cả hai cột nhưng không cộng hai cột làm số cặp duy nhất. Báo thiếu từng phía và xác minh trước khi kết luận.
 
 M1 bỏ cặp có bất kỳ cờ nào. Với mỗi người thật ban đầu, đếm cặp còn lại sau M1 ở từng điều kiện, giữ cả người không còn cặp trong mẫu số H ban đầu của nhóm. Hai cột mất hết đếm người còn 0 cặp ở từng điều kiện. Cột cuối đếm trực tiếp người còn cặp khi sạch và hết cặp khi có chèn, không trừ hai tổng. Tách tác động gián tiếp lên cặp thật khỏi phạt trực tiếp lên cặp chèn.
+
+**Quy tắc bất biến đường ống (E1 · 2.0):** Theo cấu hình đã khóa (`promo` tính theo từng review, `burst` tính theo từng `user_id`, hồ sơ giả dùng `user_id` âm tách biệt hoàn toàn với người thật), việc chèn hồ sơ giả **không thể** làm đổi `promo`/`burst` hay trọng số `w_M2` của các cặp gốc (`λ_dup = 0`). Do đó ở Bảng 5, `Cặp đổi w của M2` đếm số cặp có `d > δ₅` với `δ₅ = 10⁻⁶`. Số đếm này **phải bằng 0 trong từng nhóm lịch sử gốc**. Nếu có ít nhất một cặp vượt ngưỡng, **dừng ô đó** để kiểm tra đường ống, ghép khóa và rò rỉ dữ liệu. Báo riêng `U` thô tính trước khi áp `δ₅` theo mục 4. Cổng 0 không dùng `U` để quyết định dừng. Mọi ảnh hưởng chéo người dùng của cờ `dup_content` lên người thật được theo dõi riêng qua 3 cột mất lịch sử của M1.
+
+## Khóa dung sai δ và quy tắc phân nhánh A / B / C (E1 · Việc 2.0)
+
+*Bản xin duyệt ngày 22/12/2026 · Đối chiếu `main` `b4ac994` · Chưa chạy đo trọng số, chưa chọn hướng.*
+
+### 1. Hiện trạng trước khi khóa & khai báo kiểm toán
+
+- [PR #18](https://github.com/Tran-Le-Thien-Bao/Tiki---RecSys---Data/pull/18) đã merge hai ô kiểm tra đầu phiếu ([header_checks.json](../results/b45/all_0core/header_checks.json), SHA chạy `bf83ec4`, `passed = true`). Mã ở mốc này chỉ kiểm tra cửa sổ thời gian và cặp thiếu bản ghi cờ; cột *"cặp đủ bản ghi nhưng mọi cờ tắt"* (`--include-flags-off`) chưa được xuất.
+- Không tuyên bố E1 có trước mọi lần chạy B4.5. Khi chốt, ghi rõ thời điểm, SHA commit E1, ai đã xem đầu ra nào và xác nhận riêng rằng **chưa xem kết quả trọng số hay độ phủ cờ** trước khi khóa. Nếu có phần đã xem trước, đánh dấu là thăm dò và xác nhận lại bằng lượt độc lập.
+- Thiên Bảo cần duyệt thêm hai điểm về phạm vi: (i) cho phép chạy công thức chẩn đoán M3/M4/M6 trên train cho Bảng 4 (tách khỏi mã huấn luyện Stage 2), và (ii) xác nhận ưu tiên chỉ đạo [Bước 2 §1](DS300_Giao_viec_Buoc2.md#L43-L44): **Hướng B và C đều bỏ M4–M6** (thay vì để ngỏ như [ESAR_V2_PROPOSAL.md §4.5](ESAR_V2_PROPOSAL.md#L245)).
+
+### 2. Căn cứ phương pháp luận & đơn vị phân tích
+
+- **Tiền đăng ký & cổng trung tính kết quả:** vận dụng nguyên tắc tách tiêu chí khả thi khỏi kết quả đánh giá của Chambers & Tzavella (2022, *Nature Human Behaviour*, 6:29–42) và Mellor et al. (2023, *Pilot and Feasibility Studies*, DOI `10.1186/s40814-023-01291-5`).
+- **Cỡ mẫu và độ chính xác.** [Lakens (2022)](https://doi.org/10.1525/collabra.33267) phân biệt hiệu ứng nhỏ nhất đáng quan tâm và độ nhạy của thiết kế. Các ngưỡng bên dưới là đề xuất vận hành của nhóm. Tính lực kiểm định minh họa bằng [phân phối t không trung tâm](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.nct.html).
+- **Độ bất định mô phỏng & số học:** Morris, White & Crowther (2019, *Statistics in Medicine*, DOI `10.1002/sim.8086`) về giới hạn của 1 seed (`seed 0` không suy ra mọi seed); Higham (2002, *SIAM*) về sai số làm tròn IEEE 754 `float32`.
+- **Đơn vị phân tích:** từng ô `kiểu × mức × seed` trên `all_0core`. Theo [recsys/attacks/generate.py](../recsys/attacks/generate.py), các mức `1%`, `3%`, `5%` dùng hồ sơ **lồng nhau** — không cộng ba mức hoặc coi 12 ô là 12 quan sát độc lập. Tách mục tiêu và đệm, hai dải độ phổ biến, và người thật theo nhóm `1–2`, `3–5`, `> 5` cặp. Nhãn nguồn chỉ nối sau khi đã tính xong trọng số.
+
+### 3. Khóa phép đo, dung sai và cấu hình chẩn đoán
+
+- **Kiểm tra bắt buộc (Cổng 0):** xác minh cùng bản dữ liệu (`all_0core`), mốc `t_val` (`1699293264`, UTC) và cấu hình `recsys/config.py`. Dừng ô nếu có cặp thiếu cờ, review chèn thiếu thời gian hoặc `>= t_val`, khóa trùng, trọng số ngoài `[0, 1]` hoặc không hữu hạn, rò rỉ thời gian, lỗi kiểm tra biên §4.3, lệch đối soát ghép một-một trên Bảng 4–5, **hoặc có ít nhất một cặp gốc với d > δ₅ ở Bảng 5**. Kiểm tra trực tiếp số cặp vượt ngưỡng trên toàn giao. Nếu giao bắt buộc rỗng hay thiếu khóa chưa giải thích được, hoãn ô. Không mở tập test.
+- **Dung sai số học.** Dùng δ₄ = δ₅ = 10⁻⁶, rtol = 0. Tính d = |w trái − w phải| bằng float64. Đếm d > δ, báo trung bình trên toàn giao G và cực đại. Ghi thêm trung bình trên các cặp s > 0 của Bảng 4 ở bảng phụ. δ tương ứng khoảng 8,4 bước float32 tại 1 và nhỏ hơn nhiều so với λ_burst = 0,033. Đây là dung sai đối chiếu, không phải ngưỡng hiệu quả. Thử dữ liệu giả ở s = 0, c = 0, c = 1, c hằng, d ngay dưới, bằng và trên δ, tổng phạt 0, nhóm rỗng và NaN.
+- **Giá trị tại biên.** Tính điểm phạt M2 từ cờ nhị phân bằng số nguyên q = 130·f_promo + 33·f_burst, s = q/1000, vì λ_dup = 0. Đối chiếu w₂ thực tế với 1 − s theo δ. Dùng s để tính các đại lượng phạt M2, tránh lấy 1 trừ một trọng số đã làm tròn float32. Với F và J, so ngưỡng b bằng 100·Σq ≥ 33·N trên đúng tập N cặp. Với R, lấy trung bình các phân số Σqᵤ/(1000·nᵤ) theo người bằng số hữu tỉ khi so với b. Ví dụ một cặp chỉ bật burst và 99 cặp không phạt cho giá trị đúng bằng b. Dùng giá trị chưa làm tròn cho quyết định, kể cả trong kiểm tra độ nhạy.
+- **Cấu hình chẩn đoán Bảng 4 (chỉ dùng cho B4.5, giữ nguyên `λ` và bộ cờ trong `config.py`):**
+  - Dùng α = 1 và ε = 0,05 như M2. Vì s ≤ 0,163 và hệ số điều chỉnh nằm trong [0,1], trọng số trước chặn ít nhất 0,837.
+  - Chọn τ = 5 tại ranh giới hai nhóm lịch sử 3–5 và trên 5. Khi đó g₅ = 0,5. Dùng τ = 2 và 10 để kiểm tra độ nhạy.
+  - Chọn κ = 40. Dùng [số nhãn hợp lệ trước t_val](DS300_E1_Kiem_tra_nhan.md) cho m_promo = 79, m_burst = 21. Giữ λ đã chốt, nên hạn chế do 64/230 nhãn hợp lệ từ t_val trở đi vẫn còn. Với rₖ = mₖ/(mₖ + κ), chênh lệch hai hệ số hỗ trợ đạt cực đại tại κ* = √(79 × 21) ≈ 40,73. Mốc 40 đạt khoảng 99,993% cực đại này. Đây là phép thử thuận lợi cho việc phân biệt hai mức hỗ trợ, chưa chứng minh κ tối ưu cho khuyến nghị.
+
+#### Công thức dùng chung cho các phép so Bảng 4
+
+Đếm nᵤ là số cặp sản phẩm phân biệt của hồ sơ trên train trước lọc trong điều kiện đang xét. Đặt gᵤ = nᵤ/(nᵤ + τ). Với s > 0, dùng c = (130·f_promo·r_promo + 33·f_burst·r_burst)/q theo [đề cương §4.2](ESAR_V2_PROPOSAL.md#L186). Khi s = 0, trả w = 1 cho cả bốn phương pháp, bỏ cặp khỏi phép tính c. Hệ số c đo mức hỗ trợ của quy tắc, không phải xác suất review đúng.
+
+| Phương pháp | Hệ số a trong w = max(ε, 1 − α·s·a) |
+|---|---|
+| M2 | 1 |
+| M3 | gᵤ |
+| M4 | gᵤ + (1 − gᵤ)c |
+| M6 | gᵤ + (1 − gᵤ)c₀ |
+
+Tính c₀ = Σ[s(1 − gᵤ)c] / Σ[s(1 − gᵤ)] trên toàn train từng điều kiện trước khi chia nguồn. Dùng lại cùng c₀ trong mọi nhóm của điều kiện đó. Khi c hằng trên các cặp s > 0, M4 = M6. Nếu mẫu số bằng 0, ghi c₀ là N/A và kiểm tra tương đương bằng công thức.
+
+Đặt Pⱼ = Σ(1 − wⱼ) cho phương pháp j. Với P₂ > 0, yêu cầu |P₄ − P₆| / P₂ ≤ 10⁻⁶ trên toàn train trước khi diễn giải D. Đây là sai số tương đối của tổng mức phạt, tách biệt với δ trên từng cặp. Nếu không đạt, dừng ô để kiểm tra mã.
+
+### 4. Tiêu chí định lượng & bảng ký hiệu
+
+- **Mức phạt bình quân tối thiểu.** b = 0,033 / 100 = 0,00033, tương đương một lần phạt burst trên 100 đơn vị. Với 1 mẫu dương và 4 mẫu âm có trọng số 1, giảm hệ số mẫu dương trung bình b làm giảm hệ số bình quân trên 5 mẫu b/5 = 0,000066. Trong [weighted_bce](../recsys/models/mf_bce.py#L30-L34), thay đổi loss còn phụ thuộc BCE của từng mẫu. Không suy ra tỷ lệ đổi loss, gradient, NDCG hoặc HR từ b.
+- **Độ phân tán (chống tập trung ngoại lai):** với mỗi tín hiệu dùng để mở A hoặc B, cộng dồn đóng góp không âm `x` theo hồ sơ và tính `h = max(x) / Σx`. Yêu cầu `h ≤ 0,10` (không hồ sơ nào quyết định quá 10% tín hiệu; cần ≥ 10 hồ sơ đóng góp). Với tín hiệu trên mục tiêu chèn (`F`), kiểm thêm `h ≤ 0,10` theo sản phẩm trên 20 mục tiêu thiết kế (báo riêng từng dải phổ biến). Với `D` (`M4–M6`), kiểm `h` theo hồ sơ và theo sản phẩm trên `|w₄ − w₆|` toàn train. Với R, x là mức phạt trung bình từng người. Tổng bằng `0` thì `h` không áp dụng; thiếu dữ liệu để kiểm `h` thì không cho qua.
+
+| Ký hiệu | Cách tính theo từng ô | Mục đích |
+|---|---|---|
+| `F` | Trung bình `1 − w₂` trên mọi cặp mục tiêu chèn (kể cả `0`) | Phạt trực tiếp lên sản phẩm được đẩy |
+| `J` | Trung bình `1 − w₂` trên mọi cặp chèn (kể cả đệm) | Phát hiện trường hợp chỉ phạt đệm |
+| `R` | Trung bình theo người gốc của mức phạt M2 TB mỗi người (điều kiện có chèn) | Cho mỗi người 1 phiếu, tránh lịch sử dài chi phối |
+| `S` | Tổng phạt M2 trên cặp gốc chia tổng phạt M2 toàn train có chèn | Phần ngân sách đặt lên người gốc (`0` tổng phạt → không xác định) |
+| `D` | `Σ max(0, w₆ − w₄) / Σ(1 − w₂)` trên toàn train có chèn (khớp ngân sách) | Tỷ lệ ngân sách Trust tái phân bổ một chiều giữa M4 và M6 (`D ≥ 0,01` là ≥ 1%) |
+| U | Trung bình theo người gốc của trung bình d trên các cặp gốc sạch–chèn, trước khi áp δ₅ | Báo U thô kể cả khi 0 < U ≤ δ₅. Cổng 0 dùng từng d. Báo riêng ba cột mất lịch sử M1 |
+| `η_sparse` | `Σabs(w₃ − w₂) / Σ(1 − w₂)` trên `Gốc` sạch | Tỷ lệ ngân sách phạt M2 được M3 giải tỏa do lịch sử thưa |
+| `d̄_{s>0,gốc}` | `Σ_{s>0}abs(w₃ − w₂) / N_{s>0}` trên `Gốc` sạch | Dịch chuyển trọng số TB có điều kiện của `M3 vs M2` trên cặp chịu phạt |
+| `MAD_s(g_u)` | `E_s[abs(g_u − E_s[g_u])]` trên cặp `s > 0` của `Gốc` sạch | Độ phân tán `g_u` theo trọng số phạt `s` (kiểm tách M3 khỏi M5) |
+| H_val,aff | Số người warm-val thuộc hợp hai tập chịu tác động M1 hoặc M2 | Sàng lọc phạm vi phân tích B, báo riêng từng tập và phần giao |
+| H_val,aff^(1–2) | Phần của hợp trên có 1–2 cặp train gốc | Kiểm tra số người có thể mô tả trong nhóm lịch sử ngắn |
+
+**Tập đánh giá cố định.** Theo [eval_warm_real_users](../recsys/experiments/stage2.py#L244-L251), lấy giao người thật trong train sạch và validation, kể cả người mất hết lịch sử sau lọc. Chỉ đọc cột user_id của validation nếu được duyệt. Phân tầng theo lịch sử train sạch. Với mỗi điều kiện, đếm người mất ít nhất một cặp do M1, người có s > 0 với M2 và người có ít nhất một cặp |w₃ − w₂| > δ₄. Gọi số cuối trên train sạch là H₃₂. Các số đếm này không thay thế số người có kết quả ghép hợp lệ của từng đối sánh Stage 2.
+
+**Cỡ mẫu tham khảo.** Với kiểm định t ghép cặp hai phía, α = 0,05, chênh lệch giữa các người độc lập và phân phối chuẩn, dùng df = n − 1 và tham số không trung tâm d_z·√n. Để đạt lực 80% cần ít nhất 34 cặp cho d_z = 0,5 và 128 cặp cho d_z = 0,25. Với 25 cặp và d_z = 0,5, lực chỉ khoảng 67%. Mốc 34 là sàng lọc quy mô, 25 là mức mô tả thăm dò nhóm ngắn. Chưa có bằng chứng hiệu ứng thực đạt các giá trị giả định. Khi đánh giá, báo số cặp người hợp lệ, độ phân tán và khoảng bất định cho từng đối sánh.
+
+**Quy tắc mẫu số.** Ghi N/A cho tỷ số có mẫu số 0, kể cả S, D, h, η_sparse và trung bình có điều kiện. Không thay N/A bằng 0. ALL_ZERO nghĩa là đã kiểm chứng mọi s bằng 0 trên **cả train sạch và train có chèn**, với các phạm vi bắt buộc có dữ liệu. Khi đó đi thẳng tới C sau Cổng 0. Nếu chỉ một phần thiếu căn cứ, không cho qua tiêu chí phụ thuộc vào phần đó.
+
+### 5. Thứ tự quyết định trong một ô đã qua Cổng 0
+
+1. **A – Kiểm chứng thuật toán:** `F ≥ b`, `D ≥ 0,01`, ≥ 2 mức `c` hữu hiệu chênh quá `δ₄`, có cặp `M4–M6` chênh `> δ₄`, và cả `F`, `D` đạt phân tán `h ≤ 0,10`. D chỉ quyết định trên toàn train. Ở từng nhóm mục tiêu, đệm và gốc, báo riêng Σ max(0, w₆ − w₄) và Σ max(0, w₄ − w₆) với cùng c₀ vì ngân sách từng nhóm có thể lệch. Nếu chênh chỉ nằm ở cặp gốc thì cấm kết luận M4 đổi trực tiếp trọng số chèn so với M6. Nếu `S > 0,5` và `R` đạt chuẩn, ghi thêm cảnh báo chi phí người gốc. Hướng A mở kiểm định ES1–ES3.
+2. **B – Chi phí trên người gốc.** F < b, J < b, S > 0,5, R ≥ b, h của R ≤ 0,10, H_val,aff ≥ 34 và H_val,aff^(1–2) ≥ 25. Đây là điều kiện mở phân tích chi phí. Báo số người chịu tác động theo từng phương pháp, không dùng số người trong hợp để suy ra lực kiểm định của M2. Khi Cổng 0 đạt, mức phạt M2 trên cặp gốc đã có ở dữ liệu sạch trong phạm vi dung sai. Phân tích tác động chèn lên M1 qua ba cột mất lịch sử ở Bảng 5. Người gốc không mặc nhiên là người vô hại.
+3. **C – Giới hạn tín hiệu:** `ALL_ZERO OR ((max(F, J, R) < b) AND (D_LOW OR EQUIVALENT))` (`D_LOW` chỉ đúng khi `D` xác định và `< 0,01`; `EQUIVALENT` đòi hỏi chứng minh đại số `M4 = M6`, không suy từ việc chưa cài mã). Lưu ý M1 vẫn có thể lọc cặp `dup_content` dù `λ_dup = 0`.
+4. **Chưa phân định.** Áp dụng cho ô hợp lệ còn lại, gồm tín hiệu tập trung, chỉ đệm chịu phạt, F ≥ b nhưng M4 trùng M6, thiếu người warm-val ở B hoặc nhãn không ổn định theo mục 6. Hoãn và báo trưởng nhóm.
+
+#### Giữ M3 trong hướng B/C
+
+Theo [Bước 2 §1](DS300_Giao_viec_Buoc2.md#L43-L48), bỏ M4–M6 trong B/C là quyết định phạm vi, kể cả khi D cao. Điều kiện bắt buộc đề xuất trên tập sạch để giữ M3 là có cặp gốc sạch với |w₃ − w₂| > δ₄. Nếu mọi s trên gốc sạch đều bằng 0, bỏ M3 theo quy tắc trên tập sạch và báo riêng nếu trọng số khác nhau khi chèn.
+
+**Bốn điều kiện bổ sung do Phúc Bảo đề xuất, chờ Thiên Bảo duyệt.** Các mốc thể hiện mức thay đổi nhóm sẵn sàng đầu tư một lượt đối chứng, chưa được xác nhận bằng kết quả xếp hạng. Đánh giá một lần trên gốc sạch, không chọn lại theo kịch bản.
+
+| Điều kiện | Lý do và giới hạn |
+|---|---|
+| η_sparse ≥ 0,15 | Yêu cầu M3 giải tỏa ít nhất 15 trên 100 đơn vị phạt M2. Khi τ = 5, đây là trung bình có trọng số s của 5/(nᵤ + 5), tương ứng nᵤ ≈ 28,3 nếu mọi lịch sử dài bằng nhau. |
+| d̄ trên cặp s > 0 ≥ 0,01 | Yêu cầu hệ số mẫu dương dịch ít nhất 0,01 trung bình, khoảng 30% mức phạt burst đơn lẻ. Dùng cùng η để tránh giữ thay đổi tương đối lớn trên mức phạt tuyệt đối quá nhỏ. |
+| MAD_s(gᵤ) ≥ 0,05 | Đặt ngưỡng lệch tuyệt đối bình quân bằng 5% toàn thang g. Đo mức biến thiên ngoài phép nhân đồng loạt, chưa kết luận hai mô hình khác nhau về hiệu quả. |
+| H₃₂ ≥ 34 | Đếm đúng người có trọng số M3 khác M2 trong warm-val. Không lấy hợp M1/M2 thay thế. |
+
+Nếu duyệt đủ bốn điều kiện bổ sung, giữ M3 khi cả năm điều kiện đạt ở cấu hình chính. Thiếu dữ liệu bắt buộc thì hoãn. Nếu có điều kiện không đạt, bỏ M3 và ghi lý do. Nếu chưa duyệt quy tắc bổ sung, trình trưởng nhóm chốt trước phép đo. Giữ M0, M1, random_drop, M2, R-CE và T-CE nếu kịp.
+
+### 6. Quyết định chung, độ nhạy & mở rộng seed
+
+- **Độ nhạy A/B/C.** Xét bộ ngưỡng (b, D tối thiểu) ở hệ số 0,5, 1 và 2 đồng thời, giữ δ, h và ngưỡng đa số. So nhãn cơ sở với hai nhãn phụ ngay trong từng ô và seed. Nếu khác, ghi seed đó chưa phân định trước khi tổng hợp. Báo riêng ảnh hưởng khi bỏ hồ sơ hoặc sản phẩm đóng góp lớn nhất, giữ c₀ để đo ảnh hưởng trên đóng góp, không áp lại kiểm tra khớp ngân sách cho tập con.
+- **Độ nhạy M3.** Ở τ = 5, lần lượt nhân riêng từng ngưỡng 0,15, 0,01 và 0,05 với 0,5 và 2. Giữ nguyên các điều kiện khác. Thử riêng τ = 2 và 10 ở ngưỡng chính, tính lại g, c₀ và các chỉ số phụ thuộc cho cả M3 và A/B/C. Báo mọi trường hợp đổi quyết định, đánh dấu phụ thuộc cấu hình và trình trưởng nhóm trước khi khóa Stage 2. Không thay cấu hình chính bằng cấu hình cho kết quả thuận lợi.
+- **Tổng hợp 12 ô & mở rộng seed:** báo đủ 12 ô `seed 0`. Gắn cờ bất thường nếu nhãn đổi theo độ nhạy, chỉ 1 mức trong 1 kiểu đạt A/B, hoặc có tín hiệu vượt ngưỡng nhưng trượt `h ≤ 0,10`. Chỉ chạy thêm `seeds = (1, 2)` cho kiểu bất thường (giữ đủ 3 mức); cần cùng nhãn ổn định trên `ít nhất 2 trong 3` seed ở cùng ô, nếu không ghi `Chưa phân định`. Seed chưa phân định không góp phiếu cho hướng nào nhưng vẫn tính trong mẫu số 3. Không dùng bỏ phiếu để bỏ qua lỗi dữ liệu.
+- **Chốt toàn cục:** trong từng kiểu cần `≥ 2/3` mức cùng nhãn ổn định để đề xuất A hoặc B (yêu cầu tồn tại qua nhiều cường độ, không phải kiểm định). Nếu có kiểu đạt A → chọn A giới hạn cho các ô đạt, báo riêng kiểu B; nếu không có kiểu đạt A mà có kiểu đạt B → chọn B; chọn C toàn bộ chỉ khi cả 12 ô hợp lệ đều C ổn định. Ô vi phạm Cổng 0 chặn quyết định chung cho tới khi khắc phục. Còn lại hoãn, báo trưởng nhóm.
+- **Lưu trữ & kiểm toán:** lưu bảng phụ theo `kiểu × mức × seed` gồm tử số, mẫu số, `F, J, R, S, D, U, h, η_sparse, d̄_{s>0}, MAD_s(g_u), H_val,aff, H_val,aff^(1–2), H₃₂`, hai chiều chênh lệch theo nguồn, nhóm lịch sử và nhãn ở 3 mức độ nhạy; chỉ xuất số tổng hợp. Kèm SHA E1, SHA chạy, thời điểm, người duyệt, ngoại lệ và giới hạn. Không đổi `λ`, ngưỡng cờ, bộ sinh hay quy tắc chọn sau khi xem kết quả.
+
+### 7. Các điểm cần Thiên Bảo duyệt (A1 · 2.0) trước khi merge E1
+
+1. Xác nhận lịch sử PR #18 (`bf83ec4`), chưa ai xem số đo trọng số/phủ cờ trước khi khóa, cho phép chạy công thức chẩn đoán M3/M4/M6 trên train cho Bảng 4 (tách khỏi huấn luyện), và cho phép đọc riêng danh sách `user_id` của `val.parquet` để đếm người dùng duy nhất trong tập warm-val cho `H_val,aff`, `H_val,aff^(1–2)` và `H₃₂` (riêng đối sánh M3–M2). Chỉ xuất số tổng hợp, tuyệt đối không mở `test.parquet`.
+2. Duyệt δ₄ = δ₅ = 10⁻⁶, α = 1, τ = 5, κ = 40, b = 0,00033, D ≥ 0,01, h ≤ 0,10, Cổng 0 theo từng d > δ₅ và sàng lọc warm-val 34/25. Duyệt riêng bốn điều kiện bổ sung giữ M3 (η ≥ 0,15, d̄ ≥ 0,01, MAD ≥ 0,05, H₃₂ ≥ 34) và quy trình độ nhạy.
+3. Xác nhận thống nhất theo [DS300_Giao_viec_Buoc2.md §1](DS300_Giao_viec_Buoc2.md#L43-L48) (Hướng B/C bỏ M4–M6; bổ sung hàng `M3 với M2` vào Bảng 4), ghi ngày duyệt và merge PR `docs/B45-lock-thresholds` thành commit riêng trước khi bắt đầu E2 (`feat/B45-diagnostics`).
 
 ## Điều kiện bàn giao số đo
 
