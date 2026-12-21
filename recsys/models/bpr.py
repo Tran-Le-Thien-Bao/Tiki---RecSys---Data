@@ -7,7 +7,15 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from recsys.models._torch_mf import MFEmbeddings, extract_positives, sample_negatives, set_torch_deterministic
+from recsys.models._torch_mf import (
+    VALID_DEVICES,
+    MFEmbeddings,
+    extract_positives,
+    positive_keys,
+    resolve_device,
+    sample_negatives,
+    set_torch_deterministic,
+)
 from recsys.models.base import Recommender
 
 log = logging.getLogger(__name__)
@@ -30,6 +38,7 @@ class BPR(Recommender):
         weight_decay: float = 0.0,
         epochs: int = 20,
         batch_size: int = 1024,
+        device: str = "cpu",
     ) -> None:
         super().__init__()
         self.factors = int(factors)
@@ -37,17 +46,23 @@ class BPR(Recommender):
         self.weight_decay = float(weight_decay)
         self.epochs = int(epochs)
         self.batch_size = int(batch_size)
+        if device not in VALID_DEVICES:
+            raise ValueError(f"device phải thuộc {VALID_DEVICES}, nhận {device!r}")
+        self.device = device
+        self.device_used: str | None = None   # thiết bị thực tế sau fit ('cpu' | 'cuda'), ghi vào summary
         self._model: MFEmbeddings | None = None
 
     def _fit(self, R, train, item_features, seed):
-        set_torch_deterministic(seed)
+        dev = resolve_device(self.device)
+        set_torch_deterministic(seed, dev)
         rng = np.random.default_rng(seed)
 
         n_users, n_items = R.shape
         u_pos, i_pos, w_pos = extract_positives(R)
         n_pos = len(u_pos)
+        pos_keys = positive_keys(R)
 
-        model = MFEmbeddings(n_users, n_items, self.factors)
+        model = MFEmbeddings(n_users, n_items, self.factors).to(dev)
         opt = torch.optim.Adam(model.parameters(), lr=self.lr, weight_decay=self.weight_decay)
 
         for _ in range(self.epochs):
@@ -57,12 +72,12 @@ class BPR(Recommender):
                 bu = u_pos[idx]
                 bi = i_pos[idx]
                 bw = w_pos[idx]
-                bj = sample_negatives(bu, R, n_items, neg_per_pos=1, rng=rng).ravel()
+                bj = sample_negatives(bu, R, n_items, neg_per_pos=1, rng=rng, pos_keys=pos_keys).ravel()
 
-                u_t = torch.from_numpy(bu)
-                i_t = torch.from_numpy(bi)
-                j_t = torch.from_numpy(bj)
-                w_t = torch.from_numpy(bw)
+                u_t = torch.from_numpy(bu).to(dev)
+                i_t = torch.from_numpy(bi).to(dev)
+                j_t = torch.from_numpy(bj).to(dev)
+                w_t = torch.from_numpy(bw).to(dev)
 
                 opt.zero_grad()
                 pos_s = model.predict_pair(u_t, i_t)
@@ -72,7 +87,8 @@ class BPR(Recommender):
                 opt.step()
 
         self._model = model
-        log.debug("BPR xong %d epoch", self.epochs)
+        self.device_used = dev.type
+        log.debug("BPR xong %d epoch trên %s", self.epochs, dev.type)
 
     def _score(self, user_idx, item_idx):
         assert self._model is not None

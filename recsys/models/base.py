@@ -6,7 +6,7 @@ Phần ánh xạ id ↔ chỉ số, dựng ma trận R (có trọng số), loạ
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
@@ -93,9 +93,20 @@ class Recommender(ABC):
         return out
 
     # ------------------------------------------------------------ recommend
-    def recommend(self, user_ids: Sequence[int], k: int, exclude_seen: bool = True) -> dict[int, list[int]]:
-        """Top-k product_id cho mỗi user. Loại sản phẩm đã có trong train nếu exclude_seen.
-        User cold với mô hình không hỗ trợ cold → danh sách rỗng. Hòa điểm: ưu tiên product_id nhỏ hơn."""
+    def recommend(
+        self,
+        user_ids: Sequence[int],
+        k: int,
+        exclude_seen: bool = True,
+        exclude_history: Mapping[int, Iterable[int]] | None = None,
+    ) -> dict[int, list[int]]:
+        """Top-k product_id cho mỗi user. Hòa điểm: ưu tiên product_id nhỏ hơn.
+
+        - `exclude_seen`: loại sản phẩm user có trong ma trận R đã fit.
+        - `exclude_history`: {user_id: các product_id} lịch sử train GỐC (trước khi lọc); nếu có thì loại thêm
+          các sản phẩm này, kể cả khi user đã mất hết tương tác sau lọc (Popular/LightFM coi user đó là cold).
+          None = hành vi cũ.
+        User cold với mô hình không hỗ trợ cold → danh sách rỗng."""
         self._check_fitted()
         user_ids = [int(u) for u in user_ids]
         scores = self.score(user_ids)
@@ -110,6 +121,10 @@ class Recommender(ABC):
             if exclude_seen and uidx is not None:
                 seen = self.R.indices[self.R.indptr[uidx]: self.R.indptr[uidx + 1]]
                 s[seen] = -np.inf
+            if exclude_history is not None:
+                hist = [self.item_index[int(p)] for p in exclude_history.get(u, ()) if int(p) in self.item_index]
+                if hist:
+                    s[hist] = -np.inf
             valid = np.flatnonzero(np.isfinite(s))
             if len(valid) == 0:
                 result[u] = []

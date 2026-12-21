@@ -12,7 +12,15 @@ import torch
 import torch.nn.functional as F
 
 from recsys import config
-from recsys.models._torch_mf import MFEmbeddings, extract_positives, sample_negatives, set_torch_deterministic
+from recsys.models._torch_mf import (
+    VALID_DEVICES,
+    MFEmbeddings,
+    extract_positives,
+    positive_keys,
+    resolve_device,
+    sample_negatives,
+    set_torch_deterministic,
+)
 from recsys.models.base import Recommender
 
 log = logging.getLogger(__name__)
@@ -52,6 +60,7 @@ class MFBCE(Recommender):
         neg_per_pos: int = config.MF_BCE_NEG_PER_POS,
         loss: str = "bce",
         loss_params: dict[str, Any] | None = None,
+        device: str = "cpu",
     ) -> None:
         super().__init__()
         if loss not in VALID_LOSSES:
@@ -64,6 +73,10 @@ class MFBCE(Recommender):
         self.neg_per_pos = int(neg_per_pos)
         self.loss = loss
         self.loss_params: dict[str, Any] = dict(loss_params or {})
+        if device not in VALID_DEVICES:
+            raise ValueError(f"device phải thuộc {VALID_DEVICES}, nhận {device!r}")
+        self.device = device
+        self.device_used: str | None = None   # thiết bị thực tế sau fit ('cpu' | 'cuda'), ghi vào summary
         self._model: MFEmbeddings | None = None
 
     def _fit(self, R, train, item_features, seed):
@@ -71,14 +84,16 @@ class MFBCE(Recommender):
         if self.loss in ("tce", "rce"):
             drop_rate_schedule, tce_loss, rce_loss = _load_denoise_funcs()
 
-        set_torch_deterministic(seed)
+        dev = resolve_device(self.device)
+        set_torch_deterministic(seed, dev)
         rng = np.random.default_rng(seed)
 
         n_users, n_items = R.shape
         u_pos, i_pos, w_pos = extract_positives(R)
         n_pos = len(u_pos)
+        pos_keys = positive_keys(R)
 
-        model = MFEmbeddings(n_users, n_items, self.factors)
+        model = MFEmbeddings(n_users, n_items, self.factors).to(dev)
         opt = torch.optim.Adam(model.parameters(), lr=self.lr, weight_decay=self.weight_decay)
 
         step = 0
@@ -91,7 +106,7 @@ class MFBCE(Recommender):
                 bw = w_pos[idx]
                 b_len = len(idx)
 
-                neg = sample_negatives(bu, R, n_items, self.neg_per_pos, rng)
+                neg = sample_negatives(bu, R, n_items, self.neg_per_pos, rng, pos_keys=pos_keys)
                 u_all = np.concatenate([bu, np.repeat(bu, self.neg_per_pos)])
                 i_all = np.concatenate([bi, neg.ravel()])
                 y_all = np.concatenate([
@@ -103,10 +118,10 @@ class MFBCE(Recommender):
                     np.ones(b_len * self.neg_per_pos, dtype=np.float32),
                 ])
 
-                u_t = torch.from_numpy(u_all)
-                i_t = torch.from_numpy(i_all)
-                y_t = torch.from_numpy(y_all)
-                w_t = torch.from_numpy(w_all)
+                u_t = torch.from_numpy(u_all).to(dev)
+                i_t = torch.from_numpy(i_all).to(dev)
+                y_t = torch.from_numpy(y_all).to(dev)
+                w_t = torch.from_numpy(w_all).to(dev)
 
                 opt.zero_grad()
                 logits = model.predict_pair(u_t, i_t)
@@ -123,7 +138,8 @@ class MFBCE(Recommender):
                 step += 1
 
         self._model = model
-        log.debug("MFBCE(%s) xong %d epoch (%d bước)", self.loss, self.epochs, step)
+        self.device_used = dev.type
+        log.debug("MFBCE(%s) xong %d epoch (%d bước) trên %s", self.loss, self.epochs, step, dev.type)
 
     def _score(self, user_idx, item_idx):
         assert self._model is not None

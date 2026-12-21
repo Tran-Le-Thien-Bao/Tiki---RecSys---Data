@@ -222,6 +222,7 @@ def run_single_config(
         "config": cfg.to_dict(),
         "effective_params": effective_params,
         "git_commit": _current_git_commit(),
+        "device": getattr(model, "device_used", None) or "cpu",
         "n_users": int(len(pu)),
         "mean": {c: float(pu[c].mean()) for c in pu.columns if "@" in c},
         "elapsed_s": round(time.perf_counter() - t0, 3),
