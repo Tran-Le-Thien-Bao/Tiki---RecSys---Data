@@ -401,6 +401,7 @@ def test_runner_records_effective_params_git_commit_and_validates_resume(tmp_pat
     expected_params = {**recsys_config.MF_BCE_PARAMS, "epochs": 1}
     assert out1["effective_params"] == expected_params
     assert isinstance(out1["git_commit"], str) and len(out1["git_commit"]) > 0
+    assert out1["device"] == "cpu"   # 2.2: ghi thiết bị thực tế của lượt chạy
 
     run_dir = res_root / "stage1" / cfg.run_id
     saved = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
