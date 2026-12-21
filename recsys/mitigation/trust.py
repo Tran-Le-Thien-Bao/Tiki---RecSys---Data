@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from recsys import config
+from recsys.mitigation.esar import ESAR_MITIGATIONS, esar_weight
 from recsys.mitigation.flags import flag_reviews, flags_by_pair
 
 
@@ -72,4 +73,6 @@ def apply_mitigation(train: pd.DataFrame, mitigation: str | None) -> tuple[pd.Da
         return hard_filter(train), None
     if mitigation == "trust":
         return train, trust_weight(train)
+    if mitigation in ESAR_MITIGATIONS:
+        return train, esar_weight(train, mitigation)
     raise ValueError(f"biện pháp không hợp lệ: {mitigation!r}")

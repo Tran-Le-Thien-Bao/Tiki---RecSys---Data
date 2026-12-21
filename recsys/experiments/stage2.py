@@ -44,6 +44,7 @@ from recsys.attacks.generate import (
 )
 from recsys.evaluation.metrics import evaluate, hit_at_k, truth_from_df
 from recsys.evaluation.results import hash_user, save_run
+from recsys.mitigation.esar import esar_params
 from recsys.mitigation.trust import apply_mitigation, attach_flags, pair_flags
 from recsys.models.base import Recommender
 from recsys.schema import RunConfig, validate_per_user
@@ -419,17 +420,23 @@ def run_config(
 ) -> dict[str, Any]:
     """Huấn luyện + đánh giá một cấu hình giai đoạn 2, lưu bằng save_run(stage='stage2', ...).
 
-    Bỏ qua nếu đã có summary.json (resume).
+    Bỏ qua nếu đã có summary.json (resume) và tham số ESAR trong đó khớp config hiện tại.
     """
     if cfg.eval_split not in VALID_EVAL_SPLITS:
         raise ValueError(f"eval_split phải thuộc {VALID_EVAL_SPLITS}, nhận {cfg.eval_split!r}")
+
+    mitigation_params = esar_params(cfg.mitigation)
+    if mitigation_params is not None and cfg.eval_split == "test" and config.ESAR_IS_PROVISIONAL:
+        raise RuntimeError("Tham số ESAR còn tạm: chốt trên validation trước khi chạy test")
 
     root_path = Path(root)
     summary_file = root_path / cfg.stage / cfg.run_id / "summary.json"
     if skip_existing and summary_file.exists():
         cached = json.loads(summary_file.read_text(encoding="utf-8"))
-        cached["skipped"] = True
-        return cached
+        # Tham số ESAR không nằm trong run_id: đổi τ, κ, α, c0 thì phải chạy lại, không trả kết quả cũ
+        if cached.get("mitigation_params") == mitigation_params:
+            cached["skipped"] = True
+            return cached
 
     effective_t_val = (
         int(t_val)
@@ -500,6 +507,7 @@ def run_config(
     summary: dict[str, Any] = {
         "run_id": cfg.run_id,
         "config": cfg.to_dict(),
+        "mitigation_params": mitigation_params,
         "t_val": effective_t_val,
         "n_eval_users": int(len(per_user)),
         "n_train_fit": int(len(train_fit)),
