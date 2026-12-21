@@ -7,16 +7,17 @@ import torch.nn.functional as F
 
 
 def rce_loss(logits: torch.Tensor, labels: torch.Tensor, beta: float = 1.0) -> torch.Tensor:
-    """R-CE: BCE nhân trọng số sigmoid(logit)^beta vào mẫu dương (label=1), mẫu âm giữ trọng số 1."""
+    """R-CE (Wang et al. 2021, eq. 6): nhân trọng số p^beta cho mẫu dương, (1-p)^beta cho mẫu âm."""
     if beta < 0:
         raise ValueError(f"beta phải >= 0, nhận {beta!r}")
     if logits.numel() == 0:
         return logits.sum() * 0.0
 
     per_sample = F.binary_cross_entropy_with_logits(logits, labels, reduction="none")
-    probs = torch.sigmoid(logits).detach().clamp(min=1e-6)
-    pos_w = probs.pow(float(beta))
-    sample_w = torch.where(labels > 0.5, pos_w, torch.ones_like(pos_w))
+    probs = torch.sigmoid(logits).detach()
+    pos_w = probs.clamp(min=1e-6).pow(float(beta))
+    neg_w = (1.0 - probs).clamp(min=1e-6).pow(float(beta))
+    sample_w = torch.where(labels > 0.5, pos_w, neg_w)
     return (per_sample * sample_w).mean()
 
 

@@ -52,6 +52,25 @@ def test_rce_downweights_low_prob_positives():
     assert (bce_noisy - rce_noisy) > (bce_clean - rce_clean)
 
 
+def test_rce_downweights_high_prob_negatives():
+    # Hai mẫu âm (label=0): mẫu logit=+3 (p cao -> (1-p)^beta nhỏ) và mẫu logit=-3 (p thấp -> (1-p)^beta lớn)
+    logits_high_p = torch.tensor([3.0], dtype=torch.float32)
+    logits_low_p = torch.tensor([-3.0], dtype=torch.float32)
+    labels = torch.tensor([0.0], dtype=torch.float32)
+
+    beta = 1.0
+    bce_high_p = F.binary_cross_entropy_with_logits(logits_high_p, labels)
+    rce_high_p = rce_loss(logits_high_p, labels, beta=beta)
+    bce_low_p = F.binary_cross_entropy_with_logits(logits_low_p, labels)
+    rce_low_p = rce_loss(logits_low_p, labels, beta=beta)
+
+    expected_high_p = bce_high_p * (1.0 - torch.sigmoid(logits_high_p)) ** beta
+    expected_low_p = bce_low_p * (1.0 - torch.sigmoid(logits_low_p)) ** beta
+    assert torch.allclose(rce_high_p, expected_high_p, atol=1e-6)
+    assert torch.allclose(rce_low_p, expected_low_p, atol=1e-6)
+    assert (bce_high_p - rce_high_p) > (bce_low_p - rce_low_p)
+
+
 def test_mfbce_and_stage2_rce_interface(toy_interactions):
     model = stage2.model_for(RunConfig(stage="stage2", model="mf_bce", mitigation="rce"))
     assert isinstance(model, MFBCE)
