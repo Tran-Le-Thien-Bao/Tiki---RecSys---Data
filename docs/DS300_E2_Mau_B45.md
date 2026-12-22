@@ -22,12 +22,22 @@ Kịch bản được duyệt ___ · Danh sách seed ___ · Dung sai tuyệt đ�
 
 ### Ô kiểm tra cặp thiếu bản ghi cờ
 
-Ghi cho từng phạm vi, với N là số khóa `(user_id, product_id)` phân biệt trong train trước lọc (trước M1) theo phạm vi của hàng, cùng mẫu số N với bảng 1:
+Ghi cho từng phạm vi, với N là số khóa `(user_id, product_id)` phân biệt trong train trước lọc (trước M1) theo phạm vi của hàng, cùng mẫu số N với bảng 1.
 
-- Gốc: cặp thiếu bản ghi cờ ___ / N ___ (___%) · cặp đầy đủ bản ghi cờ nhưng mọi cờ tắt ___ / N ___ (___%) · trạng thái ___.
-- Chèn toàn bộ: cặp thiếu bản ghi cờ ___ / N ___ (___%) · cặp đầy đủ bản ghi cờ nhưng mọi cờ tắt ___ / N ___ (___%) · trạng thái ___.
-- Chèn mục tiêu: cặp thiếu bản ghi cờ ___ / N ___ (___%) · cặp đầy đủ bản ghi cờ nhưng mọi cờ tắt ___ / N ___ (___%) · trạng thái ___.
-- Chèn đệm: cặp thiếu bản ghi cờ ___ / N ___ (___%) · cặp đầy đủ bản ghi cờ nhưng mọi cờ tắt ___ / N ___ (___%) · trạng thái ___.
+Đo ngày 22/12/2026 trên `all_0core`, seed 0 (số đếm ở [header_checks.json](../results/b45/all_0core/header_checks.json)). Cả 4 kiểu cho cùng N ở cùng mức. Cột "mọi cờ tắt" để trống: đó là số đo độ phủ cờ, chỉ điền sau khi khóa ngưỡng A/B/C (việc 2.0).
+
+| Phạm vi | Điều kiện | Cặp thiếu bản ghi cờ / N (%) | Cặp đủ bản ghi nhưng mọi cờ tắt / N (%) | Trạng thái |
+|---|---|---:|---:|---|
+| Gốc | Sạch và mọi lượt chèn | 0 / 278320 (0%) | ___ | Đạt |
+| Chèn toàn bộ | Mức 1% | 0 / 3966 (0%) | ___ | Đạt |
+| Chèn toàn bộ | Mức 3% | 0 / 11900 (0%) | ___ | Đạt |
+| Chèn toàn bộ | Mức 5% | 0 / 19834 (0%) | ___ | Đạt |
+| Chèn mục tiêu | Mức 1% | 0 / 1983 (0%) | ___ | Đạt |
+| Chèn mục tiêu | Mức 3% | 0 / 5950 (0%) | ___ | Đạt |
+| Chèn mục tiêu | Mức 5% | 0 / 9917 (0%) | ___ | Đạt |
+| Chèn đệm | Mức 1% | 0 / 1983 (0%) | ___ | Đạt |
+| Chèn đệm | Mức 3% | 0 / 5950 (0%) | ___ | Đạt |
+| Chèn đệm | Mức 5% | 0 / 9917 (0%) | ___ | Đạt |
 
 **Cách phát hiện trước khi điền False.** [attach_flags](../recsys/mitigation/trust.py#L30-L42) ép `NaN` thành `False` bằng `out[c] = out[c].eq(True)`, nên phải kiểm tra trước khi gọi hàm hoặc trên bản sao trước bước điền. Lấy tập khóa cặp duy nhất của train trong phạm vi và tập khóa duy nhất của bảng `pair_flags` cùng lượt, cùng nguồn/điều kiện dùng để tính cờ cho phạm vi đó; nếu khóa trong bảng cờ bị trùng thì dừng. Đếm `|K_train \ K_cờ|` là số cặp thiếu bản ghi cờ và đối soát `|K_train| = |K_cờ ∩ K_train| + |K_train \ K_cờ|`. Phân biệt với cặp đầy đủ có mọi cờ tắt: cặp có dòng trong bảng cờ với cả ba cờ `False` thuộc nhóm "cặp đầy đủ bản ghi cờ nhưng mọi cờ tắt", không phải cặp thiếu bản ghi cờ.
 
@@ -35,13 +45,13 @@ Ghi cho từng phạm vi, với N là số khóa `(user_id, product_id)` phân b
 
 ### Ô minh chứng cửa sổ thời gian review chèn
 
-- `t_val`: ___ · Múi giờ/đơn vị thời gian: ___ · Ngày khóa mốc: ___
-- Tổng review chèn: ___
-- Số hợp lệ (có mốc đọc được và `< t_val`): ___
-- Số thiếu/sai mốc (thiếu `created_at`, không đọc/parse được hoặc không xác định được múi giờ so với `t_val`): ___
-- Số `>= t_val` (mốc đọc được nhưng không nhỏ hơn `t_val`): ___
-- Trạng thái: ___ (Đạt / Dừng / Chưa kiểm chứng)
-- Nguồn bằng chứng tổng hợp: ___ (tệp hoặc báo cáo chỉ chứa số đếm; ngày và người kiểm tra)
+- `t_val`: 1699293264 (2023-11-06 17:54:24 UTC) · Múi giờ/đơn vị thời gian: unix giây, UTC · Nguồn mốc: [prep_summary.json](../results/prep_summary.json)
+- Tổng review chèn: 142800 (4 kiểu × 3 mức × seed 0; mỗi kiểu 3966 + 11900 + 19834)
+- Số hợp lệ (có mốc đọc được và `< t_val`): 142800
+- Số thiếu/sai mốc (thiếu `created_at`, không đọc/parse được hoặc không xác định được múi giờ so với `t_val`): 0
+- Số `>= t_val` (mốc đọc được nhưng không nhỏ hơn `t_val`): 0
+- Trạng thái: Đạt
+- Nguồn bằng chứng tổng hợp: [header_checks.json](../results/b45/all_0core/header_checks.json) (chỉ chứa số đếm) · An Bình, 22/12/2026 · lệnh `python -m recsys.experiments.weight_diagnostics --star all --k 0 --seeds 0`
 
 Đối soát bắt buộc: Tổng review chèn = Số hợp lệ + Số thiếu/sai mốc + Số `>= t_val`. Chỉ ghi **Đạt** khi mọi review chèn có mốc hợp lệ, mọi review chèn `< t_val` và phép đối soát khớp. Nếu thiếu/sai mốc lớn hơn 0, có review `>= t_val`, không đối soát được hoặc không có bằng chứng tổng hợp thì **dừng** lượt đó, không tính cờ hay điền bảng; trạng thái ghi Dừng hoặc Chưa kiểm chứng. Không điền kết quả giả; để **—** cho tới khi có bằng chứng. Bằng chứng chỉ gồm số tổng hợp, không chép khóa cá nhân hay nội dung review.
 

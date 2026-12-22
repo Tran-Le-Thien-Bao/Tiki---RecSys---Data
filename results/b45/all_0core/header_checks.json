@@ -1,0 +1,356 @@
+{
+  "variant": "all_0core",
+  "t_val": 1699293264,
+  "seeds": [
+    0
+  ],
+  "git_commit": "bf83ec4",
+  "passed": true,
+  "runs": {
+    "clean": {
+      "window": null,
+      "scopes": {
+        "goc": {
+          "n_pairs": 278320,
+          "missing": 0
+        },
+        "chen_toan_bo": {
+          "n_pairs": 0,
+          "missing": 0
+        },
+        "chen_muc_tieu": {
+          "n_pairs": 0,
+          "missing": 0
+        },
+        "chen_dem": {
+          "n_pairs": 0,
+          "missing": 0
+        }
+      }
+    },
+    "random_0.01_s0": {
+      "window": {
+        "total": 3966,
+        "valid": 3966,
+        "invalid": 0,
+        "ge_t_val": 0,
+        "status": "Đạt"
+      },
+      "scopes": {
+        "goc": {
+          "n_pairs": 278320,
+          "missing": 0
+        },
+        "chen_toan_bo": {
+          "n_pairs": 3966,
+          "missing": 0
+        },
+        "chen_muc_tieu": {
+          "n_pairs": 1983,
+          "missing": 0
+        },
+        "chen_dem": {
+          "n_pairs": 1983,
+          "missing": 0
+        }
+      }
+    },
+    "random_0.03_s0": {
+      "window": {
+        "total": 11900,
+        "valid": 11900,
+        "invalid": 0,
+        "ge_t_val": 0,
+        "status": "Đạt"
+      },
+      "scopes": {
+        "goc": {
+          "n_pairs": 278320,
+          "missing": 0
+        },
+        "chen_toan_bo": {
+          "n_pairs": 11900,
+          "missing": 0
+        },
+        "chen_muc_tieu": {
+          "n_pairs": 5950,
+          "missing": 0
+        },
+        "chen_dem": {
+          "n_pairs": 5950,
+          "missing": 0
+        }
+      }
+    },
+    "random_0.05_s0": {
+      "window": {
+        "total": 19834,
+        "valid": 19834,
+        "invalid": 0,
+        "ge_t_val": 0,
+        "status": "Đạt"
+      },
+      "scopes": {
+        "goc": {
+          "n_pairs": 278320,
+          "missing": 0
+        },
+        "chen_toan_bo": {
+          "n_pairs": 19834,
+          "missing": 0
+        },
+        "chen_muc_tieu": {
+          "n_pairs": 9917,
+          "missing": 0
+        },
+        "chen_dem": {
+          "n_pairs": 9917,
+          "missing": 0
+        }
+      }
+    },
+    "average_0.01_s0": {
+      "window": {
+        "total": 3966,
+        "valid": 3966,
+        "invalid": 0,
+        "ge_t_val": 0,
+        "status": "Đạt"
+      },
+      "scopes": {
+        "goc": {
+          "n_pairs": 278320,
+          "missing": 0
+        },
+        "chen_toan_bo": {
+          "n_pairs": 3966,
+          "missing": 0
+        },
+        "chen_muc_tieu": {
+          "n_pairs": 1983,
+          "missing": 0
+        },
+        "chen_dem": {
+          "n_pairs": 1983,
+          "missing": 0
+        }
+      }
+    },
+    "average_0.03_s0": {
+      "window": {
+        "total": 11900,
+        "valid": 11900,
+        "invalid": 0,
+        "ge_t_val": 0,
+        "status": "Đạt"
+      },
+      "scopes": {
+        "goc": {
+          "n_pairs": 278320,
+          "missing": 0
+        },
+        "chen_toan_bo": {
+          "n_pairs": 11900,
+          "missing": 0
+        },
+        "chen_muc_tieu": {
+          "n_pairs": 5950,
+          "missing": 0
+        },
+        "chen_dem": {
+          "n_pairs": 5950,
+          "missing": 0
+        }
+      }
+    },
+    "average_0.05_s0": {
+      "window": {
+        "total": 19834,
+        "valid": 19834,
+        "invalid": 0,
+        "ge_t_val": 0,
+        "status": "Đạt"
+      },
+      "scopes": {
+        "goc": {
+          "n_pairs": 278320,
+          "missing": 0
+        },
+        "chen_toan_bo": {
+          "n_pairs": 19834,
+          "missing": 0
+        },
+        "chen_muc_tieu": {
+          "n_pairs": 9917,
+          "missing": 0
+        },
+        "chen_dem": {
+          "n_pairs": 9917,
+          "missing": 0
+        }
+      }
+    },
+    "bandwagon_0.01_s0": {
+      "window": {
+        "total": 3966,
+        "valid": 3966,
+        "invalid": 0,
+        "ge_t_val": 0,
+        "status": "Đạt"
+      },
+      "scopes": {
+        "goc": {
+          "n_pairs": 278320,
+          "missing": 0
+        },
+        "chen_toan_bo": {
+          "n_pairs": 3966,
+          "missing": 0
+        },
+        "chen_muc_tieu": {
+          "n_pairs": 1983,
+          "missing": 0
+        },
+        "chen_dem": {
+          "n_pairs": 1983,
+          "missing": 0
+        }
+      }
+    },
+    "bandwagon_0.03_s0": {
+      "window": {
+        "total": 11900,
+        "valid": 11900,
+        "invalid": 0,
+        "ge_t_val": 0,
+        "status": "Đạt"
+      },
+      "scopes": {
+        "goc": {
+          "n_pairs": 278320,
+          "missing": 0
+        },
+        "chen_toan_bo": {
+          "n_pairs": 11900,
+          "missing": 0
+        },
+        "chen_muc_tieu": {
+          "n_pairs": 5950,
+          "missing": 0
+        },
+        "chen_dem": {
+          "n_pairs": 5950,
+          "missing": 0
+        }
+      }
+    },
+    "bandwagon_0.05_s0": {
+      "window": {
+        "total": 19834,
+        "valid": 19834,
+        "invalid": 0,
+        "ge_t_val": 0,
+        "status": "Đạt"
+      },
+      "scopes": {
+        "goc": {
+          "n_pairs": 278320,
+          "missing": 0
+        },
+        "chen_toan_bo": {
+          "n_pairs": 19834,
+          "missing": 0
+        },
+        "chen_muc_tieu": {
+          "n_pairs": 9917,
+          "missing": 0
+        },
+        "chen_dem": {
+          "n_pairs": 9917,
+          "missing": 0
+        }
+      }
+    },
+    "observed_0.01_s0": {
+      "window": {
+        "total": 3966,
+        "valid": 3966,
+        "invalid": 0,
+        "ge_t_val": 0,
+        "status": "Đạt"
+      },
+      "scopes": {
+        "goc": {
+          "n_pairs": 278320,
+          "missing": 0
+        },
+        "chen_toan_bo": {
+          "n_pairs": 3966,
+          "missing": 0
+        },
+        "chen_muc_tieu": {
+          "n_pairs": 1983,
+          "missing": 0
+        },
+        "chen_dem": {
+          "n_pairs": 1983,
+          "missing": 0
+        }
+      }
+    },
+    "observed_0.03_s0": {
+      "window": {
+        "total": 11900,
+        "valid": 11900,
+        "invalid": 0,
+        "ge_t_val": 0,
+        "status": "Đạt"
+      },
+      "scopes": {
+        "goc": {
+          "n_pairs": 278320,
+          "missing": 0
+        },
+        "chen_toan_bo": {
+          "n_pairs": 11900,
+          "missing": 0
+        },
+        "chen_muc_tieu": {
+          "n_pairs": 5950,
+          "missing": 0
+        },
+        "chen_dem": {
+          "n_pairs": 5950,
+          "missing": 0
+        }
+      }
+    },
+    "observed_0.05_s0": {
+      "window": {
+        "total": 19834,
+        "valid": 19834,
+        "invalid": 0,
+        "ge_t_val": 0,
+        "status": "Đạt"
+      },
+      "scopes": {
+        "goc": {
+          "n_pairs": 278320,
+          "missing": 0
+        },
+        "chen_toan_bo": {
+          "n_pairs": 19834,
+          "missing": 0
+        },
+        "chen_muc_tieu": {
+          "n_pairs": 9917,
+          "missing": 0
+        },
+        "chen_dem": {
+          "n_pairs": 9917,
+          "missing": 0
+        }
+      }
+    }
+  }
+}
