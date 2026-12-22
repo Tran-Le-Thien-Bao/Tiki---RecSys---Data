@@ -1,29 +1,30 @@
 """Chạy một cấu hình thí nghiệm Giai đoạn 2 (2a, 2b, 2c) — dùng chung cho RQ1, RQ2 và RQ4.
 
-Chạy CLI (sau khi B3 đã chốt; mặc định chạy trên validation, chỉ mở test khi đã khóa cấu hình):
+Chạy CLI (mặc định chạy trên validation, chỉ mở test khi đã khóa cấu hình):
     python -m recsys.experiments.stage2 --part 2a --eval-split val
-    python -m recsys.experiments.stage2 --part 2a --eval-split test
+    python -m recsys.experiments.stage2 --part 2a --eval-split val --timing-check --device cpu
 
 Quy ước giao diện (đồng bộ với A2, A3, B4 và B5):
 1. Cờ luôn tính theo đúng thứ tự A2: train_window(real_reviews, t_val) -> gộp fake_reviews
    (assert created_at < t_val) -> flag_reviews() -> attach_flags(). `t_val` bắt buộc.
 2. Biện pháp phòng thủ KHÔNG đọc cột `is_fake`.
-3. `filter` dùng trust.hard_filter (cả 3 cờ), `trust` dùng trust.trust_weight (λ đã chốt).
-4. `tce`/`rce` chỉ hợp lệ với `mf_bce`, truyền loss=cfg.mitigation và loss_params=TCE_PARAMS/RCE_PARAMS.
+3. `filter` dùng trust.hard_filter (cả 3 cờ), `random_drop` loại ngẫu nhiên đúng bằng số cặp `filter` loại,
+   `trust` dùng trust.trust_weight (λ đã chốt).
+4. `tce`/`rce` chỉ hợp lệ với `mf_bce`; báo lỗi ngay nếu `TCE_PARAMS`/`RCE_PARAMS` thiếu hoặc rỗng (`{}`).
 5. Top-K và target_rank dùng `exclude_history` (lịch sử train gốc trước khi lọc). User mất hết lịch sử
-   vẫn được giữ trong mẫu số.
-6. Lưu thêm `per_target_hits.parquet` (tử số, mẫu số và hit_rate theo từng sản phẩm mục tiêu)
-   để tính trung bình đều theo sản phẩm (macro_hit@K).
-7. `per_user.parquet` lưu: recall@10/20, ndcg@10/20, hit@10/20, target_score@0, target_rank@0
-   (hậu tố @0 để đúng quy ước `<metric>@<K>` của schema.validate_per_user).
+   vẫn được giữ trong mẫu số. `run_config` chỉ tính khuyến nghị 1 lần duy nhất.
+6. `skip_existing` kiểm đủ 4 file kết quả (`summary.json`, `per_user.parquet`, `per_user_targets.parquet`,
+   `per_target_hits.parquet`) cùng khớp `effective_params`, `device`, `git_commit`.
 """
 from __future__ import annotations
 
 import argparse
+import functools
 import importlib
 import inspect
 import json
 import logging
+import subprocess
 import sys
 import time
 from collections.abc import Mapping, Sequence
@@ -65,15 +66,59 @@ _DEFAULT_MODEL_PARAMS: dict[str, str] = {
     "lightfm": "LIGHTFM_PARAMS",
 }
 
-STAGE2B_MITIGATIONS: tuple[str, ...] = ("filter", "trust", "tce", "rce")
+_GPU_MODELS: frozenset[str] = frozenset({"mf_bce", "bpr"})
+VALID_DEVICES: tuple[str, ...] = ("cpu", "cuda", "auto")
+
+STAGE2B_MITIGATIONS: tuple[str, ...] = ("filter", "random_drop", "trust", "tce", "rce")
 STAGE2C_MODELS: tuple[str, ...] = ("als", "bpr", "itemknn")
 VALID_EVAL_SPLITS: tuple[str, ...] = ("val", "test")
 
+_REQUIRED_RESULT_FILES: tuple[str, ...] = (
+    "summary.json",
+    "per_user.parquet",
+    "per_user_targets.parquet",
+    "per_target_hits.parquet",
+)
 
-def model_for(cfg: RunConfig) -> Recommender:
-    """Tạo mô hình với tham số đã chốt trong config.py (cfg.params ghi đè nếu có).
 
-    mitigation 'tce'/'rce' chỉ hợp lệ với model 'mf_bce': MFBCE(loss=..., loss_params=config.TCE_*/RCE_*).
+@functools.lru_cache(maxsize=1)
+def _current_git_commit() -> str:
+    """Mã commit Git đang chạy (truy vết trong summary.json); trả 'unknown' nếu không có git."""
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"],
+            cwd=config.ROOT,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
+def _resolve_expected_device(model_name: str, device: str | None) -> str:
+    """Thiết bị thực tế dự kiến ('cpu' | 'cuda') cho một mô hình; chỉ mf_bce/bpr hỗ trợ GPU."""
+    if model_name not in _GPU_MODELS:
+        return "cpu"
+    req = device or "cpu"
+    if req not in VALID_DEVICES:
+        raise ValueError(f"device phải thuộc {VALID_DEVICES}, nhận {req!r}")
+    if req == "cpu":
+        return "cpu"
+    if req == "cuda":
+        return "cuda"
+    # req == "auto"
+    try:
+        import torch
+        return "cuda" if torch.cuda.is_available() else "cpu"
+    except ImportError:
+        return "cpu"
+
+
+def resolve_effective_params(cfg: RunConfig, device: str | None = None) -> dict[str, Any]:
+    """Trả về tham số thực tế (đã chuẩn hóa JSON) sau khi áp mặc định config.py, mitigation và device.
+
+    Báo ValueError ngay nếu chạy `tce`/`rce` trên mô hình khác `mf_bce` hoặc khi `TCE_PARAMS`/`RCE_PARAMS`
+    thiếu hoặc rỗng (`{}`).
     """
     if cfg.model not in _MODEL_SPECS:
         raise ValueError(f"Mô hình không hợp lệ: {cfg.model!r}")
@@ -89,13 +134,39 @@ def model_for(cfg: RunConfig) -> Recommender:
         params.update(getattr(config, attr))
 
     if cfg.mitigation in ("tce", "rce"):
-        params["loss"] = cfg.mitigation
         lp_attr = "TCE_PARAMS" if cfg.mitigation == "tce" else "RCE_PARAMS"
-        params["loss_params"] = dict(getattr(config, lp_attr, {}))
+        override_lp = (cfg.params or {}).get("loss_params")
+        chosen_lp = override_lp if override_lp is not None else getattr(config, lp_attr, None)
+        if not isinstance(chosen_lp, dict) or len(chosen_lp) == 0:
+            raise ValueError(
+                f"config.{lp_attr} đang thiếu hoặc rỗng ({{}}) khi chạy biện pháp {cfg.mitigation!r}; "
+                "cần chốt siêu tham số trước khi chạy."
+            )
+        params["loss"] = cfg.mitigation
+        params["loss_params"] = dict(chosen_lp)
 
     if cfg.params:
         params.update(cfg.params)
 
+    # Chỉ truyền `device` cho các mô hình PyTorch hỗ trợ CUDA (mf_bce, bpr)
+    if cfg.model in _GPU_MODELS:
+        dev = device if device is not None else params.get("device", "cpu")
+        if dev not in VALID_DEVICES:
+            raise ValueError(f"device phải thuộc {VALID_DEVICES}, nhận {dev!r}")
+        params["device"] = dev
+    else:
+        params.pop("device", None)
+
+    return json.loads(json.dumps(params, sort_keys=True))
+
+
+def model_for(cfg: RunConfig, device: str | None = None) -> Recommender:
+    """Tạo mô hình với tham số đã chốt trong config.py (cfg.params ghi đè nếu có).
+
+    mitigation 'tce'/'rce' chỉ hợp lệ với model 'mf_bce' và bắt buộc `TCE_PARAMS`/`RCE_PARAMS` khác rỗng.
+    `device` chỉ truyền cho các mô hình PyTorch (`mf_bce`, `bpr`).
+    """
+    params = resolve_effective_params(cfg, device=device)
     mod_path, cls_name = _MODEL_SPECS[cfg.model]
     mod = importlib.import_module(mod_path)
     cls = getattr(mod, cls_name)
@@ -109,6 +180,7 @@ def _flag_and_mitigate(
     *,
     t_val: int,
     fake_reviews: pd.DataFrame | None = None,
+    seed: int = 0,
 ) -> tuple[pd.DataFrame, np.ndarray | None, pd.DataFrame]:
     """Bước 2–3: cắt cửa sổ thời gian (t_val), gắn cờ và áp dụng biện pháp phòng thủ.
 
@@ -121,7 +193,7 @@ def _flag_and_mitigate(
     fake_sub = fake_reviews[cols] if fake_reviews is not None else None
     flags = pair_flags(real_reviews[cols], t_val=int(t_val), fake_reviews=fake_sub)
     train_flagged = attach_flags(train_df, flags)
-    train_fit, sample_weight = apply_mitigation(train_flagged, mitigation)
+    train_fit, sample_weight = apply_mitigation(train_flagged, mitigation, seed=seed)
     return train_fit, sample_weight, train_flagged
 
 
@@ -138,7 +210,7 @@ def build_train(
 
     1) Nếu cfg.attack khác None: inject() hồ sơ giả của (attack, level, seed);
     2) train_window(reviews, t_val) -> gộp review giả (assert < t_val) -> pair_flags -> attach_flags;
-    3) apply_mitigation(train, cfg.mitigation) -> (train_fit, sample_weight);
+    3) apply_mitigation(train, cfg.mitigation, seed=cfg.seed) -> (train_fit, sample_weight);
     4) Trả (train_fit, sample_weight, target_set). Không đọc cột is_fake ở bước 2–3.
     """
     if t_val is None:
@@ -159,7 +231,12 @@ def build_train(
         fake_reviews = None
 
     train_fit, sample_weight, _ = _flag_and_mitigate(
-        train_combined, reviews, cfg.mitigation, t_val=int(t_val), fake_reviews=fake_reviews,
+        train_combined,
+        reviews,
+        cfg.mitigation,
+        t_val=int(t_val),
+        fake_reviews=fake_reviews,
+        seed=cfg.seed,
     )
     return train_fit, sample_weight, target_set
 
@@ -186,13 +263,9 @@ def _recommend_with_history(
     model: Recommender,
     eval_users: list[int],
     k: int,
-    exclude_history: dict[int, set[int]],
+    exclude_history: Mapping[int, set[int]],
 ) -> dict[int, list[int]]:
-    """Lấy Top-K có loại sản phẩm đã xem theo `exclude_history` (lịch sử train gốc).
-
-    Gọi trực tiếp `model.recommend(..., exclude_history=exclude_history)` khi A3 đã có trên Recommender;
-    nếu chưa có thì tự mask từ `model.score()` để vẫn loại đúng sản phẩm đã xem kể cả khi user mất hết lịch sử.
-    """
+    """Lấy Top-K có loại sản phẩm đã xem theo `exclude_history` (lịch sử train gốc)."""
     sig = inspect.signature(model.recommend)
     if "exclude_history" in sig.parameters:
         return model.recommend(eval_users, k=k, exclude_seen=True, exclude_history=exclude_history)
@@ -231,11 +304,13 @@ def evaluate_stage2(
     eval_df: pd.DataFrame,
     targets: set[int],
     ks: Sequence[int] = config.TOP_KS,
+    *,
+    recs: Mapping[int, Sequence[int]] | None = None,
+    exclude_history: Mapping[int, set[int]] | None = None,
 ) -> pd.DataFrame:
     """Đánh giá mô hình trên tập user thật warm của bản sạch.
 
-    Top-K và target_rank dùng `exclude_history` (lịch sử train gốc). User mất hết lịch sử sau lọc
-    vẫn giữ trong mẫu số. Trả bảng per_user đúng schema: recall@K, ndcg@K, hit@K, target_score@0, target_rank@0.
+    Nếu truyền sẵn `recs` (và `exclude_history`), hàm dùng lại để không phải gọi `recommend` lần 2.
     """
     eval_users = eval_warm_real_users(train_clean, eval_df)
     warm_set = set(eval_users)
@@ -245,10 +320,14 @@ def evaluate_stage2(
     ordered_truth = {u: truth[u] for u in eval_users if u in truth}
     eval_users = list(ordered_truth.keys())
 
-    exclude_history = _build_exclude_history(train_clean)
+    history = exclude_history if exclude_history is not None else _build_exclude_history(train_clean)
     max_k = max(ks)
-    recs = _recommend_with_history(model, eval_users, k=max_k, exclude_history=exclude_history)
-    per_user = evaluate(recs, ordered_truth, warm_users=warm_set, ks=ks)
+    user_recs = (
+        recs
+        if recs is not None
+        else _recommend_with_history(model, eval_users, k=max_k, exclude_history=history)
+    )
+    per_user = evaluate(user_recs, ordered_truth, warm_users=warm_set, ks=ks)
 
     scores_all = model.score(eval_users) if eval_users else np.empty((0, len(model.item_ids)), dtype=np.float32)
 
@@ -257,9 +336,9 @@ def evaluate_stage2(
     target_ranks: list[float] = []
 
     for row_idx, u in enumerate(eval_users):
-        u_seen = exclude_history.get(u, set())
+        u_seen = history.get(u, set())
         u_targets = targets - u_seen
-        rec = recs.get(u, [])
+        rec = user_recs.get(u, [])
 
         for k in ks:
             hit_cols[k].append(hit_at_k(rec, u_targets, k))
@@ -280,7 +359,6 @@ def evaluate_stage2(
         finite_t = t_vals[np.isfinite(t_vals)]
         target_scores.append(float(np.mean(finite_t)) if len(finite_t) else float("nan"))
 
-        # Mask giống hệt _recommend_with_history (cả R lẫn exclude_history gốc) để tính target_rank@0
         s[np.isnan(s)] = -np.inf
         uidx = model.user_index.get(u)
         if uidx is not None and model.R is not None:
@@ -321,12 +399,7 @@ def evaluate_per_target_hits(
     model_item_index: Mapping[int, int],
     ks: Sequence[int] = config.TOP_KS,
 ) -> pd.DataFrame:
-    """Tính tử số (hits@K), mẫu số (denom) và hit_rate@K cho TỪNG sản phẩm mục tiêu (C2).
-
-    Mẫu số của sản phẩm p là số user đánh giá chưa từng tương tác với p trong train gốc
-    (bao gồm cả user mất hết lịch sử sau khi lọc). Sản phẩm biến mất khỏi train sau lọc vẫn có dòng
-    với in_train_fit=False và hits@K=0.
-    """
+    """Tính tử số (hits@K), mẫu số (denom) và hit_rate@K cho TỪNG sản phẩm mục tiêu (C2)."""
     rows: list[dict[str, Any]] = []
     for _, trow in targets_df.iterrows():
         pid = int(trow["product_id"])
@@ -405,10 +478,36 @@ def _load_or_build_attack(
     return targets_df, atk
 
 
+def _try_load_cached_run(
+    run_dir: Path,
+    effective_params: dict[str, Any],
+    expected_device: str,
+    git_commit: str,
+) -> dict[str, Any] | None:
+    """Chỉ trả kết quả cũ khi đủ 4 file đầu ra và khớp effective_params, device, git_commit."""
+    if not all((run_dir / fname).exists() for fname in _REQUIRED_RESULT_FILES):
+        return None
+    try:
+        cached = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(cached, dict):
+        return None
+    if cached.get("effective_params") != effective_params:
+        return None
+    if cached.get("device") != expected_device:
+        return None
+    if cached.get("git_commit") != git_commit:
+        return None
+    cached["skipped"] = True
+    return cached
+
+
 def run_config(
     cfg: RunConfig,
     root: Path = config.RESULTS_DIR,
     *,
+    device: str | None = None,
     t_val: int | None = None,
     prep_summary_path: Path | None = None,
     splits_dir: Path | None = None,
@@ -419,17 +518,22 @@ def run_config(
 ) -> dict[str, Any]:
     """Huấn luyện + đánh giá một cấu hình giai đoạn 2, lưu bằng save_run(stage='stage2', ...).
 
-    Bỏ qua nếu đã có summary.json (resume).
+    Chỉ bỏ qua (resume) khi đủ 4 file kết quả và khớp effective_params, device, git_commit.
     """
     if cfg.eval_split not in VALID_EVAL_SPLITS:
         raise ValueError(f"eval_split phải thuộc {VALID_EVAL_SPLITS}, nhận {cfg.eval_split!r}")
 
+    # Kiểm tra hợp lệ tham số (kể cả TCE_PARAMS/RCE_PARAMS) trước khi đọc dữ liệu hay skip
+    effective_params = resolve_effective_params(cfg, device=device)
+    expected_device = _resolve_expected_device(cfg.model, effective_params.get("device"))
+    git_commit = _current_git_commit()
+
     root_path = Path(root)
-    summary_file = root_path / cfg.stage / cfg.run_id / "summary.json"
-    if skip_existing and summary_file.exists():
-        cached = json.loads(summary_file.read_text(encoding="utf-8"))
-        cached["skipped"] = True
-        return cached
+    run_dir = root_path / cfg.stage / cfg.run_id
+    if skip_existing:
+        cached = _try_load_cached_run(run_dir, effective_params, expected_device, git_commit)
+        if cached is not None:
+            return cached
 
     effective_t_val = (
         int(t_val)
@@ -460,25 +564,38 @@ def run_config(
         fake_reviews = None
 
     train_fit, sample_weight, train_flagged = _flag_and_mitigate(
-        train_combined, reviews, cfg.mitigation, t_val=effective_t_val, fake_reviews=fake_reviews,
+        train_combined,
+        reviews,
+        cfg.mitigation,
+        t_val=effective_t_val,
+        fake_reviews=fake_reviews,
+        seed=cfg.seed,
     )
 
     fake_rows = train_flagged[train_flagged["user_id"] < 0]
     fake_flag_counts = {c: int(fake_rows[c].sum()) for c in config.FLAG_NAMES}
     fake_flag_counts["any"] = int(fake_rows[list(config.FLAG_NAMES)].any(axis=1).sum())
-    n_filtered = int(len(train_flagged) - len(train_fit)) if cfg.mitigation == "filter" else 0
+    n_filtered = (
+        int(len(train_flagged) - len(train_fit))
+        if cfg.mitigation in ("filter", "random_drop")
+        else 0
+    )
 
     t0 = time.perf_counter()
-    model = model_for(cfg)
+    model = model_for(cfg, device=device)
     model.fit(train_fit, item_features=item_features, sample_weight=sample_weight, seed=cfg.seed)
     fit_s = time.perf_counter() - t0
+    device_used = getattr(model, "device_used", None) or "cpu"
 
-    per_user = evaluate_stage2(model, train_clean, eval_df, target_set, ks=config.TOP_KS)
-
+    # Tính khuyến nghị ĐÚNG 1 LẦN rồi dùng chung cho evaluate_stage2, target groups và per_target_hits
     eval_users = eval_warm_real_users(train_clean, eval_df)
     exclude_history = _build_exclude_history(train_clean)
     recs = _recommend_with_history(model, eval_users, k=max(config.TOP_KS), exclude_history=exclude_history)
 
+    per_user = evaluate_stage2(
+        model, train_clean, eval_df, target_set, ks=config.TOP_KS,
+        recs=recs, exclude_history=exclude_history,
+    )
     per_user_groups = _evaluate_target_groups(recs, eval_users, exclude_history, targets_df, ks=config.TOP_KS)
     per_target_df = evaluate_per_target_hits(
         recs, targets_df, eval_users, exclude_history, model.item_index, ks=config.TOP_KS,
@@ -500,6 +617,9 @@ def run_config(
     summary: dict[str, Any] = {
         "run_id": cfg.run_id,
         "config": cfg.to_dict(),
+        "effective_params": effective_params,
+        "device": device_used,
+        "git_commit": git_commit,
         "t_val": effective_t_val,
         "n_eval_users": int(len(per_user)),
         "n_train_fit": int(len(train_fit)),
@@ -511,6 +631,7 @@ def run_config(
         "per_target_hits": per_target_df.to_dict(orient="records"),
         "fit_s": round(float(fit_s), 4),
         "metrics": metrics_mean,
+        "skipped": False,
     }
 
     out_dir = save_run(stage=cfg.stage, run_id=cfg.run_id, per_user=per_user, summary=summary, root=root_path)
@@ -527,8 +648,11 @@ def stage2_configs(
     k: int = 0,
     eval_split: str = "val",
 ) -> list[RunConfig]:
-    """Sinh danh sách RunConfig đúng bảng mục 4.6 DO_AN cho phần '2a' | '2b' | '2c'.
+    """Sinh danh sách RunConfig cho phần '2a' | '2b' | '2c'.
 
+    - 2a: 6 mô hình × 13 bộ dữ liệu (sạch + 4 kiểu × 3 mức) × seeds.
+    - 2b: mf_bce × 5 biện pháp (filter, random_drop, trust, tce, rce) × 13 bộ dữ liệu (gồm sạch) × seeds.
+    - 2c: 3 mô hình (als, bpr, itemknn) × trust × 12 bộ tấn công × seeds.
     Mặc định eval_split='val' (chỉ chuyển sang 'test' sau khi đã khóa toàn bộ cấu hình).
     """
     if eval_split not in VALID_EVAL_SPLITS:
@@ -537,12 +661,12 @@ def stage2_configs(
     attacked_datasets: list[tuple[str, float]] = [
         (atk, lvl) for atk in config.ATTACK_TYPES for lvl in config.ATTACK_LEVELS
     ]
+    all_datasets: list[tuple[str | None, float]] = [(None, 0.0)] + attacked_datasets
     cfgs: list[RunConfig] = []
 
     if part == "2a":
-        datasets: list[tuple[str | None, float]] = [(None, 0.0)] + attacked_datasets
         for m in config.MODELS:
-            for atk, lvl in datasets:
+            for atk, lvl in all_datasets:
                 for s in seeds:
                     cfgs.append(
                         RunConfig(
@@ -561,7 +685,7 @@ def stage2_configs(
 
     if part == "2b":
         for mit in STAGE2B_MITIGATIONS:
-            for atk, lvl in attacked_datasets:
+            for atk, lvl in all_datasets:
                 for s in seeds:
                     cfgs.append(
                         RunConfig(
@@ -600,6 +724,38 @@ def stage2_configs(
     raise ValueError(f"part phải là '2a', '2b' hoặc '2c', nhận {part!r}")
 
 
+def filter_configs(
+    cfgs: Sequence[RunConfig],
+    *,
+    models: Sequence[str] | None = None,
+    attacks: Sequence[str] | None = None,
+    levels: Sequence[float] | None = None,
+    mitigations: Sequence[str] | None = None,
+) -> list[RunConfig]:
+    """Lọc danh sách RunConfig theo cờ CLI (--models, --attacks, --levels, --mitigations)."""
+    model_set = set(models) if models is not None else None
+    attack_set = set(attacks) if attacks is not None else None
+    level_set = {float(x) for x in levels} if levels is not None else None
+    mit_set = set(mitigations) if mitigations is not None else None
+
+    out: list[RunConfig] = []
+    for c in cfgs:
+        if model_set is not None and c.model not in model_set:
+            continue
+        if attack_set is not None:
+            atk_label = "clean" if c.attack is None else c.attack
+            if atk_label not in attack_set:
+                continue
+        if level_set is not None and float(c.attack_level) not in level_set:
+            continue
+        if mit_set is not None:
+            mit_label = "none" if c.mitigation is None else c.mitigation
+            if mit_label not in mit_set:
+                continue
+        out.append(c)
+    return out
+
+
 # ---------------------------------------------------------------- CLI
 def _resolve_chosen_variant(star: str | None, k: int | None) -> tuple[str, int]:
     """Đọc bản dữ liệu đã chốt từ stage1_summary.json nếu không truyền --star/--k."""
@@ -625,8 +781,19 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--eval-split", choices=VALID_EVAL_SPLITS, default="val",
                    help="Tập đánh giá (mặc định 'val'; chỉ mở 'test' sau khi đã khóa cấu hình).")
     p.add_argument("--seeds", type=int, nargs="+", default=list(config.SEEDS_STAGE2))
+    p.add_argument("--models", nargs="+", choices=config.MODELS, default=None,
+                   help="Lọc theo danh sách mô hình.")
+    p.add_argument("--attacks", nargs="+", choices=("clean",) + config.ATTACK_TYPES, default=None,
+                   help="Lọc theo kiểu tấn công (dùng 'clean' cho bản sạch).")
+    p.add_argument("--levels", type=float, nargs="+", default=None,
+                   help="Lọc theo mức tấn công (vd 0 0.01 0.05).")
+    p.add_argument("--mitigations", nargs="+",
+                   choices=("none", "filter", "random_drop", "trust", "tce", "rce"), default=None,
+                   help="Lọc theo biện pháp phòng thủ (dùng 'none' cho bản gốc).")
+    p.add_argument("--device", choices=VALID_DEVICES, default="cpu",
+                   help="Thiết bị huấn luyện cho mf_bce và bpr ('cpu' | 'cuda' | 'auto').")
     p.add_argument("--timing-check", action="store_true",
-                   help="Chạy 1 lần mỗi mô hình (seed 0, random 5%%) để đo thời gian fit_s (mục 7.1).")
+                   help="Chạy 1 lần mỗi mô hình (seed 0, random 5%%) để đo thời gian fit_s cho phương án 72 / 291 lượt.")
     return p.parse_args(argv)
 
 
@@ -641,40 +808,57 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if args.timing_check:
+        models_to_time = list(args.models) if args.models is not None else list(config.MODELS)
         cfgs = [
             RunConfig(
                 stage="stage2", model=m, star=star, k=k, seed=0,
                 attack="random", attack_level=max(config.ATTACK_LEVELS),
                 mitigation=None, eval_split=args.eval_split,
             )
-            for m in config.MODELS
+            for m in models_to_time
         ]
-        log.info("Đo thời gian 1 lần/mô hình (%s_%dcore, %s, random %.0f%%, seed 0)",
-                 star, k, args.eval_split, max(config.ATTACK_LEVELS) * 100)
-        total_1x = 0.0
+        log.info("Đo thời gian 1 lần/mô hình (%s_%dcore, %s, random %.0f%%, seed 0, --device %s)",
+                 star, k, args.eval_split, max(config.ATTACK_LEVELS) * 100, args.device)
+        per_model_s: dict[str, float] = {}
         for cfg in cfgs:
-            res = run_config(cfg)
+            res = run_config(cfg, device=args.device)
             fit_s = float(res.get("fit_s", 0.0))
-            total_1x += fit_s
-            log.info("  %-10s fit_s = %7.2fs (ước tính 65 lần = %.1f phút)",
-                     cfg.model, fit_s, fit_s * 65 / 60)
-        log.info("Tổng ước tính 390 lần (5 seed): %.1f giờ | 234 lần (3 seed): %.1f giờ",
-                 total_1x * 65 / 3600, total_1x * 39 / 3600)
+            dev_used = res.get("device", "cpu")
+            per_model_s[cfg.model] = fit_s
+            log.info("  %-10s device=%-4s fit_s=%8.2fs", cfg.model, dev_used, fit_s)
+
+        # Phương án 72 lượt (tối thiểu): TB 12 lượt/mô hình; phương án 291 lượt (mục tiêu): TB 48.5 lượt/mô hình
+        total_1x = sum(per_model_s.values())
+        avg_1x = total_1x / len(per_model_s) if per_model_s else 0.0
+        est_72_h = (avg_1x * 72) / 3600
+        est_291_h = (avg_1x * 291) / 3600
+        log.info(
+            "Tổng 1 lượt/mô hình (%d mô hình): %.2fs | Ước tính 72 lượt: %.2f giờ | Ước tính 291 lượt: %.2f giờ",
+            len(per_model_s), total_1x, est_72_h, est_291_h,
+        )
         return 0
 
     cfgs = stage2_configs(args.part, seeds=args.seeds, star=star, k=k, eval_split=args.eval_split)
-    log.info("Giai đoạn %s (%s_%dcore, %s): %d cấu hình",
-             args.part, star, k, args.eval_split, len(cfgs))
+    cfgs = filter_configs(
+        cfgs,
+        models=args.models,
+        attacks=args.attacks,
+        levels=args.levels,
+        mitigations=args.mitigations,
+    )
+    log.info("Giai đoạn %s (%s_%dcore, %s, device=%s): %d cấu hình",
+             args.part, star, k, args.eval_split, args.device, len(cfgs))
 
     n_done = 0
     n_skip = 0
     for idx, cfg in enumerate(cfgs, 1):
-        res = run_config(cfg)
+        res = run_config(cfg, device=args.device)
         if res.get("skipped"):
             n_skip += 1
         else:
             n_done += 1
-            log.info("[%d/%d] %s xong (%.2fs)", idx, len(cfgs), cfg.run_id, res.get("fit_s", 0.0))
+            log.info("[%d/%d] %s xong (device=%s, %.2fs)",
+                     idx, len(cfgs), cfg.run_id, res.get("device", "cpu"), res.get("fit_s", 0.0))
 
     log.info("Hoàn tất %s: chạy mới %d, bỏ qua (resume) %d", args.part, n_done, n_skip)
     return 0
