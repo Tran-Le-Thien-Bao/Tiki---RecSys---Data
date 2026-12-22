@@ -95,7 +95,7 @@ class _DummyTopTargetModel(Recommender):
         return scores
 
 
-# 1. Số lượng cấu hình stage2_configs('2a'/'2b'/'2c'), mặc định val, hỗ trợ test, run_id không trùng
+# 1. Số lượng cấu hình stage2_configs('2a'/'2b'/'2c'), 2b có bản sạch, mặc định val, run_id không trùng
 def test_01_stage2_configs_counts_and_unique_ids() -> None:
     seeds = (0, 1, 2)
     c2a = stage2.stage2_configs("2a", seeds=seeds)
@@ -103,8 +103,14 @@ def test_01_stage2_configs_counts_and_unique_ids() -> None:
     c2c = stage2.stage2_configs("2c", seeds=seeds)
 
     assert len(c2a) == 6 * 13 * len(seeds)
-    assert len(c2b) == 4 * 12 * len(seeds)
+    # 2b: 5 biện pháp (filter, random_drop, trust, tce, rce) × 13 bộ (gồm bản sạch None, 0.0) × seeds
+    assert len(c2b) == len(stage2.STAGE2B_MITIGATIONS) * 13 * len(seeds)
     assert len(c2c) == 3 * 12 * len(seeds)
+
+    # Kiểm tra mỗi biện pháp trong 2b đều có đủ điều kiện sạch (attack=None, attack_level=0.0)
+    for mit in stage2.STAGE2B_MITIGATIONS:
+        clean_mit = [c for c in c2b if c.mitigation == mit and c.attack is None and c.attack_level == 0.0]
+        assert len(clean_mit) == len(seeds)
 
     all_ids = [c.run_id for c in c2a + c2b + c2c]
     assert len(all_ids) == len(set(all_ids))
@@ -178,10 +184,37 @@ def test_03_model_for_params_and_validation(monkeypatch: pytest.MonkeyPatch) -> 
     m_lfm = stage2.model_for(RunConfig(stage="stage2", model="lightfm"))
     for k, v in config.LIGHTFM_PARAMS.items():
         assert m_lfm.init_kwargs[k] == v
+    assert "device" not in m_lfm.init_kwargs
 
+    # device chỉ truyền cho mf_bce và bpr, không truyền cho popular/itemknn/als/lightfm
+    m_mf_cuda = stage2.model_for(RunConfig(stage="stage2", model="mf_bce"), device="cuda")
+    assert m_mf_cuda.init_kwargs["device"] == "cuda"
+    m_bpr_cuda = stage2.model_for(RunConfig(stage="stage2", model="bpr"), device="cuda")
+    assert m_bpr_cuda.init_kwargs["device"] == "cuda"
+    for cpu_only in ("popular", "itemknn", "als", "lightfm"):
+        m_cpu = stage2.model_for(RunConfig(stage="stage2", model=cpu_only), device="cuda")
+        assert "device" not in m_cpu.init_kwargs
+
+    # rce dùng config.RCE_PARAMS (khác rỗng)
+    m_rce = stage2.model_for(RunConfig(stage="stage2", model="mf_bce", mitigation="rce"))
+    assert m_rce.init_kwargs["loss"] == "rce"
+    assert m_rce.init_kwargs["loss_params"] == config.RCE_PARAMS
+
+    # tce báo lỗi ngay khi config.TCE_PARAMS rỗng ({}) hoặc thiếu
+    monkeypatch.setattr(config, "TCE_PARAMS", {})
+    with pytest.raises(ValueError, match="TCE_PARAMS"):
+        stage2.model_for(RunConfig(stage="stage2", model="mf_bce", mitigation="tce"))
+
+    # rce báo lỗi ngay khi config.RCE_PARAMS rỗng ({})
+    monkeypatch.setattr(config, "RCE_PARAMS", {})
+    with pytest.raises(ValueError, match="RCE_PARAMS"):
+        stage2.model_for(RunConfig(stage="stage2", model="mf_bce", mitigation="rce"))
+
+    # tce hợp lệ khi đã có TCE_PARAMS khác rỗng
+    monkeypatch.setattr(config, "TCE_PARAMS", {"max_drop": 0.2, "num_gradual": 100})
     m_tce = stage2.model_for(RunConfig(stage="stage2", model="mf_bce", mitigation="tce"))
     assert m_tce.init_kwargs["loss"] == "tce"
-    assert "loss_params" in m_tce.init_kwargs
+    assert m_tce.init_kwargs["loss_params"] == {"max_drop": 0.2, "num_gradual": 100}
 
     for bad_model in ("popular", "itemknn", "als", "bpr", "lightfm"):
         with pytest.raises(ValueError):
@@ -411,3 +444,124 @@ def test_10_c2_target_disappears_from_train_after_filter(
     assert int(row_dropped["denom"]) > 0
     assert int(row_dropped["hits@10"]) == 0
     assert float(row_dropped["hit_rate@10"]) == 0.0
+
+
+# 11. C2 (2.4): skip_existing chặt (thiếu file / lệch effective_params / lệch device / lệch git_commit -> chạy lại)
+#     và kiểm tra chỉ gọi recommend đúng 1 lần trong run_config
+def test_11_c2_strict_skip_existing_and_single_recommend(
+    synth_split: tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, int],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    train, eval_df, reviews, t_val = synth_split
+    sp_dir = tmp_path / "splits" / "all_0core"
+    sp_dir.mkdir(parents=True)
+    train.to_parquet(sp_dir / "train.parquet", index=False)
+    eval_df.to_parquet(sp_dir / "val.parquet", index=False)
+    rev_path = tmp_path / "reviews_clean.parquet"
+    reviews.to_parquet(rev_path, index=False)
+
+    res_root = tmp_path / "results"
+    atk_root = tmp_path / "attacks"
+    prod_path = tmp_path / "products_missing.parquet"
+    cfg = RunConfig(stage="stage2", model="popular", star="all", k=0, seed=0, eval_split="val")
+
+    # Đếm số lần gọi _recommend_with_history trong 1 lần run_config
+    orig_rec = stage2._recommend_with_history
+    rec_calls = {"n": 0}
+
+    def _spy_rec(*args: Any, **kwargs: Any):
+        rec_calls["n"] += 1
+        return orig_rec(*args, **kwargs)
+
+    monkeypatch.setattr(stage2, "_recommend_with_history", _spy_rec)
+    res1 = stage2.run_config(
+        cfg, root=res_root, t_val=t_val, splits_dir=tmp_path / "splits",
+        attacks_dir=atk_root, reviews_path=rev_path, products_path=prod_path,
+    )
+    assert rec_calls["n"] == 1
+    assert res1["device"] == "cpu"
+    assert "effective_params" in res1 and "git_commit" in res1
+
+    # (a) Xóa 1 trong 4 file đầu ra -> phải chạy lại
+    run_out = res_root / "stage2" / cfg.run_id
+    (run_out / "per_target_hits.parquet").unlink()
+    res_missing = stage2.run_config(
+        cfg, root=res_root, t_val=t_val, splits_dir=tmp_path / "splits",
+        attacks_dir=atk_root, reviews_path=rev_path, products_path=prod_path,
+    )
+    assert res_missing["skipped"] is False
+    assert (run_out / "per_target_hits.parquet").exists()
+
+    # (b) Sửa effective_params trong summary.json -> phải chạy lại
+    import json
+    s_path = run_out / "summary.json"
+    saved = json.loads(s_path.read_text(encoding="utf-8"))
+    saved["effective_params"] = {"tampered": 1}
+    s_path.write_text(json.dumps(saved), encoding="utf-8")
+    res_param = stage2.run_config(
+        cfg, root=res_root, t_val=t_val, splits_dir=tmp_path / "splits",
+        attacks_dir=atk_root, reviews_path=rev_path, products_path=prod_path,
+    )
+    assert res_param["skipped"] is False
+
+    # (c) Sửa device trong summary.json -> phải chạy lại
+    saved = json.loads(s_path.read_text(encoding="utf-8"))
+    saved["device"] = "cuda"
+    s_path.write_text(json.dumps(saved), encoding="utf-8")
+    res_dev = stage2.run_config(
+        cfg, root=res_root, t_val=t_val, splits_dir=tmp_path / "splits",
+        attacks_dir=atk_root, reviews_path=rev_path, products_path=prod_path,
+    )
+    assert res_dev["skipped"] is False
+
+    # (d) Đủ 4 file + khớp hết -> bỏ qua (skipped=True)
+    res_skip = stage2.run_config(
+        cfg, root=res_root, t_val=t_val, splits_dir=tmp_path / "splits",
+        attacks_dir=atk_root, reviews_path=rev_path, products_path=prod_path,
+    )
+    assert res_skip["skipped"] is True
+
+
+# 12. C2 (2.4): lọc CLI (--models, --attacks, --levels, --mitigations, --device) & đối chứng random_drop
+def test_12_c2_cli_filters_and_random_drop_in_stage2(
+    synth_split: tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, int],
+) -> None:
+    cfgs_2b = stage2.stage2_configs("2b", seeds=(0, 1), eval_split="val")
+    filtered = stage2.filter_configs(
+        cfgs_2b,
+        models=["mf_bce"],
+        attacks=["clean", "observed"],
+        levels=[0.0, 0.05],
+        mitigations=["filter", "random_drop"],
+    )
+    # 1 model × 2 datasets (clean@0.0, observed@0.05) × 2 mitigations × 2 seeds = 8
+    assert len(filtered) == 8
+    assert {c.mitigation for c in filtered} == {"filter", "random_drop"}
+    assert {c.attack for c in filtered} == {None, "observed"}
+
+    args = stage2.parse_args([
+        "--part", "2b", "--eval-split", "val", "--models", "mf_bce",
+        "--attacks", "clean", "random", "--levels", "0", "0.05",
+        "--mitigations", "filter", "random_drop", "--device", "cuda",
+    ])
+    assert args.device == "cuda"
+    assert args.mitigations == ["filter", "random_drop"]
+
+    # Kiểm tra random_drop loại đúng bằng số dòng mà filter loại trên cùng dữ liệu tấn công
+    train, _, reviews, t_val = synth_split
+    cfg_f = RunConfig(
+        stage="stage2", model="mf_bce", seed=0, attack="observed", attack_level=0.05,
+        mitigation="filter", eval_split="val",
+    )
+    cfg_rd = RunConfig(
+        stage="stage2", model="mf_bce", seed=0, attack="observed", attack_level=0.05,
+        mitigation="random_drop", eval_split="val",
+    )
+    tf_f, w_f, _ = stage2.build_train(cfg_f, train, reviews, t_val=t_val)
+    tf_rd, w_rd, _ = stage2.build_train(cfg_rd, train, reviews, t_val=t_val)
+    assert w_f is None and w_rd is None
+    assert len(tf_rd) == len(tf_f)
+    # Tái lập theo seed
+    tf_rd_2, _, _ = stage2.build_train(cfg_rd, train, reviews, t_val=t_val)
+    pd.testing.assert_frame_equal(tf_rd, tf_rd_2)

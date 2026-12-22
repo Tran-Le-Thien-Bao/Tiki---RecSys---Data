@@ -48,6 +48,26 @@ def hard_filter(train: pd.DataFrame, flag_names=config.FLAG_NAMES) -> pd.DataFra
     return train[~flagged].reset_index(drop=True)
 
 
+def random_drop(
+    train: pd.DataFrame,
+    seed: int = 0,
+    flag_names=config.FLAG_NAMES,
+) -> pd.DataFrame:
+    """Đối chứng loại ngẫu nhiên: bỏ ngẫu nhiên đúng bằng số cặp mà `hard_filter` loại trên cùng tập dữ liệu.
+
+    Tái lập theo `seed`, KHÔNG đọc cột `is_fake`.
+    """
+    n_drop = int(train[list(flag_names)].any(axis=1).sum())
+    if n_drop <= 0:
+        return train.reset_index(drop=True)
+    if n_drop >= len(train):
+        return train.iloc[0:0].reset_index(drop=True)
+    rng = np.random.default_rng(int(seed))
+    drop_idx = set(rng.choice(len(train), size=n_drop, replace=False).tolist())
+    keep_mask = np.array([i not in drop_idx for i in range(len(train))], dtype=bool)
+    return train.iloc[keep_mask].reset_index(drop=True)
+
+
 def trust_weight(train: pd.DataFrame, lam: dict[str, float] | None = None,
                  eps: float = config.TRUST_EPS) -> np.ndarray:
     """w = max(eps, 1 − min(1, Σ_k lam[k] · cờ_k)), float32, cùng độ dài và thứ tự với train."""
@@ -61,15 +81,23 @@ def trust_weight(train: pd.DataFrame, lam: dict[str, float] | None = None,
     return np.maximum(eps, 1.0 - np.minimum(1.0, penalty)).astype(np.float32)
 
 
-def apply_mitigation(train: pd.DataFrame, mitigation: str | None) -> tuple[pd.DataFrame, np.ndarray | None]:
+def apply_mitigation(
+    train: pd.DataFrame,
+    mitigation: str | None,
+    *,
+    seed: int = 0,
+) -> tuple[pd.DataFrame, np.ndarray | None]:
     """Trả (train dùng để huấn luyện, sample_weight). train phải đã có 3 cột cờ (xem attach_flags).
 
     "tce"/"rce" trả nguyên train vì hai biện pháp này nằm trong loss của MF-BCE.
+    "random_drop" loại ngẫu nhiên đúng bằng số cặp mà "filter" loại (tái lập theo `seed`).
     """
     if mitigation is None or mitigation in ("tce", "rce"):
         return train, None
     if mitigation == "filter":
         return hard_filter(train), None
+    if mitigation == "random_drop":
+        return random_drop(train, seed=seed), None
     if mitigation == "trust":
         return train, trust_weight(train)
     raise ValueError(f"biện pháp không hợp lệ: {mitigation!r}")
