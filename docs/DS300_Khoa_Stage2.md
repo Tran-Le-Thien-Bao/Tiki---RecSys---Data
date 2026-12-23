@@ -65,12 +65,15 @@ python -m recsys.experiments.stage2 --part 2m --seeds 0 1 2 --eval-split test --
 
 ## 4. Thiết bị và thứ tự chạy
 
-- `bpr` và `mf_bce` chạy trên **GPU NVIDIA RTX 3050 Laptop 6 GB** (torch 2.8.0+cu126). `popular`, `itemknn`, `als`, `lightfm` chạy trên CPU của cùng máy (Intel i5-12450HX). Không dùng lẫn kết quả của Colab T4.
-- Đo trên validation khi chạy một mình: `mf_bce` 131 giây, `bpr` 133 giây mỗi lượt. Các tiến trình chạy song song nên `fit_s` trong kết quả **không dùng để so tốc độ giữa các mô hình**.
+*Sửa ngày 23/12/2026, trước khi có lượt test chính thức nào: Thiên Bảo quyết định giao người khác chạy. Chỉ đổi máy và người chạy; mã, danh sách lượt, tham số và luật đọc kết quả giữ nguyên.*
+
+- **Người chạy:** ___ · **GPU:** ___ · **CPU:** ___ (điền trước khi chạy). Cách chạy: [DS300_Huong_dan_chay_300_luot.md](DS300_Huong_dan_chay_300_luot.md).
+- `bpr` và `mf_bce` chạy trên GPU; `popular`, `itemknn`, `als`, `lightfm` chạy trên CPU. Mỗi nhóm chạy trọn trên một máy, không trộn kết quả của hai máy trong cùng nhóm.
+- `fit_s` trong kết quả **không dùng để so tốc độ giữa các mô hình**, vì các lượt có thể chạy song song.
 
 **Thứ tự:**
 1. Chạy từ bản `git clone` ở commit khóa.
-2. Lượt kiểm 36 cấu hình trên **validation** (sạch và `observed` 5% × 6 mô hình × 3 seed). Chỉ kiểm đường chạy, không chọn lại gì.
+2. Lượt kiểm 36 cấu hình trên **validation** (sạch và `observed` 5% × 6 mô hình × 3 seed), chạy trên máy của Thiên Bảo (RTX 3050 Laptop, i5-12450HX). Chỉ kiểm đường chạy, không chọn lại gì. Máy chạy chính thức kiểm thêm 2 lượt validation trước khi mở test.
 3. Commit bản khóa này.
 4. Chạy toàn bộ danh sách **một lần** trên test. Chạy lại chỉ khi lượt bị lỗi, ghi rõ lý do.
 
