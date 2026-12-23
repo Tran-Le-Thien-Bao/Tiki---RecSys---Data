@@ -41,6 +41,7 @@ from recsys.experiments.stage2 import (
     resolve_effective_params,
     stage2_configs,
 )
+from recsys.experiments.stage2_checks import REQUIRED_COLUMNS, user_hit_errors
 from recsys.mitigation.esar import esar_params
 from recsys.schema import FORBIDDEN_RESULT_COLUMNS, RunConfig
 
@@ -262,21 +263,18 @@ def _audit_single_run(
     user_set: frozenset[str] | None = None
     if len(per_user) == 0:
         _err("n_eval_users_mismatch", "per_user.parquet rỗng")
-    for req_col in ("user_hash", "ndcg@10", "hit@10"):
+    for req_col in REQUIRED_COLUMNS["per_user.parquet"]:
         if req_col not in per_user.columns:
             _err("missing_user_column", f"per_user.parquet thiếu cột {req_col}")
     if "user_hash" in per_user.columns:
-        uh_series = per_user["user_hash"].astype(str)
-        if uh_series.duplicated().any():
-            _err("duplicate_user_hash", f"per_user.parquet có {int(uh_series.duplicated().sum())} user_hash trùng")
-        user_set = frozenset(uh_series.tolist())
+        user_set = frozenset(per_user["user_hash"].astype(str))
 
     n_eval_summary = summary.get("n_eval_users")
     if isinstance(n_eval_summary, bool) or not isinstance(n_eval_summary, int) or n_eval_summary != len(per_user):
         _err("n_eval_users_mismatch", f"summary n_eval_users={n_eval_summary!r} khác len(per_user)={len(per_user)}")
 
     # 6b. Kiểm finite, miền [0, 1] và nhị phân {0, 1} cho hit@10 trên per_user.parquet
-    for ucol in ("ndcg@10", "hit@10"):
+    for ucol in ("ndcg@10", "hit@10", "recall@10"):
         if ucol in per_user.columns:
             vals = per_user[ucol].to_numpy(dtype=float)
             if len(vals) == 0 or not np.isfinite(vals).all():
@@ -287,15 +285,11 @@ def _audit_single_run(
                 _err("non_binary_hit", "per_user.parquet cột hit@10 có giá trị không nhị phân {0, 1}")
 
     # 6c. Kiểm per_user_targets.parquet (bắt buộc đủ cột nhóm và giá trị nhị phân {0, 1})
-    for req_ut in ("user_hash", "hit_unpop@10", "hit_mid@10"):
+    for req_ut in REQUIRED_COLUMNS["per_user_targets.parquet"]:
         if req_ut not in per_user_targets.columns:
             _err("missing_user_targets_column", f"per_user_targets.parquet thiếu cột {req_ut}")
-    if "user_hash" in per_user_targets.columns:
-        ut_keys = per_user_targets["user_hash"].astype(str)
-        if ut_keys.duplicated().any():
-            _err("duplicate_user_targets_hash", "per_user_targets.parquet có user_hash trùng")
-        if user_set is not None and frozenset(ut_keys.tolist()) != user_set:
-            _err("user_targets_mismatch", "Tập user_hash của per_user_targets.parquet lệch với per_user.parquet")
+    for code, detail in user_hit_errors(per_user, per_user_targets, summary.get("metrics"), tol):
+        _err(code, detail)
     for col in per_user_targets.columns:
         if col.startswith("hit_") and "@" in col:
             vals = per_user_targets[col].to_numpy(dtype=float)
@@ -311,7 +305,7 @@ def _audit_single_run(
     if len(per_target) == 0:
         _err("empty_target_hits", "per_target_hits.parquet rỗng")
         target_ok = False
-    for req_col in ("product_id", "group", "denom", "hits@10", "hit_rate@10"):
+    for req_col in REQUIRED_COLUMNS["per_target_hits.parquet"]:
         if req_col not in per_target.columns:
             _err("missing_target_column", f"per_target_hits.parquet thiếu cột {req_col}")
             target_ok = False

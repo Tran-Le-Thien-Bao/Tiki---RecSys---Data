@@ -53,6 +53,7 @@ def _write_valid_run(
         "n_truth": [1] * n_users,
         "ndcg@10": [ndcg_val] * n_users,
         "recall@10": [ndcg_val] * n_users,
+        "target_score@0": [0.7] * n_users,
         "hit@10": hit_vec,
     }
     if extra_user_cols:
@@ -103,6 +104,8 @@ def _write_valid_run(
             "ndcg@10": ndcg_val,
             "recall@10": ndcg_val,
             "hit@10": actual_hit_mean,
+            "hit_unpop@10": actual_hit_mean,
+            "hit_mid@10": 0.0,
             "macro_hit@10": float((h0 + h1) / (2.0 * denom)),
         },
     }
@@ -120,6 +123,54 @@ def _sample_configs() -> list[RunConfig]:
         RunConfig(stage="stage2", model="mf_bce", seed=0, attack="observed", attack_level=0.05,
                   mitigation="rce", eval_split="test"),
     ]
+
+
+@pytest.mark.parametrize("case,code", [
+    ("target_score@0", "missing_user_column"),
+    ("recall@10", "missing_user_column"),
+    ("swap", "group_hit_mismatch"),
+    ("summary", "group_mean_mismatch"),
+    ("null", "invalid_user_hash"),
+    ("blank", "invalid_user_hash"),
+])
+def test_v3_audit_and_report_reject_incomplete_or_inconsistent_rows(tmp_path, case, code):
+    from recsys.experiments.stage2_report import _load_run
+
+    cfg = _sample_configs()[0]
+    d = _write_valid_run(tmp_path, cfg)
+    users, groups = d / "per_user.parquet", d / "per_user_targets.parquet"
+    u, g = pd.read_parquet(users), pd.read_parquet(groups)
+    if case == "swap":  # Tổng mỗi cột giữ nguyên nhưng hit thuộc người khác
+        g["hit_unpop@10"] = g["hit_unpop@10"].iloc[::-1].to_numpy()
+    elif case == "summary":
+        path = d / "summary.json"
+        s = json.loads(path.read_bytes())
+        s["metrics"]["hit_mid@10"] = 0.7
+        path.write_text(json.dumps(s), encoding="utf-8")
+    elif case in ("null", "blank"):
+        u.loc[0, "user_hash"] = g.loc[0, "user_hash"] = None if case == "null" else " "
+    else:
+        u = u.drop(columns=case)
+    u.to_parquet(users, index=False)
+    g.to_parquet(groups, index=False)
+    rep = stage2_audit.audit_stage2(tmp_path, expected_configs=[cfg], expected_commit=LOCKED_COMMIT)
+    assert code in rep["error_counts"]
+    with pytest.raises(ValueError, match=cfg.run_id):
+        _load_run(tmp_path, cfg, require_target_files=True)
+
+
+def test_v3_hit_or_allows_overlap_reordering_and_missing_score_value(tmp_path):
+    cfg = _sample_configs()[0]
+    d = _write_valid_run(tmp_path, cfg, extra_user_cols={"target_score@0": [float("nan")] + [0.2] * 9})
+    path = d / "per_user_targets.parquet"
+    g = pd.read_parquet(path)
+    g.loc[0, "hit_mid@10"] = 1.0
+    g.iloc[::-1].to_parquet(path, index=False)
+    s = json.loads((d / "summary.json").read_bytes())
+    s["metrics"]["hit_mid@10"] = 0.1
+    (d / "summary.json").write_text(json.dumps(s), encoding="utf-8")
+    rep = stage2_audit.audit_stage2(tmp_path, expected_configs=[cfg], expected_commit=LOCKED_COMMIT)
+    assert rep["passed"], rep["errors"]
 
 
 def test_build_expected_configs_counts_and_extra() -> None:

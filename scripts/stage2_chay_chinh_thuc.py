@@ -30,6 +30,8 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
+from recsys.experiments.stage2_checks import REQUIRED_COLUMNS
+
 LOCKED_COMMIT = "f64702be47a78904669279d9865187b28a1b2c16"
 RUN_DIR = REPO.parent / "stage2_run"
 SEEDS = (0, 1, 2)
@@ -68,58 +70,46 @@ def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _is_valid_artifact_bytes(
-    filename: str,
-    data: bytes,
-    *,
-    expected_run_id: str | None = None,
-    expected_commit: str | None = LOCKED_COMMIT,
-) -> bool:
+def _artifact_error(filename: str, data: bytes, run_id: str) -> str | None:
+    """Kiểm cấu trúc trước khi dùng cache hoặc nhập ZIP, không đọc toàn bộ bảng."""
     if not data:
-        return False
+        return f"{filename} rỗng"
     if filename == "summary.json":
         try:
-            obj = json.loads(data.decode("utf-8"))
+            obj = json.loads(data)
         except (UnicodeDecodeError, json.JSONDecodeError):
-            return False
-        if not isinstance(obj, dict) or "run_id" not in obj or "metrics" not in obj:
-            return False
-        if expected_run_id is not None and obj.get("run_id") != expected_run_id:
-            return False
-        if expected_commit is not None and obj.get("git_commit") != expected_commit:
-            return False
-        return True
-    if filename.endswith(".parquet"):
+            return f"{filename} hỏng"
+        if not isinstance(obj, dict) or not isinstance(obj.get("metrics"), dict):
+            return f"{filename} thiếu metrics"
+        if obj.get("run_id") != run_id or obj.get("git_commit") != LOCKED_COMMIT:
+            return f"{filename} sai run_id hoặc commit"
+    else:
+        import pyarrow.parquet as pq
         try:
-            import pyarrow.parquet as pq
             meta = pq.read_metadata(io.BytesIO(data))
-            return int(meta.num_rows) > 0
         except Exception:  # noqa: BLE001
-            return False
-    return True
+            return f"{filename} hỏng"
+        if not meta.num_rows:
+            return f"{filename} không có dòng"
+        missing = set(REQUIRED_COLUMNS[filename]) - set(meta.schema.names)
+        if missing:
+            return f"{filename} thiếu cột {', '.join(sorted(missing))}"
+    return None
 
 
-def _is_valid_run_dir(
-    d: Path,
-    *,
-    expected_run_id: str | None = None,
-    expected_commit: str | None = LOCKED_COMMIT,
-) -> bool:
-    if not d.is_dir():
-        return False
-    exp_rid = expected_run_id if expected_run_id is not None else d.name
+def _run_error(d: Path) -> str | None:
     for fname in REQUIRED:
-        p = d / fname
-        if not p.is_file():
-            return False
         try:
-            if p.stat().st_size <= 0:
-                return False
-            if not _is_valid_artifact_bytes(fname, p.read_bytes(), expected_run_id=exp_rid, expected_commit=expected_commit):
-                return False
+            error = _artifact_error(fname, (d / fname).read_bytes(), d.name)
         except OSError:
-            return False
-    return True
+            return f"thiếu hoặc không đọc được {fname}"
+        if error:
+            return error
+    return None
+
+
+def _is_valid_run_dir(d: Path) -> bool:
+    return d.is_dir() and _run_error(d) is None
 
 
 def _verify_existing_runs_clean(results_dir: Path, run_ids: Sequence[str] | None = None) -> None:
@@ -134,8 +124,9 @@ def _verify_existing_runs_clean(results_dir: Path, run_ids: Sequence[str] | None
             continue
         if allowed is not None and d.name not in allowed:
             continue
-        if not _is_valid_run_dir(d, expected_run_id=d.name, expected_commit=LOCKED_COMMIT):
-            bad.append(d.name)
+        error = _run_error(d)
+        if error:
+            bad.append(f"{d.name} ({error})")
     if bad:
         stop(
             f"Phát hiện {len(bad)} thư mục kết quả không hợp lệ/rỗng/sai commit (tránh cache cũ bỏ qua): "
@@ -183,6 +174,65 @@ def environment(group: str) -> dict[str, str]:
             stop("PyTorch không thấy GPU NVIDIA. Cài bản torch có CUDA (xem hướng dẫn, mục 2).")
         env["gpu"] = torch.cuda.get_device_name(0)
     return env
+
+
+def _environment_index() -> dict[str, str]:
+    """Tra từ danh sách đã khóa, không lấy nhóm/seed do tệp gửi đến tự khai."""
+    index = {}
+    for cfg in _expected():
+        group = "gpu" if cfg.model in ("mf_bce", "bpr") else "cpu"
+        index[cfg.run_id] = f"moi_truong_{group}_s{cfg.seed}.json"
+    return index
+
+
+def _environment_info(name: str, raw: bytes) -> dict[str, str]:
+    try:
+        info = json.loads(raw)
+    except (ValueError, UnicodeError):
+        stop(f"{name} không đọc được.")
+    group = name.split("_")[2]
+    if not isinstance(info, dict) or info.get("nhom") != group:
+        stop(f"{name} thiếu hoặc sai nhóm máy.")
+    for key in SAME_KEYS[group]:
+        if not isinstance(info.get(key), str) or not info[key].strip():
+            stop(f"{name} thiếu thông tin {key}.")
+    return info
+
+
+def _add_environment(envs: dict[str, bytes], name: str, raw: bytes) -> None:
+    info = _environment_info(name, raw)
+    if name in envs:
+        ref = _environment_info(name, envs[name])
+        diff = [k for k in SAME_KEYS[info["nhom"]] if ref[k] != info[k]]
+        if diff:
+            stop(f"Xung đột {name} ({', '.join(diff)}). Không gộp các máy khác nhau trong cùng seed.")
+    else:
+        envs[name] = raw
+
+
+def _local_environments(root: Path, names: set[str]) -> dict[str, bytes]:
+    envs = {}
+    for name in sorted(names):
+        path = root / name
+        if not path.is_file():
+            stop(f"Thiếu {path} cho lượt đã có. Cần khôi phục tệp môi trường gốc.")
+        _add_environment(envs, name, path.read_bytes())
+    return envs
+
+
+def _existing_environments(root: Path, index: dict[str, str]) -> dict[str, bytes]:
+    stage = root / "stage2"
+    names = {index[d.name] for d in stage.iterdir() if d.name in index} if stage.exists() else set()
+    names.update(name for name in set(index.values()) if (root / name).exists())
+    return _local_environments(root, names)
+
+
+def _save_environments(root: Path, envs: dict[str, bytes]) -> None:
+    root.mkdir(parents=True, exist_ok=True)
+    for name, data in envs.items():
+        path = root / name
+        if not path.exists():
+            path.write_bytes(data)
 
 
 def check_same_machine(group: str, seed: int) -> None:
@@ -321,33 +371,41 @@ def sync(src: Path, dst: Path, known: set[str] | None = None) -> None:
     known = set() if known is None else known
     if not (src / "stage2").exists():
         return
-    for d in (src / "stage2").iterdir():
-        if d.is_dir() and not d.name.endswith(".tam") and d.name not in known and _is_valid_run_dir(d):
-            target, part = dst / "stage2" / d.name, dst / "stage2" / f"{d.name}.tam"
-            if _is_valid_run_dir(target):
-                diff_files = [
-                    fname for fname in REQUIRED
-                    if _sha256_bytes((d / fname).read_bytes()) != _sha256_bytes((target / fname).read_bytes())
-                ]
-                if diff_files:
-                    stop(
-                        f"Xung đột đồng bộ ở lượt {d.name} ({', '.join(diff_files)}): "
-                        "bản nguồn và bản đích đều hợp lệ nhưng khác nhau. Không tự ghi đè."
-                    )
-            else:   # chép vào tên tạm rồi mới đổi tên, chỉ lấy 4 tệp bắt buộc
-                if part.exists():
-                    shutil.rmtree(part)
-                part.mkdir(parents=True, exist_ok=True)
-                for fname in REQUIRED:
-                    shutil.copy2(d / fname, part / fname)
-                if target.exists():
-                    shutil.rmtree(target)
-                part.rename(target)
-            known.add(d.name)
-    for f in [*src.glob("moi_truong_*.json"), *src.glob("nhat_ky_*.txt")]:
+    index = _environment_index()
+    runs = [d for d in (src / "stage2").iterdir()
+            if d.name in index and d.name not in known and _is_valid_run_dir(d)]
+    envs = _existing_environments(dst, index)
+    for name, data in _local_environments(src, {index[d.name] for d in runs}).items():
+        _add_environment(envs, name, data)
+
+    pending = []
+    for d in runs:
+        target = dst / "stage2" / d.name
+        if target.exists():
+            if not _is_valid_run_dir(target):
+                stop(f"Lượt đích {target} hỏng, cần cô lập trước khi đồng bộ.")
+            diff = [f for f in REQUIRED if (d / f).read_bytes() != (target / f).read_bytes()]
+            if diff:
+                stop(f"Xung đột đồng bộ ở lượt {d.name} ({', '.join(diff)}). Không tự ghi đè.")
+        else:
+            pending.append(d)
+    _save_environments(dst, envs)
+    for d in pending:
+        _write_run(dst, d.name, {f: (d / f).read_bytes() for f in REQUIRED})
+    known.update(d.name for d in runs)
+    for f in src.glob("nhat_ky_*.txt"):
         if not (dst / f.name).exists() or f.stat().st_size > (dst / f.name).stat().st_size:
-            dst.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, dst / f.name)
+
+
+def _write_run(root: Path, rid: str, payloads: dict[str, bytes]) -> None:
+    part = root / "stage2" / f"{rid}.tam"
+    if part.exists():
+        shutil.rmtree(part)
+    part.mkdir(parents=True)
+    for fname, raw in payloads.items():
+        (part / fname).write_bytes(raw)
+    part.rename(root / "stage2" / rid)
 
 
 def cmd_run(a: argparse.Namespace) -> None:
@@ -359,6 +417,7 @@ def cmd_run(a: argparse.Namespace) -> None:
     if backup:
         sync(backup, results)
     _verify_existing_runs_clean(results)
+    _existing_environments(results, _environment_index())
     save = (lambda: sync(results, backup, known)) if backup else None
     if os.name == "nt":   # giữ máy không tự ngủ trong lúc chạy, không đổi cài đặt máy
         import ctypes
@@ -401,91 +460,82 @@ def cmd_status(_: argparse.Namespace) -> None:
         print(f"Nhóm {g}: {', '.join(parts)}")
 
 
+def _check_manifest(z: zipfile.ZipFile, runs: set[str], env_names: set[str]) -> None:
+    members = set(z.namelist())
+    if "manifest.json" not in members:
+        stop(f"Thiếu manifest.json trong {z.filename}. Hãy đóng gói lại từ máy nguồn.")
+    try:
+        manifest = json.loads(z.read("manifest.json"))
+    except (UnicodeError, ValueError) as exc:
+        stop(f"manifest.json trong {z.filename} không đọc được: {exc}")
+    if not isinstance(manifest, dict) or manifest.get("locked_commit") != LOCKED_COMMIT:
+        stop(f"manifest.json trong {z.filename} sai locked_commit.")
+    files = manifest.get("files")
+    if not isinstance(files, dict) or manifest.get("n_runs") != len(runs):
+        stop(f"manifest.json trong {z.filename} sai files hoặc n_runs.")
+    required = {f"stage2/{rid}/{f}" for rid in runs for f in REQUIRED} | env_names
+    missing = required - (members & files.keys())
+    if missing:
+        stop(f"{z.filename} hoặc manifest.json thiếu tệp: {', '.join(sorted(missing)[:5])}.")
+    for name, meta in files.items():
+        if name not in members:
+            stop(f"manifest.json trong {z.filename} khai báo tệp thiếu: {name}")
+        raw = z.read(name)
+        if not isinstance(meta, dict) or meta.get("size") != len(raw) or meta.get("sha256") != _sha256_bytes(raw):
+            stop(f"manifest.json trong {z.filename} sai size/sha256 ở tệp {name}")
+
+
 def cmd_merge(a: argparse.Namespace) -> None:
-    """Gộp file zip từ máy khác vào ../stage2_run; kiểm manifest.json, đủ 4 tệp và từ chối mọi xung đột."""
+    """Kiểm mọi ZIP, kể cả xung đột giữa các ZIP, trước khi ghi kết quả."""
     check_code()
-    results, allowed = RUN_DIR / "results", {c.run_id for c in _expected()}
+    results = RUN_DIR / "results"
+    index = _environment_index()
+    envs = _existing_environments(results, index)
+    staged: dict[str, dict[str, bytes]] = {}
+    logs: dict[str, bytes] = {}
     for name in a.file:
-        added = 0
         with zipfile.ZipFile(name) as z:
-            namelist = z.namelist()
-            if len(namelist) != len(set(namelist)):
+            members = z.namelist()
+            if len(members) != len(set(members)):
                 stop(f"File zip {name} có tên thành viên trùng lặp.")
-            members = set(namelist)
-
-            # Xác định mọi run_id hợp lệ xuất hiện trong zip
-            zip_rids: dict[str, set[str]] = {}
-            for m in members:
-                parts = m.split("/")
-                if len(parts) == 3 and parts[0] == "stage2" and parts[1] in allowed:
-                    zip_rids.setdefault(parts[1], set()).add(parts[2])
-
-            # Kiểm chặt nếu zip có manifest.json
-            if "manifest.json" in members:
-                try:
-                    manifest = json.loads(z.read("manifest.json").decode("utf-8"))
-                except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                    stop(f"manifest.json trong {name} không đọc được: {exc}")
-                if not isinstance(manifest, dict) or manifest.get("locked_commit") != LOCKED_COMMIT:
-                    stop(f"manifest.json trong {name} sai locked_commit (nhận {manifest.get('locked_commit')!r}).")
-                m_files = manifest.get("files")
-                if not isinstance(m_files, dict):
-                    stop(f"manifest.json trong {name} thiếu mục files hợp lệ.")
-                for arcname, meta in m_files.items():
-                    if arcname not in members:
-                        stop(f"manifest.json trong {name} khai báo tệp thiếu: {arcname}")
-                    raw = z.read(arcname)
-                    if not isinstance(meta, dict) or meta.get("size") != len(raw) or meta.get("sha256") != _sha256_bytes(raw):
-                        stop(f"manifest.json trong {name} sai size/sha256 ở tệp {arcname}")
-                for rid, fset in zip_rids.items():
-                    for f in fset:
-                        arcname = f"stage2/{rid}/{f}"
-                        if arcname not in m_files:
-                            stop(f"Tệp {arcname} trong {name} không có trong manifest.json.")
-                if manifest.get("n_runs") != len(zip_rids):
-                    stop(f"manifest.json trong {name} ghi n_runs={manifest.get('n_runs')!r} nhưng tìm thấy {len(zip_rids)} lượt.")
-
-            # Chặn lượt thiếu tệp (1/4..3/4) và kiểm nội dung trước khi ghi
-            staged: list[tuple[str, dict[str, bytes]]] = []
-            for rid in sorted(zip_rids):
-                fset = zip_rids[rid]
-                missing_f = [f for f in REQUIRED if f not in fset]
-                if missing_f:
-                    stop(f"Lượt {rid} trong {name} thiếu tệp: {', '.join(missing_f)}.")
-                payloads = {f: z.read(f"stage2/{rid}/{f}") for f in REQUIRED}
-                bad = [
-                    f for f, raw in payloads.items()
-                    if not _is_valid_artifact_bytes(f, raw, expected_run_id=rid, expected_commit=LOCKED_COMMIT)
-                ]
-                if bad:
-                    stop(f"Lượt {rid} trong {name} có tệp hỏng/rỗng/sai commit hoặc run_id: {', '.join(bad)}.")
+            runs = set()
+            for member in members:
+                parts = member.split("/")
+                if len(parts) == 3 and parts[0] == "stage2" and parts[1] in index:
+                    runs.add(parts[1])
+            env_names = {index[rid] for rid in runs}
+            _check_manifest(z, runs, env_names)
+            for env_name in sorted(env_names):
+                _add_environment(envs, env_name, z.read(env_name))
+            for rid in sorted(runs):
+                data = {f: z.read(f"stage2/{rid}/{f}") for f in REQUIRED}
+                for f, raw in data.items():
+                    error = _artifact_error(f, raw, rid)
+                    if error:
+                        stop(f"Lượt {rid} trong {name} có tệp hỏng: {error}.")
                 target = results / "stage2" / rid
-                if _finished(rid):
-                    diff_files = [
-                        f for f in REQUIRED
-                        if _sha256_bytes(payloads[f]) != _sha256_bytes((target / f).read_bytes())
-                    ]
-                    if diff_files:
-                        stop(f"Lượt {rid} có ở cả hai nơi nhưng khác nhau ({', '.join(diff_files)}). Không gộp tự động, báo Thiên Bảo.")
-                    continue
-                staged.append((rid, payloads))
-
-            for rid, payloads in staged:
-                target = results / "stage2" / rid
-                part = results / "stage2" / f"{rid}.tam"
-                if part.exists():
-                    shutil.rmtree(part)
-                part.mkdir(parents=True, exist_ok=True)
-                for f, raw in payloads.items():
-                    (part / f).write_bytes(raw)
+                previous = staged.get(rid)
                 if target.exists():
-                    shutil.rmtree(target)
-                part.rename(target)
-                added += 1
-            for m in members:
-                if "/" not in m and m.startswith(("moi_truong_", "nhat_ky_")) and not (results / m).exists():
-                    (results / Path(m).name).write_bytes(z.read(m))
-        print(f"{name}: thêm {added} lượt")
+                    if not _is_valid_run_dir(target):
+                        stop(f"Lượt đích {target} hỏng, cần cô lập trước khi gộp.")
+                    previous = {f: (target / f).read_bytes() for f in REQUIRED}
+                if previous is not None:
+                    diff = [f for f in REQUIRED if data[f] != previous[f]]
+                    if diff:
+                        stop(f"Lượt {rid} khác nhau ({', '.join(diff)}). Không gộp tự động.")
+                else:
+                    staged[rid] = data
+            for member in members:
+                if member.startswith("nhat_ky_") and member.endswith(".txt") and Path(member).name == member:
+                    logs.setdefault(member, z.read(member))
+
+    _save_environments(results, envs)
+    for rid, data in staged.items():
+        _write_run(results, rid, data)
+    for name, raw in logs.items():
+        if not (results / name).exists():
+            (results / name).write_bytes(raw)
+    print(f"Đã thêm {len(staged)} lượt.")
     cmd_status(a)
 
 
@@ -508,21 +558,22 @@ def cmd_pack(a: argparse.Namespace) -> None:
     print(f"Kiểm tra: {rep['n_passed_runs']}/{rep['n_expected_runs']} lượt đạt, {rep['n_errors']} lỗi {rep['error_counts']}")
     if not rep["passed"] and not a.van_gui:
         stop(f"Chưa đạt, xem {results / 'stage2_audit.md'}. Muốn gửi phần đang có thì thêm --van-gui.")
-    n_done = sum(_finished(c.run_id) for c in expected)
+    completed = [c for c in expected if _finished(c.run_id)]
+    n_done = len(completed)
+    index = _environment_index()
+    envs = _local_environments(results, {index[c.run_id] for c in completed})
     out = REPO.parent / f"stage2_ket_qua_{n_done}_luot.zip"
     manifest_files: dict[str, dict[str, Any]] = {}
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        for cfg in expected:
+        for cfg in completed:
             run_dir = results / "stage2" / cfg.run_id
-            if not _is_valid_run_dir(run_dir):
-                continue
             for fname in REQUIRED:
                 fpath = run_dir / fname
                 arcname = f"stage2/{cfg.run_id}/{fname}"
                 data = fpath.read_bytes()
                 z.writestr(arcname, data)
                 manifest_files[arcname] = {"size": len(data), "sha256": _sha256_bytes(data)}
-        for f in sorted([*results.glob("moi_truong_*.json"), *results.glob("nhat_ky_*.txt"), *results.glob("stage2_audit.*")]):
+        for f in sorted([*(results / name for name in envs), *results.glob("nhat_ky_*.txt"), *results.glob("stage2_audit.*")]):
             data = f.read_bytes()
             z.writestr(f.name, data)
             manifest_files[f.name] = {"size": len(data), "sha256": _sha256_bytes(data)}

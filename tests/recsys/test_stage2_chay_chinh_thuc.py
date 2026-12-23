@@ -1,6 +1,7 @@
 """Test script chạy chính thức: danh sách lệnh phủ đúng 300 lượt, validate/sync/merge/pack/check_code."""
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import subprocess
@@ -19,18 +20,39 @@ def _valid_payloads(run_id: str, value: float = 0.5, *, commit: str = runner.LOC
     summary = {
         "run_id": run_id,
         "git_commit": commit,
-        "metrics": {"ndcg@10": value, "hit@10": 0.1, "macro_hit@10": 0.1},
+        "metrics": {"ndcg@10": value, "hit@10": 0., "hit_unpop@10": 0., "hit_mid@10": 0., "macro_hit@10": 0.},
     }
     buf_u, buf_ut, buf_t = io.BytesIO(), io.BytesIO(), io.BytesIO()
-    pd.DataFrame({"user_hash": ["u0"], "ndcg@10": [value], "hit@10": [0.1]}).to_parquet(buf_u, index=False)
-    pd.DataFrame({"user_hash": ["u0"], "hit_unpop@10": [0.1]}).to_parquet(buf_ut, index=False)
-    pd.DataFrame({"product_id": [1], "denom": [10], "hits@10": [1], "hit_rate@10": [0.1]}).to_parquet(buf_t, index=False)
+    pd.DataFrame({"user_hash": ["u0"], "ndcg@10": [value], "recall@10": [value],
+                  "target_score@0": [0.4], "hit@10": [0.0]}).to_parquet(buf_u, index=False)
+    pd.DataFrame({"user_hash": ["u0"], "hit_unpop@10": [0.0], "hit_mid@10": [0.0]}).to_parquet(buf_ut, index=False)
+    pd.DataFrame({"product_id": [1], "group": ["mid"], "denom": [1],
+                  "hits@10": [0], "hit_rate@10": [0.0]}).to_parquet(buf_t, index=False)
     return {
         "summary.json": json.dumps(summary).encode("utf-8"),
         "per_user.parquet": buf_u.getvalue(),
         "per_user_targets.parquet": buf_ut.getvalue(),
         "per_target_hits.parquet": buf_t.getvalue(),
     }
+
+
+def _env(machine="cpu_a", group="cpu"):
+    return json.dumps({"nhom": group, **dict.fromkeys(runner.SAME_KEYS[group], "v1"), group: machine}).encode()
+
+
+def _archive(path, rid, payloads, *, env=_env(), env_name="moi_truong_cpu_s0.json", manifest=True):
+    files = {f"stage2/{rid}/{key}": data for key, data in payloads.items()}
+    if env is not None:
+        files[env_name] = env
+    with zipfile.ZipFile(path, "w") as z:
+        for key, data in files.items():
+            z.writestr(key, data)
+        if manifest:
+            z.writestr("manifest.json", json.dumps({
+                "locked_commit": runner.LOCKED_COMMIT, "n_runs": 1,
+                "files": {k: {"size": len(v), "sha256": hashlib.sha256(v).hexdigest()} for k, v in files.items()},
+            }))
+    return str(path)
 
 
 def _write_run(base: Path, run_id: str, value: float = 0.5, *, commit: str = runner.LOCKED_COMMIT) -> Path:
@@ -63,7 +85,9 @@ def test_finished_and_sync_reject_empty_or_garbage_and_stray_files(tmp_path: Pat
     res_s2 = tmp_path / "run" / "results" / "stage2"
 
     # Tạo 1 lượt hợp lệ có kèm tệp lạ
-    valid_dir = _write_run(src, "du", 0.5)
+    rid = "popular__all_0core__s0__test"
+    valid_dir = _write_run(src, rid, 0.5)
+    (src / "moi_truong_cpu_s0.json").write_bytes(_env())
     (valid_dir / "stray.txt").write_text("junk", encoding="utf-8")
 
     # Tạo 1 lượt thiếu tệp, 1 lượt 0 byte, 1 lượt parquet rác
@@ -78,8 +102,8 @@ def test_finished_and_sync_reject_empty_or_garbage_and_stray_files(tmp_path: Pat
         (src / "stage2" / "rac" / f).write_bytes(b"not-valid")
 
     runner.sync(src, dst)
-    assert sorted(p.name for p in (dst / "stage2").iterdir()) == ["du"]
-    assert sorted(p.name for p in (dst / "stage2" / "du").iterdir()) == sorted(runner.REQUIRED)
+    assert sorted(p.name for p in (dst / "stage2").iterdir()) == [rid]
+    assert sorted(p.name for p in (dst / "stage2" / rid).iterdir()) == sorted(runner.REQUIRED)
 
     _write_run(tmp_path / "run" / "results", "ok", 0.5)
     (res_s2 / "empty").mkdir(parents=True)
@@ -121,9 +145,8 @@ def test_merge_checks_all_four_files_and_rejects_corrupt_zip(tmp_path: Path, mon
 
     def make(name: str, payloads: dict[str, bytes]) -> str:
         path = tmp_path / name
-        with zipfile.ZipFile(path, "w") as z:
-            for f, data in payloads.items():
-                z.writestr(f"stage2/{rid}/{f}", data)
+        _archive(path, rid, payloads)
+        with zipfile.ZipFile(path, "a") as z:
             z.writestr("stage2/khong_co_trong_danh_sach/summary.json", "{}")
             z.writestr("../ra_ngoai.txt", "x")
         return str(path)
@@ -135,18 +158,13 @@ def test_merge_checks_all_four_files_and_rejects_corrupt_zip(tmp_path: Path, mon
 
     # Cùng summary.json nhưng khác per_user.parquet -> PHẢI DỪNG
     diff_parquet = dict(base_p)
-    buf = io.BytesIO()
-    pd.DataFrame({"user_hash": ["u0"], "ndcg@10": [0.9], "hit@10": [0.1]}).to_parquet(buf, index=False)
-    diff_parquet["per_user.parquet"] = buf.getvalue()
+    diff_parquet["per_user.parquet"] = _valid_payloads(rid, 0.9)["per_user.parquet"]
     with pytest.raises(SystemExit, match="per_user.parquet"):
         runner.main(["gop", make("b.zip", diff_parquet)])
 
     # Tệp rác ở lượt mới -> PHẢI DỪNG
-    rid2 = runner._expected()[1].run_id
-    bad_zip = tmp_path / "bad.zip"
-    with zipfile.ZipFile(bad_zip, "w") as z:
-        for f in runner.REQUIRED:
-            z.writestr(f"stage2/{rid2}/{f}", b"corrupt")
+    rid2 = "als__all_0core__s0__test"
+    bad_zip = _archive(tmp_path / "bad.zip", rid2, dict.fromkeys(runner.REQUIRED, b"corrupt"))
     with pytest.raises(SystemExit, match="hỏng"):
         runner.main(["gop", str(bad_zip)])
 
@@ -166,6 +184,9 @@ def test_pack_whitelist_and_manifest(tmp_path: Path, monkeypatch) -> None:
     d = _write_run(results, rid, 0.5)
     (d / "stray.txt").write_text("should-not-be-packed", encoding="utf-8")
 
+    with pytest.raises(SystemExit, match="moi_truong"):
+        runner.main(["dong-goi", "--van-gui"])
+    (results / "moi_truong_cpu_s0.json").write_bytes(_env())
     runner.main(["dong-goi", "--van-gui"])
     zips = list(tmp_path.glob("stage2_ket_qua_*_luot.zip"))
     assert len(zips) == 1
@@ -261,9 +282,7 @@ def test_v2_02_and_v2_03_stale_precheck_manifest_and_sync_conflict(tmp_path: Pat
 
     # Chặn lượt thiếu tệp (3/4) trong ZIP
     partial_zip = tmp_path / "partial.zip"
-    with zipfile.ZipFile(partial_zip, "w") as z:
-        for f in runner.REQUIRED[:3]:
-            z.writestr(f"stage2/{rid}/{f}", payloads[f])
+    _archive(partial_zip, rid, {f: payloads[f] for f in runner.REQUIRED[:3]})
     with pytest.raises(SystemExit, match="thiếu tệp"):
         runner.main(["gop", str(partial_zip)])
 
@@ -271,5 +290,74 @@ def test_v2_02_and_v2_03_stale_precheck_manifest_and_sync_conflict(tmp_path: Pat
     src, dst = tmp_path / "src_sync", tmp_path / "dst_sync"
     _write_run(src, rid, 0.5)
     _write_run(dst, rid, 0.9)
+    for base in (src, dst):
+        (base / "moi_truong_cpu_s0.json").write_bytes(_env())
     with pytest.raises(SystemExit, match="Xung đột đồng bộ"):
         runner.sync(src, dst)
+
+@pytest.fixture
+def local_runner(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "RUN_DIR", tmp_path)
+    monkeypatch.setattr(runner, "check_code", lambda: None)
+    return tmp_path / "results"
+
+
+def test_v3_missing_column_rejected_by_cache_and_zip(local_runner, tmp_path):
+    rid = "popular__all_0core__s0__test"
+    payloads = _valid_payloads(rid)
+    u = pd.read_parquet(io.BytesIO(payloads["per_user.parquet"]))
+    payloads["per_user.parquet"] = u.drop(columns="target_score@0").to_parquet(index=False)
+    archive = _archive(tmp_path / "missing.zip", rid, payloads)
+    with pytest.raises(SystemExit, match="target_score@0"):
+        runner.main(["gop", archive])
+    d = _write_run(local_runner, rid)
+    (d / "per_user.parquet").write_bytes(payloads["per_user.parquet"])
+    assert not runner._finished(rid)
+    with pytest.raises(SystemExit, match="target_score@0"):
+        runner._verify_existing_runs_clean(local_runner)
+
+
+@pytest.mark.parametrize("opts", [{"manifest": False}, {"env": None}, {"env": b"{}"}])
+def test_v3_merge_requires_manifest_and_environment(local_runner, tmp_path, opts):
+    rid = "popular__all_0core__s0__test"
+    archive = _archive(tmp_path / "bad.zip", rid, _valid_payloads(rid), **opts)
+    with pytest.raises(SystemExit, match="manifest|moi_truong"):
+        runner.main(["gop", archive])
+    assert not (local_runner / "stage2" / rid).exists()
+
+
+def test_v3_merge_checks_all_sources_and_destination_before_writing(local_runner, tmp_path):
+    a, b = "popular__all_0core__s0__test", "als__all_0core__s0__test"
+    za = _archive(tmp_path / "a.zip", a, _valid_payloads(a))
+    zb = _archive(tmp_path / "b.zip", b, _valid_payloads(b), env=_env("cpu_b"))
+    with pytest.raises(SystemExit, match="moi_truong_cpu_s0"):
+        runner.main(["gop", za, zb])
+    assert not (local_runner / "stage2").exists()
+    runner.main(["gop", za])
+    with pytest.raises(SystemExit, match="moi_truong_cpu_s0"):
+        runner.main(["gop", zb])
+    assert not runner._finished(b)
+    for rid, group, seed in [("popular__all_0core__s1__test", "cpu", 1), ("bpr__all_0core__s0__test", "gpu", 0)]:
+        archive = _archive(tmp_path / "other.zip", rid, _valid_payloads(rid),
+                           env=_env("other", group), env_name=f"moi_truong_{group}_s{seed}.json")
+        runner.main(["gop", archive])
+        assert runner._finished(rid)
+
+
+def test_v3_sync_rejects_missing_and_conflicting_environment(tmp_path):
+    src, dst = tmp_path / "src", tmp_path / "dst"
+    a, b = "popular__all_0core__s0__test", "als__all_0core__s0__test"
+    _write_run(src, a)
+    _write_run(dst, b)
+    name = "moi_truong_cpu_s0.json"
+    (dst / name).write_bytes(_env())
+    with pytest.raises(SystemExit, match=name):
+        runner.sync(src, dst)
+    (src / name).write_bytes(_env("other"))
+    with pytest.raises(SystemExit, match=name):
+        runner.sync(src, dst)
+    assert not (dst / "stage2" / a).exists()
+    assert (dst / name).read_bytes() == _env()
+    (src / name).write_bytes(_env())
+    runner.sync(src, dst)
+    assert (dst / "stage2" / a).is_dir()

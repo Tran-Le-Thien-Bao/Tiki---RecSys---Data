@@ -28,6 +28,7 @@ import pandas as pd
 from recsys import config
 from recsys.evaluation.bootstrap import CI, bootstrap_ci, paired_bootstrap
 from recsys.evaluation.metrics import kendall_tau
+from recsys.experiments.stage2_checks import REQUIRED_COLUMNS, user_hit_errors
 from recsys.schema import RunConfig
 
 log = logging.getLogger(__name__)
@@ -124,6 +125,14 @@ def _load_run(
     per_user_targets = pd.read_parquet(t_path) if t_path.exists() else None
     per_target_hits = pd.read_parquet(pth_path) if pth_path.exists() else None
     _validate_run(cfg, summary, per_user, per_user_targets, per_target_hits, expected_commit)
+    if require_target_files:
+        for path, frame in ((p_path, per_user), (t_path, per_user_targets), (pth_path, per_target_hits)):
+            missing = set(REQUIRED_COLUMNS[path.name]) - set(frame.columns)
+            if missing:
+                raise ValueError(f"{cfg.run_id}: {path.name} thiếu cột {sorted(missing)}")
+        errors = user_hit_errors(per_user, per_user_targets, summary.get("metrics"))
+        if errors:
+            raise ValueError(f"{cfg.run_id}: {errors[0][1]}")
     return summary, per_user, per_user_targets, per_target_hits
 
 

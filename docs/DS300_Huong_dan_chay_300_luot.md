@@ -85,7 +85,7 @@ python scripts/stage2_chay_chinh_thuc.py chay --nhom cpu
 - Cắm sạc, mở nắp máy, không tắt cửa sổ. Script giữ máy không tự ngủ, nhưng gập nắp thì máy vẫn có thể ngủ.
 - Xem tiến độ bất cứ lúc nào: `python scripts/stage2_chay_chinh_thuc.py tinh-trang`
 
-**Bị ngắt, mất điện hoặc báo lỗi:** gõ lại đúng lệnh cũ. Lượt đã xong được bỏ qua. Ghi lại lúc nào bị ngắt và vì sao để đưa vào báo cáo.
+**Khi bị ngắt hoặc mất điện**, gõ lại đúng lệnh cũ. Công cụ kiểm tra cấu trúc các tệp trước khi dùng lại kết quả. Nếu có cảnh báo tệp hỏng hoặc thiếu cột, giữ bản gốc, cô lập riêng thư mục lượt lỗi và ghi lý do trước khi chạy lại. Nếu thiếu tệp môi trường, khôi phục bản gốc từ máy đã chạy trước khi tiếp tục.
 
 **Không xóa hay chạy lại một lượt vì thấy số xấu.** Test chỉ chạy một lần.
 
@@ -153,6 +153,8 @@ Lệnh này báo thiếu lượt của máy kia, đó là bình thường. Trên
 python scripts/stage2_chay_chinh_thuc.py gop đường_dẫn_file_zip
 ```
 
+Giữ nguyên ZIP do lệnh `dong-goi` tạo, kể cả khi dùng `--van-gui`. Mỗi gói cần có `manifest.json` và tệp `moi_truong_<nhóm>_s<seed>.json` cho từng nhóm và seed có trong gói. Lệnh `gop` đối chiếu tất cả gói với nhau và với kết quả trên máy trước khi ghi. Hai seed khác nhau có thể dùng máy khác nhau. GPU và CPU được kiểm tra riêng.
+
 ## 7. Lỗi thường gặp
 
 | Thông báo | Cách xử lý |
@@ -162,6 +164,9 @@ python scripts/stage2_chay_chinh_thuc.py gop đường_dẫn_file_zip
 | `khác dữ liệu của nhóm` | Xin lại đúng file đó, không tự tạo lại |
 | `không đứng ở commit khóa` hoặc `đã bị sửa` | Báo Thiên Bảo, không tự sửa |
 | `Máy hoặc thư viện khác lần chạy trước` | Quay lại đúng máy và môi trường ban đầu |
+| Thiếu hoặc sai `manifest.json` | Đóng gói lại trên máy nguồn và chuyển lại ZIP nguyên vẹn |
+| Thiếu hoặc xung đột `moi_truong_*.json` | Đối chiếu máy và seed đã phân công, lấy lại tệp môi trường gốc. Không tự sửa thông tin máy |
+| `group_hit_mismatch` hoặc `group_mean_mismatch` | Đối chiếu các tệp của lượt được báo với bản gốc cùng máy. Không sửa tay chỉ số |
 | PowerShell chặn `Activate.ps1` | Chạy `Set-ExecutionPolicy -Scope Process Bypass` trong cửa sổ đó rồi thử lại |
 
 ## 8. Lệnh kiểm toán và tổng hợp sau khi nhận đủ 300 lượt
