@@ -94,10 +94,25 @@ def test_stage2a_report_builds_t1_to_t5_and_markdown(tmp_path: Path) -> None:
     assert len(report["T4_kendall_tau"]) == len(attacks) * len(levels)
     assert len(report["T5_fake_flags"]) == len(attacks) * len(levels)
 
-    # T1 có đủ 2 nhóm mục tiêu unpopular và mid
+    # T1 có đủ 2 nhóm mục tiêu unpopular và mid, cùng macro_hit10 theo mục tiêu
     for row in report["T1_hit_ratio"]:
         assert row["hit10_unpopular"]["n"] == 30
         assert row["hit10_mid"]["n"] == 30
+        mh = row["macro_hit10"]
+        assert mh["n"] > 0
+        assert 0.0 <= mh["lo"] <= mh["mean"] <= mh["hi"] <= 1.0
+        # Đối chiếu trực tiếp mean của macro_hit10 với per_target_hits.parquet qua các seed
+        atk_val = None if row["attack"] == "clean" else row["attack"]
+        target_rates = []
+        for s in seeds:
+            cfg = RunConfig(
+                stage="stage2", model=row["model"], star="all", k=0, seed=s,
+                attack=atk_val, attack_level=row["level"], mitigation=None, eval_split="test",
+            )
+            pth = pd.read_parquet(res_root / "stage2" / cfg.run_id / "per_target_hits.parquet")
+            target_rates.extend(pth["hit_rate@10"].to_numpy(dtype=float).tolist())
+        assert mh["n"] == len(target_rates)
+        assert np.isclose(mh["mean"], float(np.nanmean(target_rates)), atol=1e-12)
 
     # T5: observed bật dup_content nhiều hơn random
     t5_map = {(r["attack"], r["level"]): r for r in report["T5_fake_flags"]}
@@ -114,3 +129,4 @@ def test_stage2a_report_builds_t1_to_t5_and_markdown(tmp_path: Path) -> None:
     md_text = md_path.read_text(encoding="utf-8")
     for heading in ("## T1.", "## T2.", "## T3.", "## T4.", "## T5."):
         assert heading in md_text
+    assert "Macro Hit@10 (theo mục tiêu)" in md_text
