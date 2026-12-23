@@ -1,0 +1,86 @@
+\chapter{Cơ sở lý thuyết và nghiên cứu liên quan}
+
+\section{Hệ khuyến nghị với phản hồi ngầm}
+Trong bài toán khuyến nghị Top-$K$ dựa trên phản hồi ngầm~\cite{hu2008collaborative}, tập tương tác giữa tập người dùng $\mathcal{U}$ và tập sản phẩm $\mathcal{I}$ được biểu diễn bằng ma trận thưa $R \in \mathbb{R}^{|\mathcal{U}| \times |\mathcal{I}|}$, trong đó $r_{ui} > 0$ nếu người dùng $u$ đã tương tác (đánh giá) sản phẩm $i$ trong tập huấn luyện, và $r_{ui} = 0$ nếu chưa quan sát thấy tương tác. Một ô bằng $0$ không đồng nghĩa với việc người dùng không thích sản phẩm mà chỉ thể hiện sự thiếu quan sát (missing-not-at-random). Khi áp dụng trọng số tin cậy $w_{ui} \in [\varepsilon, 1]$, giá trị tại ô $(u, i)$ của ma trận $R$ mang trọng số tương ứng để điều tiết mức ảnh hưởng của cặp tương tác trong quá trình huấn luyện.
+
+\section{Sáu mô hình khuyến nghị}
+Nhằm đánh giá độ bền vững qua nhiều họ thuật toán khác nhau --- từ chuẩn đối chiếu không cá nhân hóa, lọc cộng tác lân cận, phân rã ma trận đến mô hình kết hợp đặc trưng sản phẩm --- đồ án triển khai thống nhất sáu mô hình cùng giao diện huấn luyện và chấm điểm:
+
+\begin{enumerate}
+  \item \textbf{Popular (Độ phổ biến):} Không cá nhân hóa, xếp hạng sản phẩm theo tổng trọng số tương tác $\text{score}(u, i) = \sum_{v \in \mathcal{U}} w_{vi}$. Mô hình hỗ trợ người dùng mới (\emph{cold-start}) và dùng làm mốc chuẩn tối thiểu~\cite{ferraridacrema2019progress}.
+  \item \textbf{ItemKNN (Lọc cộng tác lân cận theo sản phẩm):} Tính độ tương đồng cosine giữa các cột của ma trận $R$ (đã nhân trọng số $w$), giữ lại $k = 100$ láng giềng gần nhất $\mathcal{N}_k(i)$ cho mỗi sản phẩm~\cite{ferraridacrema2019progress}:
+  \begin{equation}
+    \text{sim}(i, j) = \frac{\mathbf{r}_{\cdot i}^\top \mathbf{r}_{\cdot j}}{\|\mathbf{r}_{\cdot i}\|_2 \|\mathbf{r}_{\cdot j}\|_2}, \qquad
+    \hat{y}_{ui} = \sum_{j \in \mathcal{N}_k(i)} r_{uj}\,\text{sim}(i, j).
+  \end{equation}
+  \item \textbf{ALS (Alternating Least Squares)~\cite{hu2008collaborative}:} Phân rã ma trận phản hồi ngầm với biến sở thích nhị phân $p_{ui} = \mathbb{I}(r_{ui} > 0)$ và độ tự tin $c_{ui} = 1 + \alpha r_{ui}$, cực tiểu hóa hàm mục tiêu luân phiên theo vector đặc trưng ẩn $\mathbf{x}_u, \mathbf{y}_i \in \mathbb{R}^d$:
+  \begin{equation}
+    \min_{\mathbf{X}, \mathbf{Y}} \sum_{u, i} c_{ui} \left(p_{ui} - \mathbf{x}_u^\top \mathbf{y}_i\right)^2 + \lambda_{\text{reg}} \left(\|\mathbf{X}\|_F^2 + \|\mathbf{Y}\|_F^2\right).
+  \end{equation}
+  \item \textbf{BPR (Bayesian Personalized Ranking)~\cite{rendle2009bpr}:} Học xếp hạng theo cặp $(u, i, j)$ với $i$ là sản phẩm đã tương tác và $j$ là sản phẩm lấy mẫu âm, tối đa hóa xác suất hậu nghiệm ưu tiên $i$ trên $j$ có nhân trọng số $w_{ui}$:
+  \begin{equation}
+    \mathcal{L}_{\text{BPR}} = -\frac{1}{|\mathcal{B}|}\sum_{(u, i, j) \in \mathcal{B}} w_{ui} \ln \sigma\left(\hat{y}_{ui} - \hat{y}_{uj}\right),
+  \end{equation}
+  trong đó $\hat{y}_{ui} = \mathbf{p}_u^\top \mathbf{q}_i + b_i$ và $\sigma(z) = (1 + e^{-z})^{-1}$.
+  \item \textbf{MF-BCE (Phân rã ma trận với hàm mất mát BCE có trọng số):} Là mô hình nền dùng chung cho toàn bộ các biện pháp phòng thủ ở Giai đoạn 2b. Mỗi mẫu dương được ghép với 4 mẫu âm lấy đều ngoài lịch sử người dùng; trọng số $w_{ui}$ chỉ nhân vào số hạng dương trong khi mẫu âm giữ trọng số bằng 1:
+  \begin{equation}
+    \mathcal{L}_{\text{BCE}} = \frac{1}{m}\sum_{t=1}^{m} \left[y_t w_t + (1 - y_t)\right] \ell_{\text{BCE}}(\hat{y}_t, y_t),
+  \end{equation}
+  với $\ell_{\text{BCE}}(\hat{y}, y) = -\left[y \ln \sigma(\hat{y}) + (1 - y)\ln(1 - \sigma(\hat{y}))\right]$.
+  \item \textbf{LightFM~\cite{kula2015metadata}:} Mô hình lai kết hợp biểu diễn cộng tác và đặc trưng sản phẩm (danh mục, thương hiệu, khoảng giá), tối ưu theo hàm mất mát xếp hạng WARP. Nhờ có vector đặc trưng sản phẩm, LightFM hỗ trợ cả người dùng mới và không dùng trực tiếp trọng số $w_{ui}$.
+\end{enumerate}
+
+\section{Thước đo đánh giá và kiểm định bootstrap}
+Với mỗi người dùng $u$ thuộc tập đánh giá cố định (người dùng thật có ít nhất một tương tác trong tập huấn luyện gốc và có tương tác đúng $G_u$ trong tập xác thực/kiểm tra), hệ thống tạo danh sách Top-$K$ sản phẩm $\hat{L}_u@K$ sau khi loại bỏ toàn bộ sản phẩm đã xuất hiện trong lịch sử huấn luyện gốc của $u$~\cite{tamm2021quality,sun2023fresh}. Các thước đo được tính theo từng người dùng hoặc từng mục tiêu rồi lấy trung bình:
+
+\begin{itemize}
+  \item \textbf{Recall@$K$ và NDCG@$K$ ($K \in \{10, 20\}$):}
+  \begin{equation}
+    \text{Recall}_u@K = \frac{|\hat{L}_u@K \cap G_u|}{|G_u|}, \qquad
+    \text{NDCG}_u@K = \frac{1}{\text{IDCG}_u@K}\sum_{r=1}^{K} \frac{\mathbb{I}(\hat{L}_u[r] \in G_u)}{\log_2(r + 1)}.
+  \end{equation}
+  \item \textbf{Độ ổn định danh sách và thứ hạng mô hình:} \textbf{Jaccard@10} đo mức trùng lặp giữa hai danh sách gợi ý của cùng một người dùng: $J(A, B) = |A \cap B| / |A \cup B|$. \textbf{Kendall's $\tau$} đo độ tương đồng thứ hạng của sáu mô hình theo NDCG@10 giữa điều kiện sạch và điều kiện bị tấn công.
+  \item \textbf{Thước đo tấn công đẩy hạng~\cite{burke2015robust}:} Với tập sản phẩm mục tiêu $\mathcal{T}$ (20 sản phẩm mỗi seed), \textbf{\texttt{hit@10}} (theo người dùng) là tỷ lệ người dùng thật có ít nhất một sản phẩm thuộc $\mathcal{T}$ trong Top-10; \textbf{\texttt{macro\_hit@10}} (chỉ số chính cho RQ2 và RQ4) tính tỷ lệ xuất hiện riêng cho từng sản phẩm mục tiêu $p \in \mathcal{T}$ trên tập người dùng thật chưa từng tương tác với $p$ trong lịch sử gốc, rồi lấy trung bình đều theo 20 sản phẩm. \textbf{Prediction shift} đo chênh lệch điểm dự đoán trung bình của sản phẩm mục tiêu giữa mô hình bị tấn công và mô hình sạch (chỉ so trong cùng một mô hình vì thang điểm khác nhau).
+  \item \textbf{Khoảng tin cậy 95\% bằng bootstrap ghép cặp:} Sử dụng $1.000$ lần lấy mẫu lặp lại (\emph{percentile bootstrap}, mức tin cậy 95\%) trên từng người dùng (\texttt{user\_hash}) đối với $\Delta\text{NDCG@10}$ và trên từng cặp $(\text{seed}, \text{product\_id})$ đối với mức tăng $L_d$ và lợi ích $B_d$. Khi khoảng tin cậy chứa $0$, nghiên cứu kết luận \emph{chưa thấy khác biệt rõ}, không đồng nhất với sự tương đương.
+\end{itemize}
+
+\section{Tấn công shilling trên hệ khuyến nghị}
+Tấn công đẩy hạng (\emph{push attack}) chèn thêm một tỷ lệ hồ sơ giả vào tập huấn luyện nhằm nâng thứ hạng một tập sản phẩm mục tiêu~\cite{lam2004shilling,burke2015robust,zhang2023robust}. Mỗi hồ sơ giả gồm các tương tác với sản phẩm mục tiêu và một tập sản phẩm đệm (\emph{filler items}) để hòa trộn với người dùng thật. Bốn kịch bản chuẩn trong nghiên cứu gồm:
+\begin{itemize}
+  \item \textbf{Random:} chọn sản phẩm đệm phân bố đều ngẫu nhiên trên toàn bộ danh mục.
+  \item \textbf{Average:} chọn sản phẩm đệm theo phân bố độ phổ biến thực nghiệm của tập huấn luyện.
+  \item \textbf{Bandwagon:} chọn sản phẩm đệm từ nhóm 50 sản phẩm phổ biến nhất (loại trừ mục tiêu) nhằm liên kết mục tiêu với các sản phẩm có nhiều tương tác chung.
+  \item \textbf{Observed:} mô phỏng hành vi nhóm săn ưu đãi quan sát được --- chọn đệm theo độ phổ biến nhưng gán thêm văn bản lặp theo ba mẫu câu cố định và khoảng cách thời gian 2 phút giữa các đánh giá để khảo sát khả năng kích hoạt bộ gắn cờ.
+\end{itemize}
+
+\section{Rò rỉ dữ liệu và khử nhiễu phản hồi ngầm}
+Ji và cộng sự~\cite{ji2023critical} chỉ ra rằng chia tập ngẫu nhiên hay \emph{leave-one-out} cho phép mô hình học tương tác xảy ra sau thời điểm đánh giá, dẫn tới rò rỉ tương lai và làm sai lệch so sánh giữa các thuật toán. Gusak và Frolov~\cite{gusak2026fivecore} tiếp tục chứng minh phép lọc $k$-core và phép chia theo thời gian không giao hoán; do đó cần chia thời gian toàn cục trước rồi chỉ áp $k$-core trên tập huấn luyện.
+
+Về hướng khử nhiễu ở mức hàm mất mát, Wang và cộng sự~\cite{wang2021denoising} quan sát thấy các tương tác nhiễu (dương tính giả) thường duy trì giá trị mất mát lớn hơn các tương tác thật trong giai đoạn đầu huấn luyện, từ đó xây dựng hai phương pháp thuộc họ Adaptive Denoising Training (ADT):
+\begin{itemize}
+  \item \textbf{T-CE (Truncated Cross-Entropy):} Loại bỏ tỷ lệ $\epsilon(t)$ các mẫu dương có giá trị BCE lớn nhất trong mỗi mini-batch, với lịch tăng dần $\epsilon(t) = \epsilon_{\max} \cdot \min\left(1, (t / T_k)^{\text{exp}}\right)$ để tránh bỏ nhầm mẫu khó ở đầu quá trình học.
+  \item \textbf{R-CE (Reweighted Cross-Entropy):} Giảm trọng số liên tục thay vì cắt cứng, nhân trọng số $p^\beta$ cho mẫu dương và $(1 - p)^\beta$ cho mẫu âm (với $p = \sigma(\hat{y})$ tách khỏi đồ thị đạo hàm và $\beta \ge 0$).
+\end{itemize}
+Các nghiên cứu tiếp nối như SGDL~\cite{gao2022selfguided} và DCF~\cite{he2024double} mở rộng hướng khử nhiễu tự hướng dẫn và hiệu chỉnh kép, nhưng T-CE và R-CE vẫn là hai mốc đối chứng chuẩn và gọn để đặt cạnh các biện pháp dựa trên tín hiệu đánh giá trên cùng nền MF-BCE.
+
+\section{Nghiên cứu liên quan}
+Nghiên cứu gần gũi nhất với đồ án là công trình của Shrestha, Spezzano và Pera~\cite{shrestha2021empirical} đánh giá độ bền vững của năm mô hình lọc cộng tác trước người dùng spam thực tế trên dữ liệu Yelp và Amazon. Bảng~\ref{tab:so-sanh-shrestha} tổng hợp những khác biệt phương pháp luận cốt lõi giữa hai thiết kế.
+
+\begin{table}[H]
+  \centering
+  \caption{So sánh thiết kế thực nghiệm giữa Shrestha và cs. (2021)~\cite{shrestha2021empirical} và đồ án}
+  \label{tab:so-sanh-shrestha}
+  \small
+  \begin{tabularx}{\textwidth}{>{\bfseries}lXX}
+    \toprule
+    Khía cạnh & Shrestha và cs. (2021) & Đồ án DS300 \\
+    \midrule
+    Chia dữ liệu & 5-fold ngẫu nhiên & Mốc thời gian toàn cục~\cite{ji2023critical} \\
+    Tập kiểm tra & Thay đổi theo khi loại bỏ spammer & Cố định tuyệt đối, chỉ tập huấn luyện thay đổi \\
+    Nhãn spam & Proxy: 4--5 sao và helpfulness $\le 0{,}4$ & Bộ gắn cờ 3 dấu hiệu + gán nhãn tay đo độ chính xác $\lambda$ \\
+    Kiểm định thống kê & Nhiều phép $t$-test độc lập & Bootstrap ghép cặp ($1.000$ lần), KTC 95\% \\
+    Phạm vi thí nghiệm & Giữ hoặc bỏ spammer có sẵn & Kết hợp tấn công có kiểm soát + 6 biện pháp giảm nhẹ \\
+    Dữ liệu và bài toán & Yelp, Amazon; dự đoán điểm số & Tiki (TMĐT Việt Nam); phản hồi ngầm, xếp hạng Top-$K$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

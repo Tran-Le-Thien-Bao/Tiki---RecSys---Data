@@ -1,0 +1,140 @@
+\chapter{Dữ liệu và phương pháp nghiên cứu}
+
+\section{Nguồn dữ liệu, ẩn danh hóa và làm sạch}
+Dữ liệu nghiên cứu được thu thập từ sàn thương mại điện tử Tiki gồm hai tệp JSON Lines: tệp đánh giá (\texttt{reviews\_anonymized.jsonl}, 9 trường) và tệp sản phẩm (\texttt{products.jsonl}, 15 trường). Quy trình tiền xử lý đảm bảo nguyên tắc bảo vệ quyền riêng tư: mã người dùng được giả danh hóa trước khi lưu, các số điện thoại và địa chỉ email trong văn bản được che lần lượt thành \texttt{[sdt]} và \texttt{[email]} (sau khi ghi nhận cờ nhị phân \texttt{had\_phone}, \texttt{had\_email} phục vụ quy tắc gắn cờ).
+
+Sau khi loại các bản ghi trùng \texttt{review\_id}, dữ liệu giảm từ $408.160$ xuống $353.035$ đánh giá hợp lệ. Khi tổng hợp thành bảng tương tác cấp cặp $(\text{user\_id}, \text{product\_id})$, mỗi cặp giữ đánh giá sớm nhất theo dấu thời gian \texttt{created\_at} (hòa lấy \texttt{review\_id} nhỏ hơn), tạo thành $347.901$ tương tác phân biệt. Bảng~\ref{tab:tong-quan-du-lieu} tóm tắt các đặc trưng chính từ tệp kiểm toán \texttt{results/prep\_summary.json}.
+
+\begin{table}[H]
+  \centering
+  \caption{Tổng quan đặc điểm tập dữ liệu Tiki sau tiền xử lý}
+  \label{tab:tong-quan-du-lieu}
+  \small
+  \begin{tabular}{lr}
+    \toprule
+    \textbf{Chỉ số} & \textbf{Giá trị} \\
+    \midrule
+    Số dòng đánh giá thô $\rightarrow$ sau lọc trùng & $408.160 \rightarrow 353.035$ \\
+    Người dùng / sản phẩm có đánh giá / danh mục & $227.557$ / $7.360$ / $9$ \\
+    Số cặp $(\text{user}, \text{sản phẩm})$ phân biệt & $347.901$ ($3.717$ cặp có $\ge 2$ đánh giá) \\
+    Phân bố mức sao 1--5 sao & $5.016$ $\cdot$ $2.376$ $\cdot$ $5.366$ $\cdot$ $29.656$ $\cdot$ $310.621$ (5 sao $= 88{,}0\%$) \\
+    Tỷ lệ đánh giá không có nội dung / đã xác thực mua & $60{,}5\%$ / $99{,}9\%$ \\
+    Tỷ lệ người dùng chỉ có 1 tương tác & $75{,}7\%$ \\
+    Tỷ trọng tương tác của 10\% sản phẩm phổ biến nhất & $77{,}3\%$ \\
+    Tỷ trọng tương tác thuộc danh mục Sách & $63{,}4\%$ \\
+    Mật độ ma trận người dùng $\times$ sản phẩm & $0{,}02\%$ \\
+    Số đánh giá có SĐT / email trước khi che & $5$ / $2$ \\
+    Biến thể \texttt{pos45} ($\ge 4$ sao) loại bỏ cặp 1--3 sao & $12.670 / 347.901$ ($3{,}6\%$) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Các đặc trưng phân bố được minh họa trong Hình~\ref{fig:h1-sao}, Hình~\ref{fig:h2-user} và Hình~\ref{fig:h3-time}. Tỷ lệ 5 sao áp đảo ($88{,}0\%$) cùng tỷ lệ người dùng có đúng một tương tác rất cao ($75{,}7\%$) báo trước hai hệ quả trực tiếp cho thực nghiệm: (i) ma trận tương tác cực kỳ thưa, khiến kích thước nhóm người dùng \emph{warm} co hẹp mạnh nếu lọc $k$-core cao; và (ii) bất kỳ biện pháp lọc cứng nào cũng có nguy cơ xóa sạch lịch sử của một bộ phận người dùng thật.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/h1_phan_bo_sao.png}
+  \caption{Phân bố mức sao trên $353.035$ đánh giá Tiki (88,0\% đạt 5 sao).}
+  \label{fig:h1-sao}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/h2_tuong_tac_moi_user.png}
+  \caption{Phân bố số tương tác trên mỗi người dùng (75,7\% chỉ có 1 tương tác).}
+  \label{fig:h2-user}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/h3_theo_thoi_gian.png}
+  \caption{Phân bố số lượng đánh giá theo thời gian và hai mốc chia toàn cục $t_{\text{val}}$, $t_{\text{test}}$.}
+  \label{fig:h3-time}
+\end{figure}
+
+\section{Chiến lược chia dữ liệu theo thời gian và lọc $k$-core}
+Để ngăn chặn rò rỉ dữ liệu từ tương lai~\cite{ji2023critical,gusak2026fivecore}, toàn bộ dữ liệu tương tác (từ 09/2014 đến 10/2026) được chia theo hai mốc thời gian toàn cục tính trên biến thể \texttt{all}: phân vị 80\% là $t_{\text{val}} = 1699293264$ (06/11/2023, 17:54:24 UTC) và phân vị 90\% là $t_{\text{test}}$ (02/12/2024). Nhóm xây dựng 8 biến thể kết hợp hai định nghĩa tương tác dương (\texttt{all}: mọi mức sao; \texttt{pos45}: chỉ giữ $\ge 4$ sao) với bốn mức lọc $k$-core $\in \{0, 2, 3, 5\}$. Phép lọc $k$-core chỉ áp dụng trên tập huấn luyện; các sản phẩm chưa xuất hiện trong tập huấn luyện bị loại khỏi tập xác thực và kiểm tra.
+
+\begin{table}[H]
+  \centering
+  \caption{Quy mô tập huấn luyện và số người dùng \emph{warm} ở bốn mức $k$-core (biến thể \texttt{all})}
+  \label{tab:chia-du-lieu}
+  \small
+  \begin{tabular}{lrrr}
+    \toprule
+    \textbf{Bản chia} & \textbf{Train (tương tác / user / SP)} & \textbf{Val: warm / tổng (\%)} & \textbf{Test: warm / tổng (\%)} \\
+    \midrule
+    \texttt{all\_0core} & $278.320$ / $198.339$ / $3.915$ & $6.447$ / $20.152$ ($32{,}0\%$) & $3.329$ / $12.672$ ($26{,}3\%$) \\
+    \texttt{all\_2core} & $121.541$ / $42.290$ / $2.477$ & $3.206$ / $19.112$ ($16{,}8\%$) & $1.700$ / $11.866$ ($14{,}3\%$) \\
+    \texttt{all\_3core} & $66.474$ / $15.255$ / $1.693$ & $1.769$ / $17.352$ ($10{,}2\%$) & $980$ / $10.807$ ($9{,}1\%$) \\
+    \texttt{all\_5core} & $26.190$ / $3.585$ / $919$ & $642$ / $14.756$ ($4{,}4\%$) & $338$ / $9.088$ ($3{,}7\%$) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Hình~\ref{fig:h4-kcore} cho thấy khi tăng ngưỡng $k$-core, số người dùng \emph{warm} giảm rất mạnh (từ $3.329$ xuống còn $338$ trên tập kiểm tra ở 5-core), làm nới rộng khoảng tin cậy. Trên bản \texttt{all\_0core}, $14.962 / 34.791$ tương tác kiểm tra ($43\%$) bị loại vì thuộc sản phẩm mới xuất hiện sau mốc $t_{\text{test}}$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/h4_kcore_warm.png}
+  \caption{Ảnh hưởng của ngưỡng $k$-core đến số lượng người dùng \emph{warm} trên tập xác thực và kiểm tra.}
+  \label{fig:h4-kcore}
+\end{figure}
+
+\section{Bộ gắn cờ theo cửa sổ thời gian và gán nhãn thủ công}
+Để tránh đánh giá vòng tròn, bộ gắn cờ chỉ dựa trên ba dấu hiệu khách quan (tuyệt đối không dùng đặc trưng ``chưa xác thực mua'' hay ``5 sao không nội dung''):
+\begin{enumerate}
+  \item \textbf{\texttt{dup\_content} (Nội dung trùng lặp):} văn bản sau chuẩn hóa (chữ thường, gộp khoảng trắng) dài $> 20$ ký tự và xuất hiện $\ge 5$ lần.
+  \item \textbf{\texttt{promo} (Quảng bá):} chứa ít nhất một từ khóa trong bộ 9 từ khóa đã khóa (\emph{săn sale, trả công, inbox, zalo, ib mình, liên hệ, kết bạn, nhận quà, mã giảm giá}) hoặc chứa số điện thoại trước bước che dữ liệu.
+  \item \textbf{\texttt{burst} (Đánh giá dồn dập):} cùng người dùng đăng $\ge 2$ đánh giá cho cùng một sản phẩm, hoặc đánh giá $\ge 5$ sản phẩm khác nhau trong cửa sổ 60 phút.
+\end{enumerate}
+
+Nhằm ngăn rò rỉ thời gian ở Giai đoạn 2 và kiểm tra B4.5, hàm \texttt{train\_window} chỉ giữ các đánh giá thật có $\text{created\_at} < t_{\text{val}}$, sau đó mới gộp các đánh giá giả (kèm kiểm tra khẳng định $\text{created\_at} < t_{\text{val}}$) rồi tính cờ và gộp lên cấp cặp bằng phép toán hợp (\texttt{any}). Mọi biện pháp phòng thủ tuyệt đối không đọc cột \texttt{is\_fake}.
+
+Hệ số tin cậy $\lambda_k$ của từng dấu hiệu được ước lượng một lần duy nhất bằng gán nhãn thủ công độc lập (mẫu B1: 300 dòng, 100 dòng mỗi dấu hiệu do thành viên thứ nhất gán; 90 dòng gán chéo độc lập do thành viên thứ hai gán) và cố định trong \texttt{recsys/config.py} trước khi sinh tấn công:
+\begin{equation}
+  \lambda_{\text{dup\_content}} = 0{,}000, \qquad \lambda_{\text{promo}} = 0{,}130, \qquad \lambda_{\text{burst}} = 0{,}033.
+\end{equation}
+
+\section{Các biện pháp giảm nhẹ trên nền MF-BCE}
+Toàn bộ các biện pháp phòng thủ ở Giai đoạn 2b và phần thử cơ chế 2m được đặt trên cùng một mô hình nền MF-BCE ($d = 64$, tốc độ học $10^{-3}$, 40 epoch, 4 mẫu âm mỗi mẫu dương, bộ tối ưu Adam chuẩn), cố định cùng bộ lấy mẫu âm vector hóa (\texttt{max\_tries = 10}) và cùng thiết bị GPU (\emph{[máy chạy chính thức: GPU, CPU]}) theo bản khóa Giai đoạn 2:
+\begin{itemize}
+  \item \textbf{M0 (Gốc):} MF-BCE với mọi trọng số bằng 1.
+  \item \textbf{M1 (\texttt{filter} --- Lọc cứng):} loại bỏ mọi cặp có ít nhất một trong ba cờ bằng \texttt{True}.
+  \item \textbf{Đối chứng loại ngẫu nhiên (\texttt{random\_drop}):} loại ngẫu nhiên (tái lập theo \texttt{seed}) đúng bằng số cặp mà M1 loại bỏ trên cùng tập dữ liệu, nhằm tách tác dụng chọn lọc của bộ cờ khỏi tác dụng thuần túy do mất dữ liệu.
+  \item \textbf{M2 (\texttt{trust} --- Trọng số tin cậy):} giữ nguyên mọi cặp nhưng nhân trọng số dương
+  \begin{equation}
+    w_{ui}^{\text{Trust}} = \max\left(\varepsilon,\; 1 - \min\left(1, \sum_k \lambda_k f_{uik}\right)\right), \qquad \varepsilon = 0{,}05.
+  \end{equation}
+  \item \textbf{M3 (\texttt{esar\_v1} --- Trọng số điều tiết theo lịch sử):} co mức phạt theo độ dài lịch sử $n_u$ (số sản phẩm phân biệt của người dùng $u$ trong tập huấn luyện trước lọc), lấy cảm hứng từ hàm co lân cận~\cite{bell2007scalable}, cố định $\tau = 5$ và $\alpha = 1$ theo cấu hình khóa của B4.5:
+  \begin{equation}
+    g_u = \frac{n_u}{n_u + \tau}, \qquad w_{ui}^{\text{M3}} = \max\left(\varepsilon,\; 1 - \alpha s_{ui} g_u\right),
+  \end{equation}
+  trong đó $s_{ui} = \min(1, \sum_k \lambda_k f_{uik})$.
+  \item \textbf{R-CE và T-CE~\cite{wang2021denoising}:} siêu tham số chọn trên tập xác thực sạch của \texttt{all\_0core} (không tấn công, không dùng số liệu tập kiểm tra): \texttt{RCE\_PARAMS = \{beta: 0,5\}} và \texttt{TCE\_PARAMS = \{drop\_rate: 0,1; num\_gradual: 1000; exponent: 1,0\}}.
+  \item \textbf{Các biến thể thử cơ chế (chỉ chạy trong phần 2m trên \texttt{mech\_random}, tách riêng khỏi danh sách chính):} cố định $\alpha = 1$, $\tau = 5$, $\kappa = 40$ và số nhãn hợp lệ trước $t_{\text{val}}$ ($m_{\text{promo}} = 79$, $m_{\text{burst}} = 21$), không dò tham số:
+  \begin{itemize}
+    \item \textbf{M4 (\texttt{esar\_v2}):} nội suy giữa độ tin cậy bằng chứng quy tắc $c_{ui} = \frac{\sum_k f_{uik}\lambda_k r_k}{\sum_k f_{uik}\lambda_k}$ (với $r_k = \frac{m_k}{m_k + \kappa}$) và hệ số lịch sử $g_u$:
+    \begin{equation}
+      w_{ui}^{\text{M4}} = \max\left(\varepsilon,\; 1 - \alpha s_{ui}\bigl(c_{ui} + (1 - c_{ui}) g_u\bigr)\right).
+    \end{equation}
+    \item \textbf{M5 (\texttt{esar\_m5} --- Đối chứng Trust đồng ngân sách):} $w_{ui}^{\text{M5}} = \max(\varepsilon,\; 1 - \beta s_{ui})$ với $\beta$ được chọn trên tập huấn luyện của từng điều kiện sao cho tổng ngân sách phạt $\sum (1 - w_{ui}^{\text{M5}}) = \sum (1 - w_{ui}^{\text{M4}})$.
+    \item \textbf{M6 (\texttt{esar\_m6} --- Đối chứng nội suy $c_0$ cố định đồng ngân sách):} dùng cùng công thức với M4 nhưng thay $c_{ui}$ bằng hằng số $c_0 = \frac{\sum s_{ui}(1 - g_u)c_{ui}}{\sum s_{ui}(1 - g_u)}$ tính trên tập huấn luyện của từng điều kiện để khớp tổng ngân sách phạt với M4.
+  \end{itemize}
+\end{itemize}
+
+\section{Thiết kế tấn công và giao thức khóa Giai đoạn 2}
+Trong Giai đoạn 2 trên bản dữ liệu đã chốt \texttt{all\_0core} (3 seed: 0, 1, 2), mỗi seed chọn ngẫu nhiên cố định 20 sản phẩm mục tiêu gồm 10 sản phẩm ít phổ biến (30\% cuối bảng xếp hạng) và 10 sản phẩm phổ biến trung bình (phân vị 40--60\%). Mỗi mức tấn công $1\%, 3\%, 5\%$ chèn số hồ sơ giả lồng nhau bằng $\max(1, \text{round}(\text{level} \times 198.339))$ tương ứng $1.983$, $5.950$ và $9.917$ hồ sơ; vì trung vị số tương tác mỗi người dùng trên \texttt{all\_0core} bằng 1, mỗi hồ sơ giả gồm 1 sản phẩm mục tiêu và 1 sản phẩm đệm ($n_u = 2$).
+
+Ba nguyên tắc chống đánh giá vòng tròn được thực thi bằng mã nguồn: (1) tập kiểm tra cố định tuyệt đối, không bị lọc bởi bộ cờ; (2) mọi gợi ý Top-$K$ đều loại trừ sản phẩm theo lịch sử huấn luyện gốc (\texttt{exclude\_history}), đồng thời giữ người dùng bị mất hết lịch sử sau lọc M1 trong mẫu số đánh giá; (3) lưu \texttt{git\_commit}, \texttt{device}, \texttt{effective\_params} và \texttt{mitigation\_params} trong từng tệp \texttt{summary.json}. Về quy trình mở tập kiểm tra, nhóm ghi nhận ngoại lệ rằng tập kiểm tra đã từng bị mở sớm ngày 22/12/2026 với 36 lượt thăm dò (\texttt{git\_commit = "unknown"}); toàn bộ 36 lượt đó đã được cách ly sang thư mục \texttt{results/stage2\_tham\_do/} (không dùng trong bảng chính), và kể từ bản khóa ngày 23/12/2026 (mã khóa \texttt{f64702b}, tài liệu khóa \texttt{a7c888d}), tập kiểm tra chỉ được chạy lại một lần duy nhất cho toàn bộ danh sách khóa.
+
+Theo bản khóa Giai đoạn 2 (\texttt{docs/DS300\_Khoa\_Stage2.md}), tổng số lượt chạy chính thức là \textbf{300 lượt} (thiết bị cố định theo từng nhóm mô hình trên \emph{[máy chạy chính thức: GPU, CPU]}: \texttt{bpr} và \texttt{mf\_bce} chạy trên GPU; \texttt{popular}, \texttt{itemknn}, \texttt{als}, \texttt{lightfm} chạy trên CPU; mỗi nhóm chạy trọn trên một máy):
+\begin{itemize}
+  \item \textbf{Danh sách chính (228 lượt):}
+  \begin{itemize}
+    \item \emph{Phần 2a (90 lượt):} 6 mô hình $\times$ (sạch + 4 kiểu tấn công \texttt{random}, \texttt{average}, \texttt{bandwagon}, \texttt{observed} ở mức 5\%) $\times$ 3 seed.
+    \item \emph{Phần 2b (126 lượt biện pháp + 12 lượt M0 bổ sung):} MF-BCE với 6 biện pháp (\texttt{filter}, \texttt{random\_drop}, \texttt{trust}, \texttt{esar\_v1}, \texttt{rce}, \texttt{tce}) trên (sạch + 2 kiểu \texttt{observed}, \texttt{bandwagon} ở 3 mức $1\%, 3\%, 5\%$) $\times$ 3 seed ($6 \times 7 \times 3 = 126$ lượt), cộng 12 lượt M0 ở mức $1\%$ và $3\%$ cho hai kiểu này (dùng chung M0 sạch và $5\%$ với phần 2a).
+  \end{itemize}
+  \item \textbf{Phần thử cơ chế 2m (72 lượt, báo cáo tách riêng):} MF-BCE trên kịch bản cơ chế \texttt{mech\_random} (mỗi hồ sơ giả dựng 50/50 giữa cờ \texttt{promo} và cờ \texttt{burst} theo khóa E1b/E1c) gồm 63 lượt có chèn (7 biện pháp M0, M1, M2, M3, M4, M5, M6 $\times$ 3 mức $1\%, 3\%, 5\% \times 3$ seed) và 9 lượt sạch cho M4, M5, M6 (bản sạch M0, M1, M2, M3 dùng chung với phần 2a và 2b).
+\end{itemize}
+Lý do chọn hai kiểu \texttt{observed} và \texttt{bandwagon} cho 2b được rút trực tiếp từ kết quả chẩn đoán B4.5 (không nhìn tập kiểm tra): \texttt{observed} là kiểu duy nhất bật cờ \texttt{dup\_content} (nên M1 tác động trực tiếp), còn \texttt{bandwagon} đại diện cho nhóm ba kiểu không bật cờ nào. Trong phần 2m, kiểu nền \texttt{random} được chọn (\texttt{mech\_random}) vì sản phẩm đệm và nội dung nền không bật cờ nào, cô lập hoàn toàn hai dấu hiệu \texttt{promo} và \texttt{burst} đã dựng.
