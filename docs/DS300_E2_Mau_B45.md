@@ -279,6 +279,19 @@ Nếu duyệt đủ bốn điều kiện bổ sung, giữ M3 khi cả năm đi�
     2. `n_m4_m6_gt_delta4_tgt > 0` (có cặp `M4–M6` chênh `> δ₄` ngay trên phạm vi `chen_muc_tieu`).
     Nếu `F ≥ b` nhưng trượt một trong hai điều kiện trên, ghi lý do `target_m4_eq_m6_or_single_c` và phân loại `Chua_phan_dinh`. Báo cả mọi trường hợp không đạt Hướng A.
 
+### 9. Bản bổ sung khóa E1c (23/12/2026) — Việc làm tiếp theo kết quả Nhánh 2
+
+*Soạn theo yêu cầu của Thiên Bảo ngày 23/12/2026, **sau** khi có kết quả Nhánh 1 và **trước** khi cài hay đo Nhánh 2. Giữ nguyên mọi ngưỡng ở E1 và E1b.*
+
+- **Nhánh 2 ra A** (theo quy tắc mục 6: có kiểu đạt A ổn định ở ít nhất 2/3 mức): mở **phần thử cơ chế ESAR** trong Stage 2, tách khỏi danh sách chính.
+  - Dữ liệu: `mech_random` (kiểu nền `random`), ba mức 1%, 3%, 5%, seed 0, 1, 2. Chọn nền `random` vì sản phẩm đệm và nội dung nền không bật cờ nào, nên chỉ còn dấu hiệu `promo` và `burst` đã dựng.
+  - Biện pháp: M0, M1, M2, M3, M4, M5, M6 trên MF-BCE; thêm M4, M5, M6 trên dữ liệu sạch.
+  - Tham số cố định theo cấu hình chẩn đoán đã khóa: α = 1, τ = 5, κ = 40, m_promo = 79, m_burst = 21. M5 và M6 (c₀) khớp ngân sách với M4 trên train của từng điều kiện. **Không dò tham số.**
+  - So sánh chính, khóa trước: M4 với M3, M4 với M5, M4 với M6, về lợi ích `macro_hit@10` và chi phí NDCG@10 trên dữ liệu sạch. Chỉ viết "M4 tốt hơn" khi khoảng tin cậy 95% của mức chênh lợi ích không chứa 0 và chi phí không cao hơn rõ. Còn lại viết "chưa thấy khác biệt rõ".
+- **Nhánh 2 không ra A:** bỏ M4–M6 hoàn toàn, chỉ báo cáo bảng trọng số của Nhánh 2.
+- **Dù ra kết quả nào:** không đổi nhãn Nhánh 1, không suy ra ESAR chống được tài khoản giả thật trên Tiki. Hồ sơ giả của Nhánh 2 được dựng để bật đúng các cờ đang dùng, nên kết quả chỉ nói về cơ chế.
+- **Danh sách chính của Stage 2** (2a, 2b với M0, M1, `random_drop`, M2, M3, R-CE, T-CE) là phần chung của cả ba hướng và không phụ thuộc Nhánh 2.
+
 ## Điều kiện bàn giao số đo
 
 - An Bình xác nhận quy tắc cờ, bản dữ liệu, bản chia, mốc thời gian, báo cáo Stage 1 đủ 144 lượt với `tam_thoi=false` và tình trạng B3.
