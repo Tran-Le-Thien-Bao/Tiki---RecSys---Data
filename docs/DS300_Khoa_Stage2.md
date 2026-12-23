@@ -83,6 +83,7 @@ python -m recsys.experiments.stage2 --part 2m --seeds 0 1 2 --eval-split test --
 - [x] Trưởng nhóm cho chạy toàn bộ Bước 3, gồm phần chung của B và C và phần thử ESAR (23/12/2026).
 - [x] M3 và phần 2m đã có trong mã ở commit khóa, test qua.
 - [x] Tham số ESAR cố định theo E1c.
+- [x] Lượt kiểm validation đạt 36/36 lúc 20:48 ngày 23/12/2026: đúng commit khóa, đúng thiết bị, chỉ số hữu hạn, cùng 6.447 người đánh giá.
 - [x] 36 lượt test cũ đã chuyển sang `results/stage2_tham_do/`, ở cả repo và bản clone dùng để chạy, nên không bị dùng lại hay ghi đè. Các lượt kiểm trên validation cũng được chuyển khỏi `results/stage2/` trước khi chạy test.
 - [ ] Phú Cường, Nhật Bảo đọc và ký.
 

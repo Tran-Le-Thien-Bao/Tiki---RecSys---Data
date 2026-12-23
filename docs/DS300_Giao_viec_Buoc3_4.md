@@ -8,6 +8,14 @@
 | **Bước 3** | chạy Stage 2, tổng hợp bảng và hình | 24–25/12 |
 | **Bước 4** | viết báo cáo, làm slide | 26/12 |
 
+> **Cập nhật tối 23/12/2026. Phần dưới đây thay cho mục 2, các lệnh chạy ở mục 3 và bảng chia chương ở mục 4.**
+>
+> - **Bước 2 đã đóng:** B4.5 có đủ Nhánh 1 (chưa phân định, chạy theo phạm vi chung của B và C) và Nhánh 2 (hướng A, chỉ kiểm cơ chế). M3 được giữ. Danh sách Stage 2 đã khóa ở **300 lượt**, xem [bản khóa](DS300_Khoa_Stage2.md).
+> - **Chạy Stage 2:** một người chạy cả 300 lượt theo [hướng dẫn này](DS300_Huong_dan_chay_300_luot.md). **Phú Cường và Nhật Bảo không chạy các lệnh ở mục 3.**
+> - **Đã viết xong:** công cụ xuất bảng 2a, 2b, 2m, khoảng tin cậy, hình H7, phân tích nhóm 1–2 tương tác và script kiểm tra 300 lượt. Không cần viết lại.
+> - **Còn lại của Bước 3:** Phú Cường và Nhật Bảo đọc và ký bản khóa; chạy 300 lượt; kiểm tra và xuất bảng.
+> - **Bước 4:** An Bình và Phúc Bảo hoàn thiện báo cáo theo [phân công mới](DS300_Giao_viec_Bao_cao_Buoc4.md).
+
 Lịch lùi một ngày so với kế hoạch 7 ngày vì Bước 2 chưa đóng. Nếu hạn nộp sớm hơn, xem mục "Nếu thiếu thời gian".
 
 ---
