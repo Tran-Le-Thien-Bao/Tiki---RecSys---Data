@@ -1,6 +1,6 @@
 # DS300 · Hướng dẫn chạy 300 lượt Stage 2
 
-**Người chạy:** ___ · **Người giao:** Thiên Bảo · **Ngày lập:** 23/12/2026
+**Người chạy:** Trần Nguyễn Nhật Bảo · **Người giao:** Thiên Bảo · **Ngày lập:** 23/12/2026
 
 Bạn chạy đúng danh sách đã khóa trong [DS300_Khoa_Stage2.md](DS300_Khoa_Stage2.md), rồi gửi lại **một file zip**. Bạn không cần sửa mã hay chọn tham số.
 
