@@ -6,7 +6,7 @@ Bạn chạy đúng danh sách đã khóa trong [DS300_Khoa_Stage2.md](DS300_Kho
 
 **Ba điều bắt buộc**
 1. **Không sửa mã, tham số hay danh sách lượt**, kể cả khi thấy kết quả lạ. Có gì lạ thì báo Thiên Bảo.
-2. **Mỗi nhóm lượt chạy trọn trên một máy.** Không chạy nửa nhóm GPU ở máy này, nửa ở máy khác.
+2. **Mỗi seed của một nhóm chạy trọn trên một loại máy.** Nếu dùng hai nơi, chia theo seed như mục 6.
 3. **Không đưa dữ liệu hay file zip kết quả lên GitHub hoặc nơi công khai.** Chỉ gửi qua kênh riêng của nhóm.
 
 ---
@@ -21,10 +21,10 @@ Bạn chạy đúng danh sách đã khóa trong [DS300_Khoa_Stage2.md](DS300_Kho
 
 **Thời gian ước tính**
 
-| Nhóm | Số lượt | Colab T4 | RTX 3050 Laptop |
-|---|---:|---:|---:|
-| `gpu` (MF-BCE, BPR) | 240 | khoảng 6–7 giờ | khoảng 8–10 giờ |
-| `cpu` (Popular, ItemKNN, ALS, LightFM) | 60 | không nên | khoảng 1–3 giờ |
+| Nhóm | Số lượt | RTX 3050 | Colab T4 | Chia: Colab seed 0, 1; RTX 3050 seed 2 |
+|---|---:|---:|---:|---:|
+| `gpu` (MF-BCE, BPR) | 240 | khoảng 8–10 giờ | khoảng 6–7 giờ | khoảng 4–5 giờ |
+| `cpu` (Popular, ItemKNN, ALS, LightFM) | 60 | khoảng 1–3 giờ | không nên | chạy trên máy bạn |
 
 Đây là số suy ra từ vài lượt đo trên validation, máy của bạn có thể nhanh hoặc chậm hơn. Hai nhóm chạy song song được.
 
@@ -80,6 +80,7 @@ python scripts/stage2_chay_chinh_thuc.py chay --nhom gpu
 python scripts/stage2_chay_chinh_thuc.py chay --nhom cpu
 ```
 
+- Script chạy lần lượt seed 0, 1, 2.
 - Máy có RAM 8 GB hoặc thấy giật thì chạy lần lượt: xong `gpu` rồi mới `cpu`.
 - Cắm sạc, mở nắp máy, không tắt cửa sổ. Script giữ máy không tự ngủ, nhưng gập nắp thì máy vẫn có thể ngủ.
 - Xem tiến độ bất cứ lúc nào: `python scripts/stage2_chay_chinh_thuc.py tinh-trang`
@@ -94,38 +95,63 @@ python scripts/stage2_chay_chinh_thuc.py chay --nhom cpu
 python scripts/stage2_chay_chinh_thuc.py dong-goi
 ```
 
-Phải thấy **`300/300 lượt đạt, 0 lỗi`**. File cần gửi là `stage2_ket_qua.zip`, nằm cạnh thư mục `tiki-stage2`.
+Phải thấy **`300/300 lượt đạt, 0 lỗi`**. File cần gửi là `stage2_ket_qua_300_luot.zip`, nằm cạnh thư mục `tiki-stage2`.
 
 Gửi Thiên Bảo qua kênh riêng, kèm tin nhắn:
 
 ```
 Đã chạy xong 300/300 lượt.
-Máy: <GPU>, <CPU>
+Máy: <GPU>, <CPU>, seed nào chạy ở đâu nếu dùng hai nơi
 Bắt đầu: ... Kết thúc: ...
 Có bị ngắt không, lúc nào, vì sao: ...
 ```
 
 Giữ thư mục `stage2_run` cho đến khi Thiên Bảo xác nhận đã nhận đủ.
 
-## 6. Nếu dùng Google Colab
+## 6. Muốn nhanh hơn, hoặc máy không chạy được: dùng thêm Google Colab
 
-Colab chỉ nên dùng cho nhóm `gpu`; nhóm `cpu` chạy trên máy cá nhân. Colab có thể ngắt giữa chừng nên cần chép dự phòng sang Drive. Phiên sau phải được cấp **đúng loại GPU cũ**; nếu khác, script sẽ dừng, bạn ngắt phiên và xin lại. *Script chưa được thử trên Colab, nên chạy hết mục 3 trước khi để máy chạy lâu.*
+Bỏ qua mục này nếu máy bạn chạy ổn.
 
-Giải nén `tiki_stage2_data.zip` vào thư mục `MyDrive/tiki` trên Drive riêng (không chia sẻ thư mục này), để có `MyDrive/tiki/data/...` như mục 2. Chọn Runtime → T4 GPU, rồi chạy:
+**Chia theo seed, không chia theo biện pháp.** Mỗi seed của nhóm `gpu` có 80 lượt và phải chạy trọn trên một loại máy. Các phép so sánh đều nằm trong cùng một seed, nên chia kiểu này vẫn công bằng.
+
+| Cách | Máy bạn | Colab T4 |
+|---|---|---|
+| Chạy cả hai nơi | `chay --nhom gpu --seed 2` và `chay --nhom cpu` | `chay --nhom gpu --seed 0 1` |
+| Máy không chạy được GPU | `chay --nhom cpu` | `chay --nhom gpu` |
+
+Ví dụ trên máy bạn: `python scripts/stage2_chay_chinh_thuc.py chay --nhom gpu --seed 2`. Đừng để hai nơi chạy cùng một seed.
+
+Nếu máy bạn đang chạy dở một seed mà muốn chuyển seed đó sang Colab, nhắn Thiên Bảo trước.
+
+**Trên Colab.** Giải nén `tiki_stage2_data.zip` vào thư mục `MyDrive/tiki` trên Drive riêng (không chia sẻ thư mục này), để có `MyDrive/tiki/data/...` như mục 2. Chọn Runtime → T4 GPU, rồi chạy:
 
 ```python
 from google.colab import drive; drive.mount('/content/drive')
 %cd /content
 !git clone -b feat/B45-diagnostics https://github.com/Tran-Le-Thien-Bao/Tiki---RecSys---Data.git tiki-stage2
 %cd tiki-stage2
-!pip install -q "numpy>=1.26,<2" implicit threadpoolctl
+!pip install -q torch==2.8.0 --index-url https://download.pytorch.org/whl/cu126
+!pip install -q "numpy>=1.26,<2" pandas scipy pyarrow scikit-learn implicit threadpoolctl
 !python scripts/stage2_chay_chinh_thuc.py chuan-bi --nhom gpu --data /content/drive/MyDrive/tiki/data
-!python scripts/stage2_chay_chinh_thuc.py chay --nhom gpu --sao-luu /content/drive/MyDrive/tiki/ket_qua
+!python scripts/stage2_chay_chinh_thuc.py chay --nhom gpu --seed 0 1 --sao-luu /content/drive/MyDrive/tiki/ket_qua
 ```
 
-Bị ngắt thì chạy lại toàn bộ các dòng trên; script lấy lại lượt đã xong từ Drive. Bản dự phòng được chép sau mỗi lệnh nhỏ (6 đến 21 lượt), nên có thể mất phần đang chạy dở của lệnh đó.
+- *Script chưa được thử trên Colab.* Phải thấy `CHUẨN BỊ XONG` rồi mới chạy dòng cuối.
+- Giữ tab mở. Bị ngắt thì chạy lại toàn bộ các dòng trên. Kết quả được chép sang Drive sau từng lượt nên chỉ mất lượt đang chạy dở.
+- Nếu phiên sau được cấp GPU khác loại, script sẽ dừng. Khi đó ngắt phiên và xin lại T4.
 
-**Khi hai nhóm chạy ở hai máy**, mỗi máy đóng gói phần của mình bằng `dong-goi --van-gui` rồi gửi cả hai file zip. Khi đó script báo thiếu lượt của nhóm kia là bình thường.
+**Gộp hai nơi.** Trên Colab, đóng gói rồi chép file zip về máy bạn:
+
+```python
+!python scripts/stage2_chay_chinh_thuc.py dong-goi --van-gui
+!cp /content/stage2_ket_qua_*.zip /content/drive/MyDrive/tiki/
+```
+
+Lệnh này báo thiếu lượt của máy kia, đó là bình thường. Trên máy bạn, gộp vào rồi làm mục 5:
+
+```powershell
+python scripts/stage2_chay_chinh_thuc.py gop đường_dẫn_file_zip
+```
 
 ## 7. Lỗi thường gặp
 

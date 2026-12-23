@@ -3,9 +3,11 @@
     python scripts/stage2_chay_chinh_thuc.py chuan-bi        # tạo bản mã khóa, kiểm dữ liệu, chạy thử trên validation
     python scripts/stage2_chay_chinh_thuc.py chay --nhom gpu # hoặc cpu; bị ngắt thì gõ lại đúng lệnh này
     python scripts/stage2_chay_chinh_thuc.py tinh-trang
+    python scripts/stage2_chay_chinh_thuc.py gop FILE.zip    # nhận kết quả từ máy khác
     python scripts/stage2_chay_chinh_thuc.py dong-goi
 
 Mã huấn luyện luôn chạy từ thư mục riêng `../stage2_run`, đứng ở đúng commit khóa.
+Các lượt chạy lần lượt theo seed. Trong một nhóm, mỗi seed phải chạy trọn trên một loại máy.
 """
 from __future__ import annotations
 
@@ -19,6 +21,7 @@ import subprocess
 import sys
 import time
 import zipfile
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -27,18 +30,20 @@ if str(REPO) not in sys.path:
 
 LOCKED_COMMIT = "f64702be47a78904669279d9865187b28a1b2c16"
 RUN_DIR = REPO.parent / "stage2_run"
-SEEDS = "--seeds 0 1 2 --eval-split test"
+SEEDS = (0, 1, 2)
+TEST = "--eval-split test"
+# Mỗi dòng chạy cho một seed; `--seeds` được thêm lúc chạy
 JOBS: dict[str, list[str]] = {
     "gpu": [
-        f"--part 2a --models mf_bce --levels 0 0.05 {SEEDS} --device cuda",
-        f"--part 2a --models bpr --levels 0 0.05 {SEEDS} --device cuda",
-        f"--part 2a --models mf_bce --attacks observed bandwagon --levels 0.01 0.03 {SEEDS} --device cuda",
-        *(f"--part 2b --attacks clean observed bandwagon --mitigations {m} {SEEDS} --device cuda"
+        f"--part 2a --models mf_bce --levels 0 0.05 {TEST} --device cuda",
+        f"--part 2a --models bpr --levels 0 0.05 {TEST} --device cuda",
+        f"--part 2a --models mf_bce --attacks observed bandwagon --levels 0.01 0.03 {TEST} --device cuda",
+        *(f"--part 2b --attacks clean observed bandwagon --mitigations {m} {TEST} --device cuda"
           for m in ("filter", "random_drop", "trust", "esar_v1", "rce", "tce")),
-        *(f"--part 2m --mitigations {m} {SEEDS} --device cuda"
+        *(f"--part 2m --mitigations {m} {TEST} --device cuda"
           for m in ("none", "filter", "trust", "esar_v1", "esar_v2", "esar_m5", "esar_m6")),
     ],
-    "cpu": [f"--part 2a --models {m} --levels 0 0.05 {SEEDS} --device cpu"
+    "cpu": [f"--part 2a --models {m} --levels 0 0.05 {TEST} --device cpu"
             for m in ("popular", "itemknn", "als", "lightfm")],
 }
 # (đường dẫn trong data/, số dòng, dấu vân tay nội dung)
@@ -49,6 +54,8 @@ DATA_FILES: tuple[tuple[str, int, str], ...] = (
     ("processed/reviews_clean.parquet", 353_035, "84c8449e1380"),
     ("processed/products.parquet", 15_336, "12612200dbac"),
 )
+# Trường phải giống nhau giữa các phiên của cùng nhóm và seed
+SAME_KEYS = {"gpu": ("gpu", "torch", "numpy"), "cpu": ("cpu", "torch", "numpy", "scipy")}
 REQUIRED = ("summary.json", "per_user.parquet", "per_user_targets.parquet", "per_target_hits.parquet")
 
 
@@ -87,14 +94,15 @@ def environment(group: str) -> dict[str, str]:
     return env
 
 
-def check_same_machine(group: str) -> None:
-    """Mọi lượt của một nhóm phải chạy trên cùng phần cứng và phiên bản."""
-    now, path = environment(group), RUN_DIR / "results" / f"moi_truong_{group}.json"
+def check_same_machine(group: str, seed: int) -> None:
+    """Mọi lượt của một seed trong một nhóm phải chạy trên cùng loại phần cứng và phiên bản."""
+    now, path = environment(group), RUN_DIR / "results" / f"moi_truong_{group}_s{seed}.json"
     if path.exists():
         old = json.loads(path.read_text(encoding="utf-8"))
-        diff = [k for k in now if old.get(k) != now[k]]
+        diff = [k for k in SAME_KEYS[group] if old.get(k) != now[k]]
         if diff:
-            stop(f"Máy hoặc thư viện khác lần chạy trước ({', '.join(diff)}): {old} so với {now}. Không trộn hai máy trong một nhóm.")
+            stop(f"Máy hoặc thư viện khác lần chạy trước của seed {seed} ({', '.join(diff)}): "
+                 f"{[old.get(k) for k in diff]} so với {[now[k] for k in diff]}. Mỗi seed phải chạy trọn trên một loại máy.")
     else:
         path.write_text(json.dumps(now, ensure_ascii=False, indent=2), encoding="utf-8")
     print("Môi trường:", now)
@@ -122,8 +130,8 @@ def check_data(root: Path) -> None:
     print("Dữ liệu: đúng cả 5 file.")
 
 
-def run_stage2(args: str, log_name: str) -> None:
-    """Chạy một lệnh stage2 trong bản mã khóa, vừa in ra màn hình vừa ghi log."""
+def run_stage2(args: str, log_name: str, after_run: Callable[[], None] | None = None) -> None:
+    """Chạy một lệnh stage2 trong bản mã khóa, vừa in vừa ghi log; gọi `after_run` sau mỗi lượt xong."""
     env = {**os.environ, "PYTHONIOENCODING": "utf-8", "CUBLAS_WORKSPACE_CONFIG": ":4096:8"}
     env.pop("PYTHONPATH", None)
     log = RUN_DIR / "results" / f"nhat_ky_{log_name}.txt"
@@ -134,6 +142,9 @@ def run_stage2(args: str, log_name: str) -> None:
         for line in proc.stdout:
             print(line, end="", flush=True)
             f.write(line)
+            f.flush()
+            if after_run and " xong (" in line:
+                after_run()
     if proc.wait():
         stop(f"Lệnh bị lỗi, xem {log}. Sửa nguyên nhân rồi gõ lại đúng lệnh cũ, lượt đã xong không chạy lại.")
 
@@ -181,14 +192,21 @@ def cmd_prepare(a: argparse.Namespace) -> None:
     print("\nCHUẨN BỊ XONG. Chưa có lượt test nào chạy.")
 
 
-def sync(src: Path, dst: Path) -> None:
-    """Chép các lượt đã đủ file từ src sang dst nếu bên kia chưa đủ."""
+def sync(src: Path, dst: Path, known: set[str] | None = None) -> None:
+    """Chép các lượt đã đủ file từ src sang dst nếu bên kia chưa đủ; `known` nhớ lượt đã chép để khỏi dò lại."""
+    known = set() if known is None else known
     if not (src / "stage2").exists():
         return
     done = lambda d: all((d / f).exists() for f in REQUIRED)  # noqa: E731
     for d in (src / "stage2").iterdir():
-        if d.is_dir() and done(d) and not done(dst / "stage2" / d.name):
-            shutil.copytree(d, dst / "stage2" / d.name, dirs_exist_ok=True)
+        if d.is_dir() and not d.name.endswith(".tam") and d.name not in known and done(d):
+            target, part = dst / "stage2" / d.name, dst / "stage2" / f"{d.name}.tam"
+            if not done(target):   # chép vào tên tạm rồi mới đổi tên, để ngắt giữa chừng không để lại lượt dở
+                shutil.copytree(d, part, dirs_exist_ok=True)
+                if target.exists():
+                    shutil.rmtree(target)
+                part.rename(target)
+            known.add(d.name)
     for f in [*src.glob("moi_truong_*.json"), *src.glob("nhat_ky_*.txt")]:
         if not (dst / f.name).exists() or f.stat().st_size > (dst / f.name).stat().st_size:
             dst.mkdir(parents=True, exist_ok=True)
@@ -200,18 +218,21 @@ def cmd_run(a: argparse.Namespace) -> None:
     check_code()
     check_data(RUN_DIR / "data")
     results, backup = RUN_DIR / "results", Path(a.sao_luu).resolve() if a.sao_luu else None
+    known: set[str] = set()
     if backup:
         sync(backup, results)
-    check_same_machine(a.nhom)
+    save = (lambda: sync(results, backup, known)) if backup else None
     if os.name == "nt":   # giữ máy không tự ngủ trong lúc chạy, không đổi cài đặt máy
         import ctypes
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)
-    for i, job in enumerate(JOBS[a.nhom], 1):
-        print(f"\n=== Nhóm {a.nhom}, lệnh {i}/{len(JOBS[a.nhom])}: {job}", flush=True)
-        run_stage2(job, a.nhom)
-        if backup:
-            sync(results, backup)
-    print(f"\nNHÓM {a.nhom.upper()} ĐÃ XONG.")
+    for seed in a.seed:
+        check_same_machine(a.nhom, seed)
+        for i, job in enumerate(JOBS[a.nhom], 1):
+            print(f"\n=== Nhóm {a.nhom}, seed {seed}, lệnh {i}/{len(JOBS[a.nhom])}: {job}", flush=True)
+            run_stage2(f"{job} --seeds {seed}", f"{a.nhom}_s{seed}", save)
+        if save:
+            save()
+    print(f"\nNHÓM {a.nhom.upper()}, SEED {' '.join(map(str, a.seed))} ĐÃ XONG.")
     cmd_status(a)
 
 
@@ -221,12 +242,45 @@ def _expected() -> list:
     return build_expected_configs(extra_configs=stage2_configs("2m", seeds=(0, 1, 2), star="all", k=0, eval_split="test"))
 
 
+def _finished(run_id: str) -> bool:
+    return all((RUN_DIR / "results/stage2" / run_id / f).exists() for f in REQUIRED)
+
+
 def cmd_status(_: argparse.Namespace) -> None:
-    """In số lượt đã xong của từng nhóm."""
+    """In số lượt đã xong của từng nhóm và seed."""
+    expected = _expected()
     for g in ("gpu", "cpu"):
-        cfgs = [c for c in _expected() if (c.model in ("mf_bce", "bpr")) == (g == "gpu")]
-        n = sum(all((RUN_DIR / "results/stage2" / c.run_id / f).exists() for f in REQUIRED) for c in cfgs)
-        print(f"Nhóm {g}: {n}/{len(cfgs)} lượt xong")
+        parts = []
+        for s in SEEDS:
+            cfgs = [c for c in expected if (c.model in ("mf_bce", "bpr")) == (g == "gpu") and c.seed == s]
+            parts.append(f"seed {s}: {sum(_finished(c.run_id) for c in cfgs)}/{len(cfgs)}")
+        print(f"Nhóm {g}: {', '.join(parts)}")
+
+
+def cmd_merge(a: argparse.Namespace) -> None:
+    """Gộp file zip từ máy khác vào ../stage2_run; không ghi đè lượt đã có."""
+    check_code()
+    results, allowed = RUN_DIR / "results", {c.run_id for c in _expected()}
+    for name in a.file:
+        added = 0
+        with zipfile.ZipFile(name) as z:
+            members = set(z.namelist())
+            for rid in sorted(allowed):
+                if not all(f"stage2/{rid}/{f}" in members for f in REQUIRED):
+                    continue
+                if _finished(rid):
+                    if z.read(f"stage2/{rid}/summary.json") != (results / "stage2" / rid / "summary.json").read_bytes():
+                        stop(f"Lượt {rid} có ở cả hai nơi nhưng khác nhau. Không gộp tự động, báo Thiên Bảo.")
+                    continue
+                (results / "stage2" / rid).mkdir(parents=True, exist_ok=True)
+                for f in REQUIRED:
+                    (results / "stage2" / rid / f).write_bytes(z.read(f"stage2/{rid}/{f}"))
+                added += 1
+            for m in members:
+                if "/" not in m and m.startswith(("moi_truong_", "nhat_ky_")) and not (results / m).exists():
+                    (results / Path(m).name).write_bytes(z.read(m))
+        print(f"{name}: thêm {added} lượt")
+    cmd_status(a)
 
 
 def cmd_pack(a: argparse.Namespace) -> None:
@@ -242,7 +296,7 @@ def cmd_pack(a: argparse.Namespace) -> None:
     print(f"Kiểm tra: {rep['n_passed_runs']}/{rep['n_expected_runs']} lượt đạt, {rep['n_errors']} lỗi {rep['error_counts']}")
     if not rep["passed"] and not a.van_gui:
         stop(f"Chưa đạt, xem {results / 'stage2_audit.md'}. Muốn gửi phần đang có thì thêm --van-gui.")
-    out = REPO.parent / "stage2_ket_qua.zip"
+    out = REPO.parent / f"stage2_ket_qua_{sum(_finished(c.run_id) for c in _expected())}_luot.zip"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for cfg in _expected():
             for f in sorted((results / "stage2" / cfg.run_id).glob("*")):
@@ -264,9 +318,13 @@ def main(argv: list[str] | None = None) -> int:
     q.set_defaults(func=cmd_prepare)
     q = sub.add_parser("chay")
     q.add_argument("--nhom", choices=("gpu", "cpu"), required=True)
-    q.add_argument("--sao-luu", default=None, help="Thư mục chép dự phòng sau mỗi lệnh (cần khi dùng Colab)")
+    q.add_argument("--seed", type=int, nargs="+", choices=SEEDS, default=list(SEEDS))
+    q.add_argument("--sao-luu", default=None, help="Thư mục chép dự phòng sau mỗi lượt (cần khi dùng Colab)")
     q.set_defaults(func=cmd_run)
     sub.add_parser("tinh-trang").set_defaults(func=cmd_status)
+    q = sub.add_parser("gop")
+    q.add_argument("file", nargs="+")
+    q.set_defaults(func=cmd_merge)
     q = sub.add_parser("dong-goi")
     q.add_argument("--van-gui", action="store_true")
     q.set_defaults(func=cmd_pack)

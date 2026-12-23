@@ -67,8 +67,9 @@ python -m recsys.experiments.stage2 --part 2m --seeds 0 1 2 --eval-split test --
 
 *Sửa ngày 23/12/2026, trước khi có lượt test chính thức nào: Thiên Bảo quyết định giao người khác chạy. Chỉ đổi máy và người chạy; mã, danh sách lượt, tham số và luật đọc kết quả giữ nguyên.*
 
-- **Người chạy:** ___ · **GPU:** ___ · **CPU:** ___ (điền trước khi chạy). Cách chạy: [DS300_Huong_dan_chay_300_luot.md](DS300_Huong_dan_chay_300_luot.md).
-- `bpr` và `mf_bce` chạy trên GPU; `popular`, `itemknn`, `als`, `lightfm` chạy trên CPU. Mỗi nhóm chạy trọn trên một máy, không trộn kết quả của hai máy trong cùng nhóm.
+- **Người chạy:** ___ · **GPU:** RTX 3050, có thể thêm Colab T4 (ghi seed nào chạy ở đâu: ___) · **CPU:** ___ (điền trước khi chạy). Cách chạy: [DS300_Huong_dan_chay_300_luot.md](DS300_Huong_dan_chay_300_luot.md).
+- `bpr` và `mf_bce` chạy trên GPU; `popular`, `itemknn`, `als`, `lightfm` chạy trên CPU. Trong mỗi nhóm, **một seed chạy trọn trên một loại máy**. Nếu dùng hai máy thì chia theo seed, không chia theo biện pháp hay kiểu tấn công. Lý do: mọi so sánh chính đều ghép cặp trong cùng seed, nên khác biệt giữa hai máy không lẫn vào chênh lệch giữa các biện pháp.
+- Một lượt đối chiếu trên validation (`mf_bce` sạch, seed 0) cho NDCG và Recall ở K = 10, 20 trùng nhau giữa T4 và RTX 3050 tới mức làm tròn của file T4. Mới có một lượt nên không coi là bảo đảm cho mọi lượt.
 - `fit_s` trong kết quả **không dùng để so tốc độ giữa các mô hình**, vì các lượt có thể chạy song song.
 
 **Thứ tự:**
