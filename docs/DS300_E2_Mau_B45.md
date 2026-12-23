@@ -312,13 +312,13 @@ Nếu duyệt đủ bốn điều kiện bổ sung, giữ M3 khi cả năm đi�
 
 ## Quyết định của nhóm theo §4.5
 
-Kịch bản đã kiểm tra: `all_0core`, 4 kiểu × 3 mức × seed 0, 1, 2 (36 ô) · Bằng chứng: Biên bản bên dưới · Giới hạn: mục 4 của biên bản · Quyết định: **Hoãn, chờ trưởng nhóm** · Người xác nhận và ngày: ___
+Kịch bản đã kiểm tra: `all_0core`, 4 kiểu × 3 mức × seed 0, 1, 2 (36 ô) · Bằng chứng: Biên bản bên dưới · Giới hạn: mục 4 của biên bản · Quyết định theo luật: **Hoãn**; trưởng nhóm cho chạy phạm vi chung của B và C như ngoại lệ · Người xác nhận và ngày: Thiên Bảo, 23/12/2026
 
 ## Biên bản B4.5 · 23/12/2026
 
 ### 1. Kết quả
 
-**Theo luật đã khóa (E1 và E1b, Nhánh 1), B4.5 cho kết quả "Chưa phân định" và phải hoãn, báo trưởng nhóm.** Nhánh 2 `mechanism_n2` chưa chạy. Cả 36 ô qua Cổng 0. Ở ngưỡng chính, ô nào cũng đạt nhãn B, nhưng nhãn đổi khi nhân đôi ngưỡng nên không được tính là ổn định (mục 6).
+**Theo luật đã khóa (E1 và E1b, Nhánh 1), B4.5 cho kết quả "Chưa phân định" và phải hoãn, báo trưởng nhóm.** Nhánh 2 `mechanism_n2` cho kết quả riêng ở mục 7. Cả 36 ô qua Cổng 0. Ở ngưỡng chính, ô nào cũng đạt nhãn B, nhưng nhãn đổi khi nhân đôi ngưỡng nên không được tính là ổn định (mục 6).
 
 | Hệ số ngưỡng | b | Nhãn 36 ô | Lý do |
 |---|---:|---|---|
@@ -372,7 +372,9 @@ Cả năm điều kiện vẫn đạt khi nhân từng ngưỡng với 0,5 và 2
 
 ### 5. Đề nghị trưởng nhóm quyết định
 
-- [ ] **Phương án 1 (đề xuất):** giữ kết luận "Chưa phân định" và cho chạy Stage 2 theo phạm vi chung của B và C như một **ngoại lệ của trưởng nhóm**. Phần chi phí trên người gốc ghi là phân tích thăm dò. Lý do: A bất khả thi trên 12 ô gốc, và B hay C cũng dẫn tới cùng danh sách lượt chạy.
+*Ngày 23/12/2026, Thiên Bảo yêu cầu chạy toàn bộ Bước 3, tức Phương án 1, và thêm phần thử ESAR theo E1c.*
+
+- [x] **Phương án 1 (đề xuất):** giữ kết luận "Chưa phân định" và cho chạy Stage 2 theo phạm vi chung của B và C như một **ngoại lệ của trưởng nhóm**. Phần chi phí trên người gốc ghi là phân tích thăm dò. Lý do: A bất khả thi trên 12 ô gốc, và B hay C cũng dẫn tới cùng danh sách lượt chạy.
 - [ ] **Phương án 2:** giữ hoãn, Stage 2 chỉ chạy 2a (không biện pháp phòng thủ).
 
 Không sửa ngưỡng hay hệ số độ nhạy để đổi nhãn sau khi đã thấy số.
@@ -382,3 +384,19 @@ Không sửa ngưỡng hay hệ số độ nhạy để đổi nhãn sau khi đ�
 - Lệnh: `python -m recsys.experiments.b45_tables --seeds 0` (tự chạy thêm seed 1, 2 vì cả bốn kiểu có nhãn đổi theo độ nhạy).
 - Kết quả: [b45_tables.md](../results/b45/all_0core/b45_tables.md) (5 bảng của seed 0, nhãn mọi seed), [b45_tables.json](../results/b45/all_0core/b45_tables.json) (đủ 36 ô, tử số, mẫu số, mã băm dữ liệu và script).
 - Commit nền `e6529fc`; script chưa commit lúc chạy nên JSON ghi thêm SHA-256 của script. Các lượt chạy lại cho số giống hệt nhau. R, D, c₀, η_sparse, d̄, MAD và H₃₂ trên train sạch được tính lại bằng đoạn mã riêng và khớp.
+
+### 7. Kết quả Nhánh 2 (`mechanism_n2`) · 23/12/2026
+
+**Hướng A, ổn định ở cả 12 ô (4 kiểu nền × 3 mức, seed 0).** Nhãn không đổi ở ba hệ số ngưỡng và ở τ = 2, 10, nên không phải chạy thêm seed. Mọi ô qua Cổng 0.
+
+| Mức | F | J | R | S | D | Cặp mục tiêu có M4 khác M6 |
+|---|---:|---:|---:|---:|---:|---:|
+| 1% | 0,0819 | 0,0410 | 0,000600 | 0,600 | 0,0498 | 1.983 / 1.983 |
+| 3% | 0,0816 | 0,0408 | 0,000600 | 0,334 | 0,0470 | 5.950 / 5.950 |
+| 5% | 0,0815 | 0,0408 | 0,000600 | 0,232 | 0,0446 | 9.917 / 9.917 |
+
+- Bốn kiểu nền cho cùng số vì cờ chỉ phụ thuộc phần review được dựng. Đây **không phải bốn bằng chứng độc lập**.
+- Hướng A ở đây gần như là hệ quả của cách dựng hồ sơ: mỗi hồ sơ bật đúng một trong hai cờ có λ > 0. Kết quả chỉ xác nhận công thức có đủ chỗ để tạo khác biệt, chưa nói gì về hit ratio.
+- Ở mức 1%, 60% mức phạt vẫn rơi vào người gốc.
+- Luật E1c (việc làm tiếp theo kết quả) được commit ở `84366a1` trước khi cài và đo Nhánh 2. Phép đo chạy từ commit `77287a2`.
+- Nguồn: [b45_mechanism.md](../results/b45/all_0core/b45_mechanism.md), [b45_mechanism.json](../results/b45/all_0core/b45_mechanism.json). Lệnh: `python -m recsys.experiments.b45_tables --seeds 0 --mechanism`.

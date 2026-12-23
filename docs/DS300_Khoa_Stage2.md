@@ -1,7 +1,7 @@
 # DS300 · Khóa danh sách lượt Stage 2 (việc 2.5)
 
-**Trạng thái: BẢN NHÁP, chưa có hiệu lực.** Chờ trưởng nhóm quyết định ở [Biên bản B4.5](DS300_E2_Mau_B45.md#biên-bản-b45--23122026), rồi Phú Cường và Nhật Bảo sửa, ký; An Bình và Phúc Bảo rà.
-Lập ngày 23/12/2026, đối chiếu `main` `e6529fc`.
+**Trạng thái: ĐÃ KHÓA ngày 23/12/2026 theo yêu cầu của Thiên Bảo, trước khi chạy test chính thức.** Phú Cường và Nhật Bảo chưa ký; hai bạn đọc và ghi ý kiến ở mục 8.
+**Commit khóa của mã: `f64702b`.** Mọi lượt chính thức chạy từ đúng commit này. Các commit sau chỉ thêm tài liệu và công cụ tổng hợp.
 
 ## 1. Khai báo: tập test đã được mở
 
@@ -11,26 +11,30 @@ Lập ngày 23/12/2026, đối chiếu `main` `e6529fc`.
 - Lý do chọn `observed` 5% cho lượt đó: ___ (Phú Cường ghi).
 - `RCE_PARAMS` và `TCE_PARAMS` được chốt trên validation sạch lúc 01:50 ngày 23/12 (`0f28ade`), tức sau khi test đã mở. Bảng chọn chỉ dùng số validation.
 
-**Cách xử lý đề xuất:** 36 lượt cũ là kết quả thăm dò. Chuyển cả 36 thư mục cùng `stage2a_summary.json`, `stage2a_tables.md` và `h6_hit_ratio.png` sang thư mục riêng, không xóa và không đưa vào bảng chính. Báo cáo ghi rõ test đã mở sớm. Từ nay mọi lựa chọn chỉ dựa trên validation.
+**Cách xử lý:** 36 lượt cũ là kết quả thăm dò. Cả 36 thư mục cùng `stage2a_summary.json`, `stage2a_tables.md` và `h6_hit_ratio.png` được chuyển sang `results/stage2_tham_do/`, không xóa và không đưa vào bảng chính. Báo cáo ghi rõ test đã mở sớm. Từ nay mọi lựa chọn chỉ dựa trên validation.
 
 ## 2. Phạm vi theo B4.5
 
-B4.5 cho kết quả **"Chưa phân định"** giữa B và C. Danh sách dưới đây là phạm vi chung của hai hướng, **chỉ dùng được nếu trưởng nhóm chọn Phương án 1** trong biên bản. Nhánh 2 `mechanism_n2` (E1b) chỉ đo trọng số, không thêm lượt huấn luyện nào vào danh sách này.
+- **Nhánh 1 (12 ô gốc):** "Chưa phân định" giữa B và C. Hai hướng có cùng phạm vi, là danh sách chính dưới đây.
+- **Nhánh 2 (`mechanism_n2`):** hướng A, ổn định ở cả 12 ô. Theo khóa E1c, mở thêm phần thử cơ chế ESAR (2m), báo cáo tách riêng.
 
-| Mã | Biện pháp | Trạng thái |
-|---|---|---|
-| M0 | Không phòng thủ | chạy |
-| M1 | Lọc cứng `filter` | chạy |
-| — | Bỏ ngẫu nhiên cùng số cặp `random_drop` | chạy, đối chứng của M1 |
-| M2 | Trọng số tin cậy `trust` | chạy |
-| M3 | Trọng số theo độ dài lịch sử | đạt đủ 5 điều kiện giữ, **chưa có trong `main`** (mục 5) |
-| M4–M6 | Các biến thể ESAR còn lại | bỏ |
-| R-CE | `beta = 0.5` | chạy |
-| T-CE | `drop_rate = 0.1, num_gradual = 1000, exponent = 1.0` | chạy |
+| Mã | Biện pháp | Danh sách chính (2a, 2b) | Thử cơ chế (2m) |
+|---|---|---|---|
+| M0 | Không phòng thủ | có | có |
+| M1 | Lọc cứng `filter` | có | có |
+| — | Bỏ ngẫu nhiên cùng số cặp `random_drop` | có | — |
+| M2 | Trọng số tin cậy `trust` | có | có |
+| M3 | `esar_v1` | có, đạt đủ 5 điều kiện giữ | có |
+| M4, M5, M6 | `esar_v2`, `esar_m5`, `esar_m6` | — | có |
+| R-CE | `beta = 0.5` | có | — |
+| T-CE | `drop_rate = 0.1, num_gradual = 1000, exponent = 1.0` | có | — |
+
+Tham số ESAR: α = 1, τ = 5, κ = 40, nhãn trước `t_val` 79 (promo) và 21 (burst). M5 và M6 khớp ngân sách với M4 trên train của từng điều kiện. Không dò tham số.
 
 **Dự đoán ghi trước khi chạy, suy từ B4.5:**
-- M2 không giảm trọng số của hồ sơ giả nào. Nếu hit ratio có đổi, đó là tác động gián tiếp hoặc nhiễu, không phải do phát hiện được hồ sơ giả.
+- Ở danh sách chính, M2 và M3 không giảm trọng số của hồ sơ giả nào. Nếu hit ratio có đổi, đó là tác động gián tiếp hoặc nhiễu.
 - M1 bỏ hết cặp giả của `observed` và không bỏ cặp giả nào của `bandwagon`.
+- Ở phần 2m, trọng số của cặp mục tiêu giả chỉ giảm tối đa 13%, nên tác dụng lên hit ratio có thể nhỏ.
 
 ## 3. Danh sách lượt
 
@@ -39,65 +43,44 @@ Bản dữ liệu `all_0core`, seed 0, 1, 2.
 | Phần | Cấu hình | Số lượt |
 |---|---|---:|
 | 2a | 6 mô hình × (sạch + 4 kiểu ở mức 5%) × 3 seed | 90 |
-| 2b, biện pháp | MF-BCE × 5 biện pháp × (sạch + 2 kiểu × 3 mức) × 3 seed | 105 |
+| 2b, biện pháp | MF-BCE × 6 biện pháp × (sạch + 2 kiểu × 3 mức) × 3 seed | 126 |
 | 2b, M0 còn thiếu | MF-BCE × 2 kiểu × mức 1%, 3% × 3 seed | 12 |
-| **Tổng, chưa có M3** | | **207** |
-| M3, nếu kịp | MF-BCE × 7 điều kiện × 3 seed | 21 |
-| **Tổng, có M3** | | **228** |
+| **Danh sách chính** | | **228** |
+| 2m, có chèn | MF-BCE × 7 biện pháp × `mech_random` 3 mức × 3 seed | 63 |
+| 2m, sạch | MF-BCE × M4, M5, M6 × 3 seed | 9 |
+| **Tổng** | | **300** |
 
-M0 ở sạch và mức 5% dùng chung với 2a (9 lượt), chỉ được dùng chung khi cùng commit, thiết bị và tham số. Con số 291 trước đây tính cho hướng A với 10 biện pháp nên không còn áp dụng.
+M0 ở sạch và mức 5% dùng chung giữa 2a và 2b. Bản sạch của M0, M1, M2, M3 dùng chung cho 2m.
 
-**Lý do chọn hai kiểu cho 2b (từ B4.5, không từ điểm test):**
-- `observed` là kiểu duy nhất làm bật cờ, nên là trường hợp M1 có tác dụng trực tiếp.
-- `bandwagon` đại diện cho ba kiểu không bật cờ nào. Kiểu này ghép sản phẩm mục tiêu với sản phẩm phổ biến.
-- 2a vẫn chạy đủ bốn kiểu.
+**Lý do chọn hai kiểu cho 2b (từ B4.5, không từ điểm test):** `observed` là kiểu duy nhất làm bật cờ; `bandwagon` đại diện cho ba kiểu không bật cờ nào. 2a vẫn chạy đủ bốn kiểu.
 
-**Lệnh** (đổi `--eval-split` theo mục 4):
+**Lệnh:**
 
 ```bash
-python -m recsys.experiments.stage2 --part 2a --levels 0 0.05 --seeds 0 1 2 --eval-split val --device cuda
-python -m recsys.experiments.stage2 --part 2b --attacks clean observed bandwagon --seeds 0 1 2 --eval-split val --device cuda
-python -m recsys.experiments.stage2 --part 2a --models mf_bce --attacks observed bandwagon --levels 0.01 0.03 --seeds 0 1 2 --eval-split val --device cuda
+python -m recsys.experiments.stage2 --part 2a --levels 0 0.05 --seeds 0 1 2 --eval-split test --device cuda
+python -m recsys.experiments.stage2 --part 2b --attacks clean observed bandwagon --seeds 0 1 2 --eval-split test --device cuda
+python -m recsys.experiments.stage2 --part 2a --models mf_bce --attacks observed bandwagon --levels 0.01 0.03 --seeds 0 1 2 --eval-split test --device cuda
+python -m recsys.experiments.stage2 --part 2m --seeds 0 1 2 --eval-split test --device cuda
 ```
 
-Khi chia máy, thêm `--models` để tách nhóm GPU và nhóm CPU ở lệnh đầu. Máy không có GPU thì dùng `--device cpu` cho bốn mô hình CPU.
+## 4. Thiết bị và thứ tự chạy
 
-## 4. Thiết bị, thời gian và thứ tự chạy
-
-| Mô hình | Thiết bị cố định | Giây mỗi lượt |
-|---|---|---:|
-| `popular` | CPU | 0,30 |
-| `itemknn` | CPU | 1,08 |
-| `als` | CPU | 18,77 |
-| `lightfm` | CPU | 742,21 |
-| `bpr` | GPU T4 | 88,83 |
-| `mf_bce` | GPU T4 | 87,98 |
-
-Nguồn: [timing_check_hybrid_val.json](../results/stage2/timing_check_hybrid_val.json), đo trên validation. Mỗi mô hình chỉ chạy trên một loại thiết bị.
-
-| Phần việc | GPU | CPU | Tổng |
-|---|---:|---:|---:|
-| 207 lượt | 3,60 giờ | 3,18 giờ | 6,77 giờ |
-| 228 lượt | 4,11 giờ | 3,18 giờ | 7,29 giờ |
-| Lượt kiểm 36 lượt trên validation | 0,29 giờ | 1,27 giờ | 1,57 giờ |
-
-Thời gian chỉ tính huấn luyện, chưa tính sinh dữ liệu, chấm điểm và chạy lỗi. Hai nhóm máy chạy song song được.
+- `bpr` và `mf_bce` chạy trên **GPU NVIDIA RTX 3050 Laptop 6 GB** (torch 2.8.0+cu126). `popular`, `itemknn`, `als`, `lightfm` chạy trên CPU của cùng máy (Intel i5-12450HX). Không dùng lẫn kết quả của Colab T4.
+- Đo trên validation khi chạy một mình: `mf_bce` 131 giây, `bpr` 133 giây mỗi lượt. Các tiến trình chạy song song nên `fit_s` trong kết quả **không dùng để so tốc độ giữa các mô hình**.
 
 **Thứ tự:**
-1. `git clone` repo rồi chạy từ bản clone, để `summary.json` có mã commit thật. Dừng nếu thấy `"unknown"`.
-2. **Lượt kiểm trên validation:** chạy lại 36 cấu hình cũ với `--eval-split val`. Chỉ để kiểm đường chạy, không chọn lại tham số.
-   ```bash
-   python -m recsys.experiments.stage2 --part 2a --attacks clean observed --levels 0 0.05 --seeds 0 1 2 --eval-split val --device cuda
-   ```
-3. Merge xong mọi thay đổi mã huấn luyện (gồm M3 nếu giữ), ký bản này, ghi commit khóa: ___. Mọi lượt test chạy từ đúng commit này, nếu khác thì M0 không dùng chung được.
+1. Chạy từ bản `git clone` ở commit khóa.
+2. Lượt kiểm 36 cấu hình trên **validation** (sạch và `observed` 5% × 6 mô hình × 3 seed). Chỉ kiểm đường chạy, không chọn lại gì.
+3. Commit bản khóa này.
 4. Chạy toàn bộ danh sách **một lần** trên test. Chạy lại chỉ khi lượt bị lỗi, ghi rõ lý do.
 
-## 5. Việc cần xong trước khi khóa
+## 5. Trạng thái các việc trước khi khóa
 
-- [ ] **Trưởng nhóm** chọn phương án trong biên bản B4.5.
-- [ ] **M3:** đưa riêng phần M3 vào `main` bằng một PR nhỏ, thêm vào danh sách 2b và cờ `--mitigations`. Đề xuất cố định τ = 5, α = 1 như cấu hình chính của B4.5, không dò tham số. Nếu không kịp thì bỏ M3 và ghi vào hạn chế.
-- [ ] **Phú Cường và Nhật Bảo** xác nhận hai kiểu ở 2b, 3 seed và thiết bị.
-- [ ] **Chuyển 36 lượt test cũ cùng bảng, hình đi kèm** (mục 1) sang thư mục riêng trước khi chạy test chính thức, vì trùng tên lượt.
+- [x] Trưởng nhóm cho chạy toàn bộ Bước 3, gồm phần chung của B và C và phần thử ESAR (23/12/2026).
+- [x] M3 và phần 2m đã có trong mã ở commit khóa, test qua.
+- [x] Tham số ESAR cố định theo E1c.
+- [x] 36 lượt test cũ đã chuyển sang `results/stage2_tham_do/`, ở cả repo và bản clone dùng để chạy, nên không bị dùng lại hay ghi đè. Các lượt kiểm trên validation cũng được chuyển khỏi `results/stage2/` trước khi chạy test.
+- [ ] Phú Cường, Nhật Bảo đọc và ký.
 
 ## 6. Cách đọc kết quả, khóa trước
 
@@ -105,6 +88,7 @@ Thời gian chỉ tính huấn luyện, chưa tính sinh dữ liệu, chấm đi
 - **Chi phí:** NDCG@10 của M0 trừ của biện pháp, trên dữ liệu sạch. **Lợi ích:** mức tăng hit ratio của M0 trừ mức tăng của biện pháp, cùng seed và cùng mục tiêu.
 - Báo từng seed, trung bình và khoảng tin cậy 95% ghép cặp, theo người cho NDCG và theo sản phẩm mục tiêu cho `macro_hit@10`. Mỗi seed chỉ có 20 mục tiêu và chỉ có 3 seed, nên không khái quát ra mọi seed. Khoảng tin cậy chứa 0 không có nghĩa là hai biện pháp tương đương.
 - So M1 với `random_drop` trước khi quy tác dụng cho bộ gắn cờ.
+- Ở 2m, so sánh chính là M4 với M3, M4 với M5, M4 với M6. Chỉ viết "M4 tốt hơn" khi khoảng tin cậy 95% của mức chênh lợi ích không chứa 0 và chi phí không cao hơn rõ.
 - Nhóm người 1–2 tương tác báo riêng, ghi là thăm dò.
 - Kết quả âm vẫn được báo cáo.
 
@@ -112,15 +96,16 @@ Thời gian chỉ tính huấn luyện, chưa tính sinh dữ liệu, chấm đi
 
 - Test đã mở sớm (mục 1).
 - 64/230 nhãn dùng để ước lượng λ (27,83%) thuộc review từ mốc validation trở đi.
-- B4.5 chưa phân định theo ngưỡng khóa trước; phần chi phí trên người gốc là thăm dò.
-- M3 giảm cả tổng mức phạt lẫn cách chia mức phạt. Không có M5 nên so M3 với M2 không tách được hai phần này.
+- B4.5 Nhánh 1 chưa phân định theo ngưỡng khóa trước; phần chi phí trên người gốc là thăm dò.
+- Ở danh sách chính, so M3 với M2 không tách được việc chia lại mức phạt với việc giảm tổng mức phạt, vì không có đối chứng cùng ngân sách.
+- Hồ sơ giả của 2m được dựng để bật đúng các cờ đang dùng. Kết quả chỉ nói về cơ chế, không phải bằng chứng chống tài khoản giả thật.
 - Thiết bị khác nhau giữa các nhóm mô hình, nên không so thời gian chạy giữa hai nhóm.
 
 ## 8. Xác nhận
 
 | Vai trò | Người | Ngày | Ghi chú |
 |---|---|---|---|
-| Quyết định phạm vi | Thiên Bảo | ___ | ___ |
+| Quyết định phạm vi | Thiên Bảo | 23/12/2026 | yêu cầu chạy hết Bước 3 |
 | Khóa danh sách | Phú Cường | ___ | ___ |
 | Khóa danh sách | Nhật Bảo | ___ | ___ |
 | Rà | An Bình | ___ | ___ |
