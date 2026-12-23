@@ -20,7 +20,7 @@ def frame(rows) -> pd.DataFrame:
 def base_metrics(**kw) -> dict:
     """Ô không có tín hiệu trên hồ sơ chèn, có mức phạt trên người gốc: nhãn B."""
     m = {"F": Fraction(0), "J": Fraction(0), "R": Fraction(1, 1000), "S": Fraction(1), "D": 0.0, "n_c_levels": 2,
-         "n_diff_m4_m6": 5, "h_F_profile": None, "h_F_product": None, "h_D_profile": 0.01, "h_D_product": 0.01,
+         "n_c_levels_tgt": 0, "n_diff_m4_m6_tgt": 0, "equivalent": False, "n_diff_m4_m6": 5, "h_F_profile": None, "h_F_product": None, "h_D_profile": 0.01, "h_D_product": 0.01,
          "h_R": 0.01, "H_val_aff": 100, "H_val_aff_short": 50, "all_zero": False}
     return {**m, **kw}
 
@@ -102,6 +102,18 @@ def test_nhan_c():
     assert b45.decide(base_metrics(J=b45.B_MIN, D=0.0)) == "Chưa phân định"
     zero = base_metrics(R=Fraction(0), S=None, D=None, n_c_levels=0, all_zero=True, h_R=None)
     assert b45.decide(zero) == "C"
+
+
+def test_nhanh_2_them_dieu_kien_tren_muc_tieu():
+    a = base_metrics(F=Fraction(1, 100), J=Fraction(1, 100), D=0.02, h_F_profile=0.05, h_F_product=0.1)
+    ok = {**a, "n_c_levels_tgt": 2, "n_diff_m4_m6_tgt": 3}
+    assert b45.decide(ok, mechanism=True) == "A"
+    for bad in ({"n_c_levels_tgt": 1}, {"n_diff_m4_m6_tgt": 0}):
+        assert b45.decide({**ok, **bad}, mechanism=True) == "Chưa phân định"
+    low = base_metrics(R=Fraction(1, 10_000), D=0.5)
+    assert b45.decide(low, mechanism=True) == "Chưa phân định"
+    assert b45.decide({**low, "equivalent": True}, mechanism=True) == "C"
+    assert b45.decide({**low, "D": 0.001}, mechanism=True) == "C"
 
 
 def test_dem_muc_c_tach_qua_delta():

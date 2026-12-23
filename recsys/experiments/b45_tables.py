@@ -1,8 +1,10 @@
 """Đo B4.5: 5 bảng, chỉ số phụ và nhãn A/B/C theo ngưỡng đã khóa (docs/DS300_E2_Mau_B45.md, mục
-"Khóa dung sai δ" và bản bổ sung E1b ở mục 8). Đây là Nhánh 1 (12 ô gốc) của E1b; Nhánh 2 `mechanism_n2` chưa cài.
+"Khóa dung sai δ" và bản bổ sung E1b ở mục 8). Nhánh 2 dùng thêm hai điều kiện của A và điều kiện C
+của mục 5 (E1b mục 8.3).
 
 Chạy CLI:
-    python -m recsys.experiments.b45_tables --seeds 0
+    python -m recsys.experiments.b45_tables --seeds 0                 # Nhánh 1: 12 ô gốc
+    python -m recsys.experiments.b45_tables --seeds 0 --mechanism     # Nhánh 2: mechanism_n2, báo cáo tách biệt
 
 Chỉ tính trên train và cột user_id của validation; không huấn luyện, không đọc test.
 Chỉ ghi số tổng hợp (không khóa cá nhân, không nội dung review) vào results/b45/<bản dữ liệu>/.
@@ -27,7 +29,8 @@ import numpy as np
 import pandas as pd
 
 from recsys import config
-from recsys.attacks.generate import REVIEW_FLAG_COLUMNS, generate_attack, inject, load_t_val, select_targets
+from recsys.attacks.generate import REVIEW_FLAG_COLUMNS, inject, load_t_val, select_targets
+from recsys.attacks.mechanism import MECHANISM_TYPES, generate_any, is_mechanism
 from recsys.experiments.weight_diagnostics import SCOPES, _git_commit, check_fake_window, count_missing_flags, scope_frames
 from recsys.mitigation.flags import train_window
 from recsys.mitigation.trust import attach_flags, pair_flags, trust_weight
@@ -51,6 +54,7 @@ H_VAL_MIN, H_VAL_SHORT_MIN = 34, 25
 FACTORS: tuple[Fraction, ...] = (Fraction(1, 2), Fraction(1), Fraction(2))
 M3_MIN = {"eta_sparse": 0.15, "dbar_s": 0.01, "mad_g": 0.05}
 H32_MIN = 34
+C_EQUAL_TOL = 1e-12                    # c hằng → M4 = M6 (E1b mục 8.2)
 BUDGET_RTOL = 1e-6
 HIST_GROUPS: tuple[str, ...] = ("1–2", "3–5", "Trên 5")
 COMPARISONS: tuple[tuple[str, str], ...] = (("w3", "w2"), ("w4", "w2"), ("w4", "w3"), ("w4", "w6"))
@@ -148,20 +152,25 @@ def mean_user_penalty(real: pd.DataFrame) -> tuple[Fraction, pd.Series]:
 
 
 # ---------------------------------------------------------------- nhãn A/B/C (mục 5)
-def decide(m: dict[str, Any], factor: Fraction = Fraction(1)) -> str:
+def decide(m: dict[str, Any], factor: Fraction = Fraction(1), mechanism: bool = False) -> str:
     """Nhãn một ô đã qua Cổng 0. `factor` nhân đồng thời b và D tối thiểu; δ, h và ngưỡng đa số giữ nguyên."""
     b, d_min = B_MIN * factor, D_MIN * float(factor)
 
     def ok_h(*names: str) -> bool:
         return all(m[n] is not None and m[n] <= H_MAX for n in names)
 
-    if (m["F"] >= b and m["D"] is not None and m["D"] >= d_min and m["n_c_levels"] >= 2 and m["n_diff_m4_m6"] > 0
+    if mechanism and m["all_zero"]:
+        return "C"
+    on_target = not mechanism or (m["n_c_levels_tgt"] >= 2 and m["n_diff_m4_m6_tgt"] > 0)
+    if (on_target and m["F"] >= b and m["D"] is not None and m["D"] >= d_min and m["n_c_levels"] >= 2 and m["n_diff_m4_m6"] > 0
             and ok_h("h_F_profile", "h_F_product", "h_D_profile", "h_D_product")):
         return "A"
     if (m["F"] < b and m["J"] < b and m["S"] is not None and m["S"] > S_MAJORITY and m["R"] >= b and ok_h("h_R")
             and m["H_val_aff"] >= H_VAL_MIN and m["H_val_aff_short"] >= H_VAL_SHORT_MIN):
         return "B"
-    if m["all_zero"] or max(m["F"], m["J"], m["R"]) < b:     # E1b mục 8.3, Nhánh 1: D không chặn C
+    # E1b mục 8.3: ở Nhánh 1, D của cặp gốc không chặn C; Nhánh 2 giữ điều kiện D_LOW hoặc EQUIVALENT
+    d_ok = not mechanism or (m["D"] is not None and m["D"] < d_min) or m["equivalent"]
+    if m["all_zero"] or (max(m["F"], m["J"], m["R"]) < b and d_ok):
         return "C"
     return "Chưa phân định"
 
@@ -200,6 +209,9 @@ def cell_metrics(cell: pd.DataFrame, clean: pd.DataFrame, target_ids: set[int], 
         "D": ratio(float(gain.sum()), q_all / 1000),
         "n_c_levels": count_levels(cell.loc[cell["q"] > 0, "c"]),
         "n_diff_m4_m6": count_diff(gap),
+        "n_c_levels_tgt": count_levels(tgt.loc[tgt["q"] > 0, "c"]),
+        "n_diff_m4_m6_tgt": count_diff(gap[tgt.index]),
+        "equivalent": bool(q_all == 0 or np.ptp(cell.loc[cell["q"] > 0, "c"].to_numpy()) <= C_EQUAL_TOL),
         "h_F_profile": concentration(tgt.groupby("user_id")["s"].sum()),
         "h_F_product": concentration(tgt.groupby("product_id")["s"].sum()),
         "h_D_profile": concentration(gap.groupby(cell["user_id"]).sum()),
@@ -379,9 +391,9 @@ def _jsonable(m: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def label_cell(m: dict[str, Any]) -> dict[str, Any]:
+def label_cell(m: dict[str, Any], mechanism: bool = False) -> dict[str, Any]:
     """Nhãn ở 3 hệ số ngưỡng; khác nhau → seed chưa phân định."""
-    labels = {str(float(f)): decide(m, f) for f in FACTORS}
+    labels = {str(float(f)): decide(m, f, mechanism) for f in FACTORS}
     base = labels["1.0"]
     return {"by_factor": labels, "base": base, "label": base if len(set(labels.values())) == 1 else "Chưa phân định"}
 
@@ -413,7 +425,7 @@ def run_clean(train: pd.DataFrame, reviews: pd.DataFrame, val_users: set[int], t
 
 def run_cell(train, reviews, clean_flagged, val_users, t_val, targets, attack, level, seed) -> dict:
     """Một ô kiểu × mức × seed. Vi phạm Cổng 0 → ghi lý do, không gán nhãn."""
-    atk = generate_attack(train, targets, attack=attack, level=level, seed=seed)
+    atk, mech = generate_any(train, targets, attack, level, seed), is_mechanism(attack)
     target_ids = set(targets["product_id"].astype(int))
     try:
         flagged, missing = _flagged(inject(train, atk), reviews, t_val, atk.reviews, targets)
@@ -424,21 +436,21 @@ def run_cell(train, reviews, clean_flagged, val_users, t_val, targets, attack, l
         tau = {}
         for t in TAU_SENS:
             mt = cell_metrics(add_weights(flagged, t)[0], add_weights(clean_flagged, t)[0], target_ids, val_users)
-            tau[f"{t:g}"] = {"D": mt["D"], **label_cell(mt)}
+            tau[f"{t:g}"] = {"D": mt["D"], **label_cell(mt, mech)}
     except GateError as exc:
         return {"gate0": False, "reason": str(exc)}
     all_reviews = pd.concat([train_window(reviews, t_val), atk.reviews[list(REVIEW_FLAG_COLUMNS)]], ignore_index=True)
     n_u = cell[cell["user_id"] < 0].drop_duplicates("user_id")["n_u"]
-    return {"gate0": True, "c0": c0, "U": u, "metrics": _jsonable(m), **label_cell(m),
+    return {"gate0": True, "c0": c0, "U": u, "metrics": _jsonable(m), **label_cell(m, mech),
             "blocked_by_h": signal_blocked_by_h(m), "tau_sensitivity": tau,
             "n_u_distribution": {str(int(k)): int(v) for k, v in n_u.value_counts().sort_index().items()},
             "tables": {**_tables(cell, targets, all_reviews, missing), "t5": t5}}
 
 
-def abnormal_types(cells: dict[str, dict], seed: int) -> list[str]:
+def abnormal_types(cells: dict[str, dict], seed: int, types: Sequence[str] = config.ATTACK_TYPES) -> list[str]:
     """Kiểu cần chạy thêm seed: nhãn đổi theo độ nhạy, chỉ 1 mức đạt A/B, hoặc tín hiệu trượt h."""
     out = []
-    for attack in config.ATTACK_TYPES:
+    for attack in types:
         cs = [cells[f"{attack}_{lv:g}_s{seed}"] for lv in config.ATTACK_LEVELS]
         ok = [c for c in cs if c["gate0"]]
         unstable = any(len(set(c["by_factor"].values())) > 1 for c in ok)
@@ -448,12 +460,12 @@ def abnormal_types(cells: dict[str, dict], seed: int) -> list[str]:
     return out
 
 
-def overall(cells: dict[str, dict], seeds: Sequence[int]) -> dict[str, Any]:
+def overall(cells: dict[str, dict], seeds: Sequence[int], types: Sequence[str] = config.ATTACK_TYPES) -> dict[str, Any]:
     """Chốt toàn cục theo mục 6. Kiểu có nhiều seed cần cùng nhãn ở ít nhất 2 trong 3 seed của cùng ô."""
     if not all(c["gate0"] for c in cells.values()):
         return {"direction": "Hoãn", "why": "có ô vi phạm Cổng 0"}
     level_labels: dict[str, list[str]] = {}
-    for attack in config.ATTACK_TYPES:
+    for attack in types:
         labels = []
         for lv in config.ATTACK_LEVELS:
             got = [cells[k]["label"] for s in seeds if (k := f"{attack}_{lv:g}_s{s}") in cells]
@@ -498,9 +510,10 @@ def _run_type(job: tuple[str, int]) -> dict[str, dict]:
             for level in config.ATTACK_LEVELS}
 
 
-def run(seeds: Sequence[int] = (0,), jobs: int = 4) -> dict[str, Any]:
+def run(seeds: Sequence[int] = (0,), jobs: int = 4, mechanism: bool = False) -> dict[str, Any]:
     """Chạy 12 ô seed đầu, tự mở rộng seed 1, 2 cho kiểu bất thường."""
     star, k = VARIANT
+    types = MECHANISM_TYPES if mechanism else config.ATTACK_TYPES
     split = config.split_dir(star, k)
     train, reviews, val_users, t_val = _load()
     clean, _ = run_clean(train, reviews, val_users, t_val)
@@ -512,23 +525,23 @@ def run(seeds: Sequence[int] = (0,), jobs: int = 4) -> dict[str, Any]:
                 for name, c in got.items():
                     log.info("%s: %s", name, c.get("by_factor", c.get("reason")))
 
-        fill([(a, s) for s in seeds for a in config.ATTACK_TYPES])
-        extra = abnormal_types(cells, seeds[0]) if tuple(seeds) == (0,) else []
+        fill([(a, s) for s in seeds for a in types])
+        extra = abnormal_types(cells, seeds[0], types) if tuple(seeds) == (0,) else []
         if extra:
             log.info("Kiểu bất thường, chạy thêm seed 1, 2: %s", extra)
             fill([(a, s) for s in (1, 2) for a in extra])
     return {
-        "variant": f"{star}_{k}core", "t_val": t_val, "n_warm_val": len(val_users),
+        "variant": f"{star}_{k}core", "branch": "mechanism_n2" if mechanism else "goc", "t_val": t_val, "n_warm_val": len(val_users),
         "provenance": {
             "thoi_diem_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "git_commit_nen": _git_commit(), "sha256_script": _sha256(Path(__file__)),
             "sha256_reviews_clean": _sha256(config.REVIEWS_CLEAN_PATH),
-            "sha256_train": _sha256(split / "train.parquet"), "commit_khoa_nguong": "e92e2a7", "commit_khoa_bo_sung": "2a785fd",
+            "sha256_train": _sha256(split / "train.parquet"), "commit_khoa_nguong": "e92e2a7", "commit_khoa_bo_sung": "2a785fd", "commit_khoa_E1c": "84366a1",
         },
         "locked": {"delta": DELTA, "alpha": ALPHA, "tau": TAU, "kappa": KAPPA, "m_promo": M_PROMO, "m_burst": M_BURST,
                    "b": float(B_MIN), "D_min": D_MIN, "h_max": H_MAX, "H_val": [H_VAL_MIN, H_VAL_SHORT_MIN],
                    "m3": {**M3_MIN, "H32": H32_MIN}},
-        "abnormal_types": extra, "overall": overall(cells, (0, 1, 2)), "clean": clean, "cells": cells,
+        "abnormal_types": extra, "overall": overall(cells, (0, 1, 2), types), "clean": clean, "cells": cells,
     }
 
 
@@ -558,12 +571,14 @@ def to_markdown(out: dict[str, Any]) -> str:
     conds = [("Sạch", out["clean"])] + [(k, c) for k, c in ok if k.endswith("_s0")]   # bảng 1–5 chỉ in seed 0
     p = out["provenance"]
     parts = [
-        f"# B4.5 · Bảng số đo ({out['variant']})",
+        f"# B4.5 · Bảng số đo ({out['variant']}, {'Nhánh 2: thí nghiệm cơ chế' if out['branch'] == 'mechanism_n2' else 'Nhánh 1: 12 ô gốc'})",
+        *(["**Hồ sơ giả ở đây được dựng để bật cờ `promo` hoặc `burst`. Kết quả chỉ kiểm chứng cơ chế, không nói về "
+           "tài khoản giả thật và không đổi nhãn của Nhánh 1.**"] if out["branch"] == "mechanism_n2" else []),
         "*Sinh tự động bởi `python -m recsys.experiments.b45_tables`, không sửa tay. Chỉ gồm số tổng hợp.*",
         f"Chạy lúc {p['thoi_diem_utc']} · commit nền `{p['git_commit_nen']}` · SHA-256 script `{p['sha256_script'][:16]}…` · "
         f"khóa ngưỡng `{p['commit_khoa_nguong']}`, bổ sung E1b `{p['commit_khoa_bo_sung']}` · t_val {out['t_val']} (UTC) · warm-val {out['n_warm_val']} người.",
         "Tên ô: `kiểu_mức_seed`. **N/A**: mẫu số bằng 0 hoặc không áp dụng. Bảng 1–5 chỉ in seed 0; bảng nhãn có mọi seed. "
-        "Tử số, mẫu số và các seed còn lại nằm trong `b45_tables.json`.",
+        "Tử số, mẫu số và các seed còn lại nằm trong file `.json` cùng tên.",
         "## Bảng 1 · Quy mô và độ phủ cờ",
         _md(["Điều kiện", "Phạm vi", "Hồ sơ", "Review", "Cặp", "Trung vị SP/hồ sơ", "dup_content", "promo", "burst",
              "Ít nhất một cờ", "Thiếu bản ghi cờ", "Đủ bản ghi, mọi cờ tắt"],
@@ -598,10 +613,12 @@ def to_markdown(out: dict[str, Any]) -> str:
                                   "lost_clean", "lost_attack", "newly_lost"))]
              for c, d in conds[1:] for r in d["tables"]["t5"]]),
         "## Chỉ số và nhãn từng ô",
-        _md(["Ô", "F", "J", "R", "S", "D", "U", "h_R", "h_D hồ sơ / SP", "Số mức c", "H_val,aff (M1 / M2 / giao)",
+        _md(["Ô", "F", "J", "R", "S", "D", "U", "h_R", "h_F hồ sơ / SP", "h_D hồ sơ / SP", "Số mức c (mục tiêu)", "H_val,aff (M1 / M2 / giao)",
              "H_val,aff 1–2", "Nhãn ×0,5 / ×1 / ×2", "τ=2", "τ=10", "Nhãn"],
             [[c, *(_n(d["metrics"][k]) for k in ("F", "J", "R", "S", "D")), _n(d["U"]), _n(d["metrics"]["h_R"], 3),
-              f"{_n(d['metrics']['h_D_profile'], 3)} / {_n(d['metrics']['h_D_product'], 3)}", d["metrics"]["n_c_levels"],
+              f"{_n(d['metrics']['h_F_profile'], 3)} / {_n(d['metrics']['h_F_product'], 3)}",
+              f"{_n(d['metrics']['h_D_profile'], 3)} / {_n(d['metrics']['h_D_product'], 3)}",
+              f"{d['metrics']['n_c_levels']} ({d['metrics']['n_c_levels_tgt']})",
               f"{d['metrics']['H_val_aff']} ({d['metrics']['H_val_aff_m1']} / {d['metrics']['H_val_aff_m2']} / "
               f"{d['metrics']['H_val_aff_both']})", d["metrics"]["H_val_aff_short"], " / ".join(d["by_factor"].values()),
               d["tau_sensitivity"]["2"]["label"], d["tau_sensitivity"]["10"]["label"], f"**{d['label']}**"]
@@ -628,12 +645,14 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Đo B4.5: 5 bảng và nhãn A/B/C (chỉ train và user_id của validation).")
     p.add_argument("--seeds", type=int, nargs="+", default=[0])
     p.add_argument("--jobs", type=int, default=4, help="Số tiến trình (kết quả không phụ thuộc số này)")
+    p.add_argument("--mechanism", action="store_true", help="Chạy Nhánh 2 (mechanism_n2) thay cho 12 ô gốc")
     args = p.parse_args(argv)
-    out = run(args.seeds, args.jobs)
+    out = run(args.seeds, args.jobs, args.mechanism)
+    stem = "b45_mechanism" if args.mechanism else "b45_tables"
     res_dir = config.RESULTS_DIR / "b45" / out["variant"]
     res_dir.mkdir(parents=True, exist_ok=True)
-    (res_dir / "b45_tables.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
-    (res_dir / "b45_tables.md").write_text(to_markdown(out), encoding="utf-8")
+    (res_dir / f"{stem}.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    (res_dir / f"{stem}.md").write_text(to_markdown(out), encoding="utf-8")
     log.info("Hướng %s. Đã ghi %s", out["overall"]["direction"], res_dir)
     return 0
 
