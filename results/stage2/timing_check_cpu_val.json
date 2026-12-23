@@ -1,0 +1,21 @@
+{
+  "note": "Đo trên máy cá nhân (CPU AMD Ryzen 7 7435HS, Windows 11, --device cpu). Chưa mở tập test (eval_split=val). Nếu chốt chạy GPU (Colab T4) cho mf_bce và bpr thì cần đo lại 2 mô hình này trên GPU.",
+  "hardware": "AMD Ryzen 7 7435HS (CPU, --device cpu)",
+  "variant": "all_0core",
+  "eval_split": "val",
+  "attack": "random",
+  "attack_level": 0.05,
+  "seed": 0,
+  "n_eval_users": 6447,
+  "models": {
+    "popular": {"device": "cpu", "fit_s": 0.30},
+    "itemknn": {"device": "cpu", "fit_s": 1.08},
+    "als": {"device": "cpu", "fit_s": 18.77},
+    "bpr": {"device": "cpu", "fit_s": 989.13},
+    "mf_bce": {"device": "cpu", "fit_s": 819.83},
+    "lightfm": {"device": "cpu", "fit_s": 742.21}
+  },
+  "total_6_models_s": 2571.32,
+  "estimated_72_runs_hours": 8.57,
+  "estimated_291_runs_hours": 34.64
+}
