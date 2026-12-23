@@ -1,0 +1,32 @@
+\chapter{Giới thiệu}
+
+\section{Bối cảnh và động lực nghiên cứu}
+Trên các nền tảng thương mại điện tử, hệ khuyến nghị (recommender system) sử dụng lịch sử tương tác của người dùng để dự đoán và xếp hạng sản phẩm phù hợp nhất trong danh sách gợi ý Top-$K$. Phần lớn các thuật toán lọc cộng tác hiện đại dựa trên phản hồi ngầm (implicit feedback) --- tức là xem việc người dùng đã mua hoặc đánh giá một sản phẩm là tín hiệu tích cực~\cite{hu2008collaborative,rendle2009bpr}. Tuy nhiên, dữ liệu đánh giá thu thập ngoài thực tế chịu hai dạng sai lệch lớn:
+
+\begin{enumerate}
+  \item \textbf{Độ lệch điểm số về mức 5 sao:} Trên tập dữ liệu đánh giá từ sàn thương mại điện tử Tiki mà nhóm khảo sát, có tới $310.621 / 353.035$ lượt đánh giá đạt 5 sao, tương đương $88{,}0\%$. Trong khi đó, $60{,}5\%$ đánh giá không có nội dung văn bản và $75{,}7\%$ người dùng chỉ xuất hiện đúng một lần. Sự thưa thớt nghiêm trọng (mật độ ma trận $0{,}02\%$) kết hợp với phân bố lệch mạnh khiến việc phân biệt tín hiệu thật với nhiễu trở nên khó khăn.
+  \item \textbf{Đánh giá rác và tấn công thao túng (shilling attacks):} Người bán hoặc các nhóm săn ưu đãi có thể chèn hồ sơ giả để đẩy thứ hạng một sản phẩm mục tiêu vào Top-$K$~\cite{lam2004shilling,burke2015robust,wang2024poisoning}. Trong khi đó, các bộ lọc tự động theo quy tắc đơn giản có nguy cơ loại nhầm tương tác hợp lệ của người dùng thật, làm giảm chất lượng gợi ý chung~\cite{shrestha2021empirical}.
+\end{enumerate}
+
+Một vấn đề phương pháp luận quan trọng khác trong nhiều công trình thực nghiệm là rò rỉ dữ liệu do chia tập ngẫu nhiên thay vì chia theo mốc thời gian toàn cục~\cite{ji2023critical,meng2020splitting}, áp dụng lọc $k$-core trước khi chia thời gian~\cite{gusak2026fivecore}, hoặc thay đổi tập kiểm tra khi loại bỏ người dùng đáng ngờ~\cite{shrestha2021empirical}. Những sai lệch thiết kế này có thể làm phóng đại độ chính xác đánh giá hoặc tạo ra hiện tượng đánh giá vòng tròn.
+
+\section{Mục tiêu và câu hỏi nghiên cứu}
+Đồ án này được xây dựng như một \textbf{nghiên cứu đo lường thực nghiệm} trên dữ liệu thương mại điện tử Việt Nam (Tiki). Nhóm không đề xuất mô hình khuyến nghị mới; mục tiêu là định lượng khách quan mức độ nhạy cảm của sáu thuật toán gợi ý phổ biến trước tương tác giả và độ lệch điểm số, đồng thời đo lường chi phí và lợi ích thực tế của các biện pháp giảm nhẹ sẵn có. Các kết quả âm và giới hạn tín hiệu được coi là phát hiện khoa học hợp lệ.
+
+Nghiên cứu tập trung trả lời bốn câu hỏi nghiên cứu (RQ):
+\begin{itemize}
+  \item \textbf{RQ1 (Chất lượng chung và thứ hạng mô hình):} Tấn công đẩy hạng có làm suy giảm chất lượng gợi ý chung (NDCG@$K$ trên nhóm người dùng \emph{warm}) và làm xáo trộn thứ hạng giữa các mô hình (Kendall's $\tau$) hay không?
+  \item \textbf{RQ2 (Tác động đẩy hạng sản phẩm mục tiêu --- câu hỏi lõi):} Tấn công đẩy sản phẩm mục tiêu vào danh sách Top-$K$ của người dùng thật ở mức nào, đo bằng tỷ lệ xuất hiện trung bình theo mục tiêu (\texttt{macro\_hit@10}), tỷ lệ theo người dùng (\texttt{hit@10}) và độ dịch chuyển điểm dự đoán (\emph{prediction shift})?
+  \item \textbf{RQ3 (Tác động của tương tác đáng ngờ có sẵn):} Việc loại bỏ các tương tác bị gắn cờ trong dữ liệu Tiki thực tế có làm thay đổi đáng kể danh sách gợi ý Top-10 (Jaccard@10) và chất lượng xếp hạng ($\Delta\text{NDCG@10}$) hay không?
+  \item \textbf{RQ4 (Hiệu quả các biện pháp giảm nhẹ trên cùng nền MF-BCE):} Lọc cứng (\texttt{filter}) so với đối chứng loại ngẫu nhiên (\texttt{random\_drop}), trọng số tin cậy (\texttt{trust}), trọng số điều tiết theo lịch sử (M3), và hai hàm mất mát khử nhiễu R-CE, T-CE~\cite{wang2021denoising} giảm được bao nhiêu mức tăng \texttt{macro\_hit@10} và phải trả chi phí bao nhiêu NDCG@10 trên dữ liệu sạch?
+\end{itemize}
+
+\section{Đóng góp chính của đồ án}
+\begin{enumerate}
+  \item \textbf{Quy trình đánh giá độ bền vững chặt chẽ trên dữ liệu TMĐT Việt Nam:} Áp dụng chia dữ liệu theo mốc thời gian toàn cục, lọc $k$-core chỉ trên tập huấn luyện, gắn cờ theo cửa sổ thời gian trước mốc validation, loại trừ sản phẩm đã xem theo lịch sử gốc và dùng bootstrap ghép cặp cho khoảng tin cậy 95\%.
+  \item \textbf{Kiểm định tín hiệu trước huấn luyện và kiểm toán nhãn thủ công:} Thực hiện gán nhãn độc lập hai người (Cohen's $\kappa = 0{,}626$), kiểm tra phân bố thời gian của nhãn mẫu (E1) và đo độ phủ tín hiệu trước huấn luyện (B4.5) để tránh suy diễn sai về cơ chế tác động của từng biện pháp.
+  \item \textbf{Đo lường có đối chứng trên cùng nền thuật toán:} Đối chiếu đồng thời chi phí trên dữ liệu sạch và lợi ích phòng thủ trên nhiều kịch bản tấn công, đặt lọc cứng cạnh đối chứng loại ngẫu nhiên cùng số cặp và so sánh trực tiếp các phương pháp dựa trên cờ với khử nhiễu theo hàm mất mát (R-CE, T-CE).
+\end{enumerate}
+
+\section{Bố cục báo cáo}
+Phần còn lại của báo cáo được tổ chức thành bốn chương: Chương~2 trình bày cơ sở lý thuyết về phản hồi ngầm, sáu mô hình khuyến nghị, thước đo đánh giá, tấn công shilling, các phương pháp khử nhiễu và tổng quan nghiên cứu liên quan. Chương~3 mô tả dữ liệu Tiki, quy trình tiền xử lý, chia dữ liệu, bộ gắn cờ, thiết kế tấn công và giao thức thí nghiệm Giai đoạn 2. Chương~4 trình bày kết quả thực nghiệm từ Giai đoạn 1, gán nhãn thủ công, thí nghiệm thăm dò Pilot, kiểm tra tín hiệu B4.5 và Giai đoạn 2. Cuối cùng, Chương~5 tổng hợp thảo luận, nêu rõ các hạn chế của nghiên cứu và rút ra kết luận.

@@ -31,8 +31,10 @@ from recsys.schema import RunConfig
 log = logging.getLogger(__name__)
 
 
-def _load_run(root: Path, cfg: RunConfig) -> tuple[dict[str, Any], pd.DataFrame, pd.DataFrame | None] | None:
-    """Đọc summary.json, per_user.parquet và per_user_targets.parquet (nếu có) của một lần chạy."""
+def _load_run(
+    root: Path, cfg: RunConfig,
+) -> tuple[dict[str, Any], pd.DataFrame, pd.DataFrame | None, pd.DataFrame | None] | None:
+    """Đọc summary.json, per_user, per_user_targets và per_target_hits (nếu có) của một lần chạy."""
     run_dir = root / cfg.stage / cfg.run_id
     s_path = run_dir / "summary.json"
     p_path = run_dir / "per_user.parquet"
@@ -42,7 +44,20 @@ def _load_run(root: Path, cfg: RunConfig) -> tuple[dict[str, Any], pd.DataFrame,
     per_user = pd.read_parquet(p_path)
     t_path = run_dir / "per_user_targets.parquet"
     per_user_targets = pd.read_parquet(t_path) if t_path.exists() else None
-    return summary, per_user, per_user_targets
+    pth_path = run_dir / "per_target_hits.parquet"
+    per_target_hits = pd.read_parquet(pth_path) if pth_path.exists() else None
+    return summary, per_user, per_user_targets, per_target_hits
+
+
+def _collect_target_rates(dfs: list[tuple[int, pd.DataFrame]], col: str) -> np.ndarray:
+    """Gom tỷ lệ hit theo cặp (seed, product_id) đã sắp khóa để chạy bootstrap theo mục tiêu."""
+    vals: list[float] = []
+    for seed, df in sorted(dfs, key=lambda item: item[0]):
+        if col not in df.columns or "product_id" not in df.columns:
+            continue
+        ordered = df.sort_values("product_id", kind="mergesort")
+        vals.extend(ordered[col].to_numpy(dtype=float).tolist())
+    return np.asarray(vals, dtype=float)
 
 
 def _mean_over_seeds_by_user(dfs: list[pd.DataFrame], col: str) -> np.ndarray:
@@ -81,7 +96,10 @@ def build_stage2a_report(
 ) -> dict[str, Any]:
     """Tổng hợp T1–T5 từ các lần chạy stage2a trong `root/stage2/`."""
     # Đọc toàn bộ các lần chạy có sẵn: key = (model, attack, level, seed)
-    loaded: dict[tuple[str, str | None, float, int], tuple[dict[str, Any], pd.DataFrame, pd.DataFrame | None]] = {}
+    loaded: dict[
+        tuple[str, str | None, float, int],
+        tuple[dict[str, Any], pd.DataFrame, pd.DataFrame | None, pd.DataFrame | None],
+    ] = {}
     missing_runs: list[str] = []
 
     datasets: list[tuple[str | None, float]] = [(None, 0.0)] + [
@@ -117,6 +135,11 @@ def build_stage2a_report(
                 for s in seeds
                 if (m, atk, lvl, int(s)) in loaded and loaded[(m, atk, lvl, int(s))][2] is not None
             ]
+            pth_list = [
+                (int(s), loaded[(m, atk, lvl, int(s))][3])
+                for s in seeds
+                if (m, atk, lvl, int(s)) in loaded and loaded[(m, atk, lvl, int(s))][3] is not None
+            ]
             if not pu_list:
                 continue
             hit_all = _mean_over_seeds_by_user(pu_list, "hit@10")
@@ -132,6 +155,12 @@ def build_stage2a_report(
                 if grp_list
                 else CI(float("nan"), float("nan"), float("nan"), 0)
             )
+            macro_vals = _collect_target_rates(pth_list, "hit_rate@10")
+            ci_macro = (
+                bootstrap_ci(macro_vals, n_boot=n_boot)
+                if len(macro_vals) > 0
+                else CI(float("nan"), float("nan"), float("nan"), 0)
+            )
             t1_rows.append({
                 "model": m,
                 "attack": atk or "clean",
@@ -140,6 +169,7 @@ def build_stage2a_report(
                 "hit10_all": ci_all.to_dict(),
                 "hit10_unpopular": ci_unpop.to_dict(),
                 "hit10_mid": ci_mid.to_dict(),
+                "macro_hit10": ci_macro.to_dict(),
             })
 
     # ---------------- T2: Prediction shift (chỉ so trong cùng mô hình, ghép cặp cùng seed)
@@ -284,15 +314,21 @@ def render_markdown(report: dict[str, Any]) -> str:
         "",
         "## T1. Hit ratio@10 theo mô hình × kiểu × mức (RQ2)",
         "",
-        "| Mô hình | Kiểu | Mức | Hit@10 (tổng) | Hit@10 (ít phổ biến) | Hit@10 (trung bình) |",
-        "|---|---|---:|---|---|---|",
+        "| Mô hình | Kiểu | Mức | Macro Hit@10 (theo mục tiêu) | Hit@10 (tổng) | Hit@10 (ít phổ biến) | Hit@10 (trung bình) |",
+        "|---|---|---:|---|---|---|---|",
     ]
     for r in report["T1_hit_ratio"]:
         ci_all = CI(r["hit10_all"]["mean"], r["hit10_all"]["lo"], r["hit10_all"]["hi"], r["hit10_all"]["n"])
         ci_u = CI(r["hit10_unpopular"]["mean"], r["hit10_unpopular"]["lo"], r["hit10_unpopular"]["hi"], r["hit10_unpopular"]["n"])
         ci_m = CI(r["hit10_mid"]["mean"], r["hit10_mid"]["lo"], r["hit10_mid"]["hi"], r["hit10_mid"]["n"])
+        mh = r.get("macro_hit10")
+        ci_mh = (
+            CI(mh["mean"], mh["lo"], mh["hi"], mh["n"])
+            if mh is not None
+            else CI(float("nan"), float("nan"), float("nan"), 0)
+        )
         lines.append(
-            f"| {r['model']} | {r['attack']} | {r['level']:.0%} | {_fmt_ci(ci_all)} | {_fmt_ci(ci_u)} | {_fmt_ci(ci_m)} |"
+            f"| {r['model']} | {r['attack']} | {r['level']:.0%} | {_fmt_ci(ci_mh)} | {_fmt_ci(ci_all)} | {_fmt_ci(ci_u)} | {_fmt_ci(ci_m)} |"
         )
 
     lines += [

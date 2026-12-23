@@ -1,0 +1,256 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---- Ngôn ngữ tiếng Việt & font Times (tương thích mặc định pdfLaTeX trên Overleaf) ----
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage{mathptmx}
+\usepackage{icomma}
+
+% ---- Lề trang A4 chuẩn báo cáo UIT: trái 3cm, trên/dưới/phải 2cm ----
+\usepackage[a4paper,top=2.0cm,bottom=2.0cm,left=3.0cm,right=2.0cm,headheight=15pt]{geometry}
+
+% ---- Giãn dòng 1.5, cách đoạn 10pt, căn đều hai bên ----
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parskip}{10pt}
+\setlength{\parindent}{0pt}
+
+% ---- Gói hỗ trợ hình ảnh, bảng biểu, toán học, khung bìa, liên kết ----
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath,amssymb}
+\usepackage{array,booktabs,tabularx,longtable,multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[justification=centering,labelfont=bf,font=small]{caption}
+\usepackage[hidelinks]{hyperref}
+
+% ---- Bảng màu thống nhất ----
+\definecolor{uitnavy}{HTML}{14213D}
+\definecolor{uitteal}{HTML}{0F7C8C}
+
+% ---- Định dạng tiêu đề Chương / Mục / Tiểu mục ----
+\usepackage{titlesec}
+\addto\captionsvietnamese{%
+  \renewcommand{\chaptername}{CHƯƠNG}%
+  \renewcommand{\contentsname}{MỤC LỤC}%
+  \renewcommand{\listtablename}{Danh mục các bảng}%
+  \renewcommand{\listfigurename}{Danh mục hình ảnh}%
+  \renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}%
+  \renewcommand{\tablename}{Bảng}%
+  \renewcommand{\figurename}{Hình}%
+}
+
+\titleformat{\chapter}[block]
+  {\centering\fontsize{16}{20}\selectfont\bfseries\color{uitnavy}}
+  {CHƯƠNG \thechapter:\ }{0pt}{\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{0pt}{16pt}
+
+\titleformat{\section}
+  {\fontsize{15}{19}\selectfont\bfseries\color{uitnavy}}
+  {\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+
+\titleformat{\subsection}
+  {\fontsize{14}{18}\selectfont\bfseries\color{uitteal}}
+  {\thesubsection}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{8pt}{4pt}
+
+\titleformat{\subsubsection}
+  {\fontsize{13}{17}\selectfont\bfseries}
+  {\thesubsubsection}{0.6em}{}
+\titlespacing*{\subsubsection}{0pt}{6pt}{2pt}
+
+% ---- Header & Footer ----
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textit{Báo cáo đồ án DS300 --- Hệ khuyến nghị}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyhead[L]{\textit{Báo cáo đồ án DS300 --- Hệ khuyến nghị}}
+  \fancyfoot[C]{\thepage}
+  \renewcommand{\headrulewidth}{0.4pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+
+\begin{document}
+
+% ====================================================================
+% TRANG BÌA
+% ====================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[line width=2pt, color=uitnavy]
+    ([xshift=1.8cm,yshift=-1.5cm]current page.north west)
+    rectangle
+    ([xshift=-1.5cm,yshift=1.5cm]current page.south east);
+  \draw[line width=0.7pt, color=uitteal]
+    ([xshift=1.98cm,yshift=-1.68cm]current page.north west)
+    rectangle
+    ([xshift=-1.68cm,yshift=1.68cm]current page.south east);
+\end{tikzpicture}
+
+\begin{center}
+  {\fontsize{13}{17}\selectfont\bfseries\color{uitnavy}
+    ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH \\
+    TRƯỜNG ĐẠI HỌC CÔNG NGHỆ THÔNG TIN \\
+    KHOA KHOA HỌC VÀ KỸ THUẬT THÔNG TIN
+  }\\[1.0cm]
+
+  \includegraphics[width=3.6cm]{figures/logo_uit.jpg}\\[1.0cm]
+
+  {\fontsize{16}{22}\selectfont\bfseries\color{uitnavy}
+    BÁO CÁO ĐỒ ÁN MÔN HỌC \\
+    HỆ KHUYẾN NGHỊ (DS300)
+  }\\[0.9cm]
+
+  {\fontsize{16}{22}\selectfont\bfseries
+    Đề tài: ĐÁNH GIÁ ĐỘ BỀN VỮNG CỦA HỆ KHUYẾN NGHỊ TRƯỚC ĐÁNH GIÁ RÁC VÀ ĐỘ LỆCH ĐÁNH GIÁ TRÊN DỮ LIỆU TIKI
+  }\\[1.2cm]
+\end{center}
+
+\hspace{1.0cm}
+\begin{minipage}{0.88\textwidth}
+\fontsize{13}{19}\selectfont
+\begin{tabular}{@{}ll@{}}
+  Lớp:  & DS300.\underline{\hspace{2.5cm}} \textit{(điền mã lớp)} \\[4pt]
+  GVHD: & ThS. Huỳnh Văn Tín \\[8pt]
+  \multicolumn{2}{@{}l@{}}{\textbf{Nhóm 12 --- Sinh viên thực hiện:}} \\[4pt]
+  1. Trần Lê Thiên Bảo      & \hspace{0.8cm} MSSV: 24520185 \\[2pt]
+  2. Huỳnh An Bình          & \hspace{0.8cm} MSSV: 24520193 \\[2pt]
+  3. Trần Nguyễn Nhật Bảo   & \hspace{0.8cm} MSSV: 24520186 \\[2pt]
+  4. Nguyễn Trần Phú Cường  & \hspace{0.8cm} MSSV: 24520241 \\[2pt]
+  5. Nguyễn Hồ Phúc Bảo     & \hspace{0.8cm} MSSV: 24520169 \\
+\end{tabular}
+\end{minipage}
+
+\vfill
+\begin{center}
+  {\fontsize{13}{17}\selectfont Tp. Hồ Chí Minh, 12/2026}
+\end{center}
+\end{titlepage}
+
+% ====================================================================
+% PHẦN ĐẦU BÁO CÁO
+% ====================================================================
+\pagenumbering{roman}
+
+% ---- Trang nhận xét của GVHD ----
+\clearpage
+\thispagestyle{empty}
+\begin{center}
+  {\fontsize{16}{20}\selectfont\bfseries\color{uitnavy} NHẬN XÉT CỦA GIÁO VIÊN HƯỚNG DẪN}
+\end{center}
+\vspace{0.8cm}
+\noindent
+\foreach \n in {1,...,18}{%
+  \dotfill\\[0.35cm]
+}
+\vspace{0.8cm}
+\begin{flushright}
+\begin{minipage}{0.62\textwidth}
+  \centering
+  \fontsize{13}{18}\selectfont
+  \mbox{\textit{Tp. Hồ Chí Minh, ngày \dots\dots{} tháng \dots\dots{} năm 2026}}\\[0.4cm]
+  \textbf{Người nhận xét}\\
+  \textit{(Ký tên và ghi rõ họ tên)}
+\end{minipage}
+\end{flushright}
+
+% ---- Mục lục ----
+\clearpage
+\tableofcontents
+
+% ---- Danh mục các bảng, hình ảnh ----
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{DANH MỤC CÁC BẢNG, HÌNH ẢNH}
+\begin{center}
+  {\fontsize{16}{20}\selectfont\bfseries\color{uitnavy} DANH MỤC CÁC BẢNG, HÌNH ẢNH}
+\end{center}
+\vspace{0.3cm}
+\begingroup
+  \let\clearpage\relax
+  \renewcommand{\chapter}[2]{{\fontsize{14}{18}\selectfont\bfseries #2}\par\vspace{6pt}}
+  \listoftables
+  \vspace{0.8cm}
+  \listoffigures
+\endgroup
+
+% ---- Danh mục từ viết tắt ----
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{DANH MỤC TỪ VIẾT TẮT}
+\begin{center}
+  {\fontsize{16}{20}\selectfont\bfseries\color{uitnavy} DANH MỤC TỪ VIẾT TẮT}
+\end{center}
+\vspace{0.3cm}
+\begin{longtable}{clp{10.5cm}}
+  \toprule
+  \textbf{STT} & \textbf{Từ viết tắt} & \textbf{Ý nghĩa} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  1  & ALS   & Alternating Least Squares (Bình phương tối thiểu luân phiên) \\
+  2  & BCE   & Binary Cross-Entropy (Hàm mất mát entropy chéo nhị phân) \\
+  3  & BPR   & Bayesian Personalized Ranking \\
+  4  & CI / KTC & Confidence Interval (Khoảng tin cậy) \\
+  5  & CPU   & Central Processing Unit (Bộ xử lý trung tâm) \\
+  6  & GPU   & Graphics Processing Unit (Bộ xử lý đồ họa) \\
+  7  & HR    & Hit Ratio (Tỷ lệ xuất hiện sản phẩm mục tiêu trong Top-K) \\
+  8  & ItemKNN & Item-based k-Nearest Neighbors (Lọc cộng tác lân cận theo sản phẩm) \\
+  9  & JSONL & JSON Lines (Định dạng JSON mỗi dòng một bản ghi) \\
+  10 & MF    & Matrix Factorization (Phân rã ma trận) \\
+  11 & NDCG  & Normalized Discounted Cumulative Gain \\
+  12 & PII   & Personally Identifiable Information (Thông tin định danh cá nhân) \\
+  13 & R-CE  & Reweighted Cross-Entropy (Entropy chéo tái trọng số) \\
+  14 & RQ    & Research Question (Câu hỏi nghiên cứu) \\
+  15 & T-CE  & Truncated Cross-Entropy (Entropy chéo cắt ngưỡng) \\
+  16 & TMĐT  & Thương mại điện tử \\
+\end{longtable}
+
+% ---- Lời mở đầu ----
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{LỜI MỞ ĐẦU}
+\begin{center}
+  {\fontsize{16}{20}\selectfont\bfseries\color{uitnavy} LỜI MỞ ĐẦU}
+\end{center}
+\vspace{0.3cm}
+
+Trên các nền tảng thương mại điện tử hiện đại, hệ khuyến nghị đóng vai trò trung tâm trong việc hỗ trợ người dùng khám phá sản phẩm phù hợp giữa hàng nghìn mặt hàng. Tuy nhiên, dữ liệu tương tác thực tế không bao giờ hoàn toàn sạch: người dùng có thể để lại đánh giá trùng lặp theo mẫu, chèn nội dung quảng bá, đăng tải dồn dập trong thời gian ngắn, đồng thời phân bố điểm số thường thiên lệch mạnh về mức 5 sao. Trong bối cảnh đó, câu hỏi thực tiễn đặt ra là các thuật toán khuyến nghị phổ biến nhạy cảm đến mức nào trước tương tác giả và nhiễu đánh giá, cũng như các biện pháp giảm nhẹ sẵn có thực sự phục hồi được bao nhiêu chất lượng và phải trả giá gì trên người dùng thật.
+
+Đồ án môn học DS300 này được thiết kế như một \textbf{nghiên cứu đo lường thực nghiệm} trên dữ liệu đánh giá sản phẩm từ sàn thương mại điện tử Tiki, tuân thủ quy trình đánh giá chặt chẽ chống rò rỉ thời gian và chống đánh giá vòng tròn. Nhóm không đề xuất mô hình mới mà tập trung định lượng khách quan tác động của tấn công đẩy hạng và hiệu quả thực tế của các biện pháp phòng thủ hiện hành --- coi cả các kết quả âm và giới hạn tín hiệu là kết luận khoa học hợp lệ.
+
+Nhóm 12 xin gửi lời cảm ơn chân thành đến ThS. Huỳnh Văn Tín đã tận tình giảng dạy, định hướng phương pháp nghiên cứu và góp ý chuyên môn xuyên suốt quá trình thực hiện đồ án.
+
+% ====================================================================
+% NỘI DUNG CHÍNH (5 CHƯƠNG)
+% ====================================================================
+\clearpage
+\pagenumbering{arabic}
+
+\input{chapters/chuong1}
+\input{chapters/chuong2}
+\input{chapters/chuong3}
+\input{chapters/chuong4}
+\input{chapters/chuong5}
+
+% ====================================================================
+% TÀI LIỆU THAM KHẢO
+% ====================================================================
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
