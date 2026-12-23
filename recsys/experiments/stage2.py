@@ -38,14 +38,14 @@ from recsys import config
 from recsys.attacks.generate import (
     REVIEW_FLAG_COLUMNS,
     AttackData,
-    generate_attack,
     inject,
     load_t_val,
     select_targets,
 )
+from recsys.attacks.mechanism import generate_any
 from recsys.evaluation.metrics import evaluate, hit_at_k, truth_from_df
 from recsys.evaluation.results import hash_user, save_run
-from recsys.mitigation.esar import esar_params, esar_stats
+from recsys.mitigation.esar import ESAR_MITIGATIONS, esar_params, esar_stats
 from recsys.mitigation.trust import apply_mitigation, attach_flags, pair_flags
 from recsys.models.base import Recommender
 from recsys.schema import RunConfig, validate_per_user
@@ -70,7 +70,11 @@ _DEFAULT_MODEL_PARAMS: dict[str, str] = {
 _GPU_MODELS: frozenset[str] = frozenset({"mf_bce", "bpr"})
 VALID_DEVICES: tuple[str, ...] = ("cpu", "cuda", "auto")
 
-STAGE2B_MITIGATIONS: tuple[str, ...] = ("filter", "random_drop", "trust", "tce", "rce")
+STAGE2B_MITIGATIONS: tuple[str, ...] = ("filter", "random_drop", "trust", "esar_v1", "tce", "rce")
+# Phần 2m: thử cơ chế ESAR trên Nhánh 2 của B4.5 (khóa E1c), tách khỏi danh sách chính
+STAGE2M_ATTACK = "mech_random"
+STAGE2M_MITIGATIONS: tuple[str | None, ...] = (None, "filter", "trust", "esar_v1", "esar_v2", "esar_m5", "esar_m6")
+STAGE2M_CLEAN: tuple[str, ...] = ("esar_v2", "esar_m5", "esar_m6")   # bản sạch của các biện pháp khác đã có ở 2a, 2b
 STAGE2C_MODELS: tuple[str, ...] = ("als", "bpr", "itemknn")
 VALID_EVAL_SPLITS: tuple[str, ...] = ("val", "test")
 
@@ -223,7 +227,7 @@ def build_train(
         atk = (
             attack_data
             if attack_data is not None
-            else generate_attack(train, targets_df, cfg.attack, cfg.attack_level, cfg.seed)
+            else generate_any(train, targets_df, cfg.attack, cfg.attack_level, cfg.seed)
         )
         train_combined = inject(train, atk)
         fake_reviews = atk.reviews
@@ -475,7 +479,7 @@ def _load_or_build_attack(
         }
         return targets_df, AttackData(interactions=inter, reviews=revs, info=info)
 
-    atk = generate_attack(train_clean, targets_df, cfg.attack, cfg.attack_level, cfg.seed)
+    atk = generate_any(train_clean, targets_df, cfg.attack, cfg.attack_level, cfg.seed)
     return targets_df, atk
 
 
@@ -656,11 +660,12 @@ def stage2_configs(
     k: int = 0,
     eval_split: str = "val",
 ) -> list[RunConfig]:
-    """Sinh danh sách RunConfig cho phần '2a' | '2b' | '2c'.
+    """Sinh danh sách RunConfig cho phần '2a' | '2b' | '2c' | '2m'.
 
     - 2a: 6 mô hình × 13 bộ dữ liệu (sạch + 4 kiểu × 3 mức) × seeds.
-    - 2b: mf_bce × 5 biện pháp (filter, random_drop, trust, tce, rce) × 13 bộ dữ liệu (gồm sạch) × seeds.
+    - 2b: mf_bce × 6 biện pháp (filter, random_drop, trust, esar_v1, tce, rce) × 13 bộ dữ liệu (gồm sạch) × seeds.
     - 2c: 3 mô hình (als, bpr, itemknn) × trust × 12 bộ tấn công × seeds.
+    - 2m: mf_bce × 7 biện pháp × mech_random 3 mức, cộng M4–M6 trên bản sạch × seeds (khóa E1c).
     Mặc định eval_split='val' (chỉ chuyển sang 'test' sau khi đã khóa toàn bộ cấu hình).
     """
     if eval_split not in VALID_EVAL_SPLITS:
@@ -729,7 +734,16 @@ def stage2_configs(
                     )
         return cfgs
 
-    raise ValueError(f"part phải là '2a', '2b' hoặc '2c', nhận {part!r}")
+    if part == "2m":
+        jobs = [(None, 0.0, m) for m in STAGE2M_CLEAN]
+        jobs += [(STAGE2M_ATTACK, float(lvl), m) for lvl in config.ATTACK_LEVELS for m in STAGE2M_MITIGATIONS]
+        return [
+            RunConfig(stage="stage2", model="mf_bce", star=star, k=k, seed=int(s), attack=atk, attack_level=lvl,
+                      mitigation=m, eval_split=eval_split)
+            for atk, lvl, m in jobs for s in seeds
+        ]
+
+    raise ValueError(f"part phải là '2a', '2b', '2c' hoặc '2m', nhận {part!r}")
 
 
 def filter_configs(
@@ -783,7 +797,7 @@ def _resolve_chosen_variant(star: str | None, k: int | None) -> tuple[str, int]:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Chạy thí nghiệm Giai đoạn 2 (2a | 2b | 2c).")
-    p.add_argument("--part", choices=("2a", "2b", "2c"), required=True)
+    p.add_argument("--part", choices=("2a", "2b", "2c", "2m"), required=True)
     p.add_argument("--star", choices=config.STAR_VARIANTS, default=None)
     p.add_argument("--k", type=int, choices=config.KCORE_LEVELS, default=None)
     p.add_argument("--eval-split", choices=VALID_EVAL_SPLITS, default="val",
@@ -791,12 +805,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--seeds", type=int, nargs="+", default=list(config.SEEDS_STAGE2))
     p.add_argument("--models", nargs="+", choices=config.MODELS, default=None,
                    help="Lọc theo danh sách mô hình.")
-    p.add_argument("--attacks", nargs="+", choices=("clean",) + config.ATTACK_TYPES, default=None,
+    p.add_argument("--attacks", nargs="+", choices=("clean",) + config.ATTACK_TYPES + (STAGE2M_ATTACK,), default=None,
                    help="Lọc theo kiểu tấn công (dùng 'clean' cho bản sạch).")
     p.add_argument("--levels", type=float, nargs="+", default=None,
                    help="Lọc theo mức tấn công (vd 0 0.01 0.05).")
     p.add_argument("--mitigations", nargs="+",
-                   choices=("none", "filter", "random_drop", "trust", "tce", "rce"), default=None,
+                   choices=("none", "filter", "random_drop", "trust", "tce", "rce") + ESAR_MITIGATIONS, default=None,
                    help="Lọc theo biện pháp phòng thủ (dùng 'none' cho bản gốc).")
     p.add_argument("--device", choices=VALID_DEVICES, default="cpu",
                    help="Thiết bị huấn luyện cho mf_bce và bpr ('cpu' | 'cuda' | 'auto').")

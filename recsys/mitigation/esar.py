@@ -3,7 +3,7 @@
     M3 esar_v1 : a = g_u                       w = max(ε, 1 − α·s·a)
     M4 esar_v2 : a = c_ui + (1 − c_ui)·g_u     w = max(ε, 1 − α·s·a)
     M5 esar_m5 : w = max(ε, 1 − β·s), β chọn sao cho Σ(1 − w) bằng của M4
-    M6 esar_m6 : như M4 nhưng c_ui = c0 cố định
+    M6 esar_m6 : như M4 nhưng c_ui = c0 cố định; config.ESAR_C0 = None → c0 khớp ngân sách với M4
 
 Với s_ui = min(1, Σ_k f_uik·λ_k), g_u = n_u/(n_u + τ), r_k = m_k/(m_k + κ).
 
@@ -202,8 +202,9 @@ def fixed_interp_weight(
     alpha: float | None = None,
     eps: float | None = None,
 ) -> np.ndarray:
-    """M6: V2 với c_ui = c0 ở mọi cặp."""
-    c = float(config.ESAR_C0 if c0 is None else c0)
+    """M6: V2 với c_ui = c0 ở mọi cặp. c0 và config.ESAR_C0 cùng None → budget_matched_c0 trên chính train này."""
+    value = config.ESAR_C0 if c0 is None else c0
+    c = budget_matched_c0(train, lam, tau=tau) if value is None else float(value)
     if not 0 <= c <= 1:
         raise ValueError(f"c0 phải thuộc [0, 1], nhận {c}")
     w = _interp_weight(base_penalty(train, lam), _history_factor(train, tau), c, _alpha(alpha), _eps(eps))
@@ -256,16 +257,20 @@ def esar_params(mitigation: str | None) -> dict[str, Any] | None:
         "tau": config.ESAR_TAU,
         "alpha": config.ESAR_ALPHA,
     }
-    if mitigation in ("esar_v2", "esar_m5"):
+    if mitigation in ("esar_v2", "esar_m5") or (mitigation == "esar_m6" and config.ESAR_C0 is None):
         params["kappa"] = config.ESAR_KAPPA
         params["label_counts"] = dict(config.ESAR_LABEL_COUNTS)
     if mitigation == "esar_m6":
-        params["c0"] = config.ESAR_C0
+        params["c0"] = "khop_ngan_sach" if config.ESAR_C0 is None else config.ESAR_C0
     return params
 
 
 def esar_stats(train: pd.DataFrame, mitigation: str | None) -> dict[str, float] | None:
-    """Số đo ngân sách cần lưu cùng kết quả (mục 6.1): chỉ có với M5, biện pháp khác → None."""
+    """Số đo ngân sách cần lưu cùng kết quả (mục 6.1): M5 (β) và M6 khớp ngân sách (c0); biện pháp khác → None."""
+    if mitigation == "esar_m6" and config.ESAR_C0 is None:
+        target = float(np.sum(1.0 - _v2_weight64(train, None, None, None, None, _alpha(None), _eps(None))))
+        actual = float(np.sum(1.0 - fixed_interp_weight(train).astype(float)))
+        return {"c0": budget_matched_c0(train), "target_budget": target, "actual_budget": actual, "budget_diff": actual - target}
     if mitigation != "esar_m5":
         return None
     return budget_matched_trust_weight_with_stats(train)[1]

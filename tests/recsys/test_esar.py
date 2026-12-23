@@ -85,11 +85,28 @@ def test_confidence_co_phat_nhung_khong_co_nhan_thi_bao_loi():
     np.testing.assert_array_equal(c, esar.evidence_confidence(train, LAM, COUNTS, 30.0))
 
 
-def test_label_counts_khop_nhan_da_uoc_luong_lambda():
-    assert config.ESAR_LABEL_COUNTS == {"dup_content": 100, "promo": 100, "burst": 30}
-    positives = {"dup_content": 0, "promo": 13, "burst": 1}
-    for name, m in config.ESAR_LABEL_COUNTS.items():
-        assert config.TRUST_LAMBDA[name] == pytest.approx(positives[name] / m, abs=5e-4)
+def test_tham_so_dung_ban_khoa_e1c():
+    """Khóa E1c: α = 1, τ = 5, κ = 40, nhãn hợp lệ trước t_val; trùng hằng số chẩn đoán B4.5."""
+    from recsys.experiments import b45_tables as b45
+
+    assert (config.ESAR_ALPHA, config.ESAR_TAU, config.ESAR_KAPPA) == (1.0, 5.0, 40.0) == (b45.ALPHA, b45.TAU, b45.KAPPA)
+    assert config.ESAR_LABEL_COUNTS == {"dup_content": 66, "promo": b45.M_PROMO, "burst": b45.M_BURST}
+    assert config.ESAR_C0 is None and not config.ESAR_IS_PROVISIONAL
+
+
+def test_khop_cong_thuc_chan_doan_b45():
+    """Trọng số huấn luyện M3, M4, M6 trùng công thức B4.5 tính độc lập; M5 và M6 khớp ngân sách M4."""
+    from recsys.experiments import b45_tables as b45
+
+    rows = [(u, p, False, (u + p) % 3 == 0, (u * p) % 4 == 1) for u in range(12) for p in range(1 + u % 7)]
+    train = pd.DataFrame(rows, columns=["user_id", "product_id", *FLAGS])
+    ref, c0 = b45.add_weights(train)
+    for name, col in (("esar_v1", "w3"), ("esar_v2", "w4"), ("esar_m6", "w6")):
+        np.testing.assert_allclose(esar.esar_weight(train, name), ref[col], atol=1e-6)
+    assert esar.esar_stats(train, "esar_m6")["c0"] == pytest.approx(c0)
+    for name in ("esar_m5", "esar_m6"):
+        stats = esar.esar_stats(train, name)
+        assert abs(stats["budget_diff"]) < 1e-6 * len(train) and stats["target_budget"] > 0
 
 
 # ---------------------------------------------------------------- biên toán học M3, M4
@@ -307,6 +324,8 @@ def test_stage2_run_config_ca_4_bien_phap(stage2_kwargs, mitigation, attack, lev
     stats = saved["mitigation_stats"]
     if mitigation == "esar_m5":
         assert stats["target_budget"] > 0 and abs(stats["budget_diff"]) < 1e-9
+    elif mitigation == "esar_m6":
+        assert 0 <= stats["c0"] <= 1 and abs(stats["budget_diff"]) < 1e-4
     else:
         assert stats is None
 
@@ -338,6 +357,7 @@ def test_stage2_doi_tham_so_esar_thi_chay_lai(stage2_kwargs, monkeypatch):
 
 
 def test_stage2_chan_test_khi_tham_so_con_tam(stage2_kwargs, monkeypatch):
+    monkeypatch.setattr(config, "ESAR_IS_PROVISIONAL", True)
     with pytest.raises(RuntimeError, match="còn tạm"):
         stage2.run_config(esar_cfg("esar_v2", eval_split="test"), **stage2_kwargs)
     # Biện pháp khác không bị ảnh hưởng; ESAR chạy được sau khi chốt (test.parquet ở đây là dữ liệu giả)
@@ -346,6 +366,10 @@ def test_stage2_chan_test_khi_tham_so_con_tam(stage2_kwargs, monkeypatch):
     stage2.run_config(esar_cfg("esar_v2", eval_split="test"), **stage2_kwargs)
 
 
-def test_danh_sach_2b_khong_doi():
-    """M3–M6 chưa vào danh sách chạy: chờ quyết định B4.5 và bước khóa danh sách Stage 2."""
-    assert not {c.mitigation for c in stage2.stage2_configs("2b", seeds=(0,))} & set(esar.ESAR_MITIGATIONS)
+def test_danh_sach_chay_theo_khoa_e1c():
+    """2b chỉ thêm M3; M4–M6 chỉ có ở phần 2m (72 lượt với 3 seed), không trùng lượt nào của 2a, 2b."""
+    part = {p: stage2.stage2_configs(p, seeds=(0, 1, 2)) for p in ("2a", "2b", "2m")}
+    assert {c.mitigation for c in part["2b"]} & set(esar.ESAR_MITIGATIONS) == {"esar_v1"}
+    assert len(part["2m"]) == 72
+    assert {c.attack for c in part["2m"]} == {None, "mech_random"}
+    assert len({c.run_id for cs in part.values() for c in cs}) == sum(map(len, part.values()))

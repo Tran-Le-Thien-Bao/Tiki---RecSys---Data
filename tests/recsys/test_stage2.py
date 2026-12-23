@@ -103,7 +103,7 @@ def test_01_stage2_configs_counts_and_unique_ids() -> None:
     c2c = stage2.stage2_configs("2c", seeds=seeds)
 
     assert len(c2a) == 6 * 13 * len(seeds)
-    # 2b: 5 biện pháp (filter, random_drop, trust, tce, rce) × 13 bộ (gồm bản sạch None, 0.0) × seeds
+    # 2b: 6 biện pháp (filter, random_drop, trust, esar_v1, tce, rce) × 13 bộ (gồm bản sạch None, 0.0) × seeds
     assert len(c2b) == len(stage2.STAGE2B_MITIGATIONS) * 13 * len(seeds)
     assert len(c2c) == 3 * 12 * len(seeds)
 
