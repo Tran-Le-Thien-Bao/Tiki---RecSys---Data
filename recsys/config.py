@@ -135,5 +135,6 @@ MF_BCE_PARAMS: dict = {"factors": 64, "lr": 1e-3, "epochs": 40}          # val N
 BPR_PARAMS: dict = {"factors": 64, "lr": 1e-3, "epochs": 40}             # val NDCG@10 = 0.02859
 LIGHTFM_PARAMS: dict = {"no_components": 32, "epochs": 10, "loss": "warp"}  # val NDCG@10 = 0.02351
 
-RCE_PARAMS: dict = {"beta": 1.0}
-TCE_PARAMS: dict = {}
+# ĐÃ CHỐT 23/12/2026 trên validation sạch all_0core (seed 0, --eval-split val, device='cuda'; results/stage2/d2_tuning_summary.json).
+RCE_PARAMS: dict = {"beta": 0.5}   # val NDCG@10 = 0.01600 (so với gốc 0.01617; beta=1.0 tụt còn 0.00432)
+TCE_PARAMS: dict = {"drop_rate": 0.1, "num_gradual": 1000, "exponent": 1.0}   # val NDCG@10 = 0.01496
