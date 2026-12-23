@@ -169,8 +169,57 @@ def test_merge_checks_all_four_files_and_rejects_corrupt_zip(tmp_path: Path, mon
         runner.main(["gop", str(bad_zip)])
 
 
+def _write_valid_official_run(results: Path, cfg, *, ndcg_summary: float = 0.25) -> Path:
+    from recsys.mitigation.esar import esar_params
+    dev = "cuda" if cfg.model in ("bpr", "mf_bce") else "cpu"
+    d = results / "stage2" / cfg.run_id
+    d.mkdir(parents=True, exist_ok=True)
+    n_users = 20
+    pu = pd.DataFrame({
+        "user_hash": [f"u{i:02d}" for i in range(n_users)],
+        "ndcg@10": [0.25] * n_users,
+        "recall@10": [0.25] * n_users,
+        "target_score@0": [0.4] * n_users,
+        "hit@10": [0.0] * n_users,
+    })
+    put = pd.DataFrame({
+        "user_hash": pu["user_hash"],
+        "hit_unpop@10": [0.0] * n_users,
+        "hit_mid@10": [0.0] * n_users,
+    })
+    pth = pd.DataFrame({
+        "product_id": list(range(100, 120)),
+        "group": ["unpopular"] * 10 + ["mid"] * 10,
+        "in_train_fit": [True] * 20,
+        "denom": [n_users] * 20,
+        "hits@10": [0] * 20,
+        "hit_rate@10": [0.0] * 20,
+    })
+    pu.to_parquet(d / "per_user.parquet", index=False)
+    put.to_parquet(d / "per_user_targets.parquet", index=False)
+    pth.to_parquet(d / "per_target_hits.parquet", index=False)
+    summary = {
+        "run_id": cfg.run_id,
+        "config": cfg.to_dict(),
+        "effective_params": stage2.resolve_effective_params(cfg, device=dev),
+        "device": dev,
+        "mitigation_params": esar_params(cfg.mitigation),
+        "git_commit": runner.LOCKED_COMMIT,
+        "t_val": 1_699_293_264,
+        "n_eval_users": n_users,
+        "n_fake_profiles": 0 if cfg.attack is None else max(1, int(round(cfg.attack_level * 198_339))),
+        "per_target_hits": pth.to_dict(orient="records"),
+        "metrics": {
+            "ndcg@10": ndcg_summary, "recall@10": 0.25, "hit@10": 0.0,
+            "hit_unpop@10": 0.0, "hit_mid@10": 0.0, "macro_hit@10": 0.0,
+        },
+    }
+    (d / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    return d
+
+
 def test_pack_whitelist_and_manifest(tmp_path: Path, monkeypatch) -> None:
-    """E5: cmd_pack chỉ đóng gói đúng 4 tệp whitelist (bỏ file lạ) và tạo manifest.json có SHA-256."""
+    """E5 & V4: cmd_pack --van-gui chỉ cho phép missing_run, chặn sai số liệu/file lạ, tạo manifest.json hợp lệ."""
     repo_fake = tmp_path / "repo"
     repo_fake.mkdir()
     run_dir = tmp_path / "stage2_run"
@@ -180,10 +229,27 @@ def test_pack_whitelist_and_manifest(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(runner, "RUN_DIR", run_dir)
     monkeypatch.setattr(runner, "check_code", lambda: None)
 
-    rid = runner._expected()[0].run_id
-    d = _write_run(results, rid, 0.5)
-    (d / "stray.txt").write_text("should-not-be-packed", encoding="utf-8")
+    cfg = next(c for c in runner._expected() if c.model == "popular" and c.seed == 0 and c.attack is None)
+    rid = cfg.run_id
+    d = _write_valid_official_run(results, cfg, ndcg_summary=0.25)
 
+    # Tệp lạ -> --van-gui PHẢI DỪNG
+    stray = d / "stray.txt"
+    stray.write_text("should-not-be-packed", encoding="utf-8")
+    with pytest.raises(SystemExit, match="extra_file"):
+        runner.main(["dong-goi", "--van-gui"])
+    stray.unlink()
+
+    # Sai số liệu NDCG (summary 0.99 vs parquet 0.25) -> --van-gui PHẢI DỪNG
+    bad_results = tmp_path / "bad_run" / "results"
+    _write_valid_official_run(bad_results, cfg, ndcg_summary=0.99)
+    (bad_results / "moi_truong_cpu_s0.json").write_bytes(_env())
+    monkeypatch.setattr(runner, "RUN_DIR", tmp_path / "bad_run")
+    with pytest.raises(SystemExit, match="ndcg_mismatch"):
+        runner.main(["dong-goi", "--van-gui"])
+
+    # Lượt hợp lệ nhưng thiếu moi_truong -> PHẢI DỪNG; có đủ -> đóng gói thành công chỉ khi chỉ còn missing_run
+    monkeypatch.setattr(runner, "RUN_DIR", run_dir)
     with pytest.raises(SystemExit, match="moi_truong"):
         runner.main(["dong-goi", "--van-gui"])
     (results / "moi_truong_cpu_s0.json").write_bytes(_env())

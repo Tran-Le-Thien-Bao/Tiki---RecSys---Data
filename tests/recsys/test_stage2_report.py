@@ -198,3 +198,14 @@ def test_stage2a_v2_04_paired_prediction_shift_cross_user_and_required_target_fi
     }), encoding="utf-8")
     with pytest.raises(FileNotFoundError, match="per_user_targets.parquet"):
         stage2_report._load_run(tmp_path, cfg, require_target_files=True)
+
+    # P2: 0/102 lượt không được ghi đè kết quả cũ
+    old_dir = tmp_path / "protect_old" / "stage2"
+    old_dir.mkdir(parents=True)
+    old_json = old_dir / "stage2a_summary.json"
+    old_md = old_dir / "stage2a_tables.md"
+    old_json.write_text('{"keep": true}', encoding="utf-8")
+    old_md.write_text("OLD_CONTENT", encoding="utf-8")
+    assert stage2_report.main(["--root", str(tmp_path / "protect_old"), "--official"]) == 1
+    assert old_json.read_text(encoding="utf-8") == '{"keep": true}'
+    assert old_md.read_text(encoding="utf-8") == "OLD_CONTENT"

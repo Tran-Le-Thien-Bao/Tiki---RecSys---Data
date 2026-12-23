@@ -603,15 +603,19 @@ def build_stage2a_report(
     }
 
     if write:
-        out_dir = Path(root) / "stage2"
-        out_dir.mkdir(parents=True, exist_ok=True)
-        (out_dir / "stage2a_summary.json").write_text(
-            json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8",
-        )
-        (out_dir / "stage2a_tables.md").write_text(render_markdown(report), encoding="utf-8")
-        plot_h6(report, out_dir / "h6_hit_ratio.png")
+        _write_outputs(Path(root), report)
 
     return report
+
+
+def _write_outputs(root: Path, report: dict[str, Any]) -> None:
+    out_dir = Path(root) / "stage2"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "stage2a_summary.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8",
+    )
+    (out_dir / "stage2a_tables.md").write_text(render_markdown(report), encoding="utf-8")
+    plot_h6(report, out_dir / "h6_hit_ratio.png")
 
 
 def render_markdown(report: dict[str, Any]) -> str:
@@ -820,11 +824,12 @@ def main(argv: list[str] | None = None) -> int:
         levels=args.levels,
         expected_commit=args.expected_commit,
         official=args.official,
-        write=True,
+        write=False,
     )
     log.info("Hoàn tất tổng hợp 2a: %d lần chạy (thiếu %d)", report["n_loaded_runs"], report["n_missing_runs"])
     if not args.allow_missing and (report["n_missing_runs"] > 0 or report["n_loaded_runs"] == 0):
         return 1
+    _write_outputs(args.root, report)
     return 0
 
 

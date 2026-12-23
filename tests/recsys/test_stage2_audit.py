@@ -39,13 +39,29 @@ def _write_valid_run(
     run_dir.mkdir(parents=True, exist_ok=True)
     skip = skip_files or set()
 
-    if 0.0 <= hit_val <= 1.0:
-        n_hit = int(round(hit_val * n_users))
-        hit_vec = [1.0] * n_hit + [0.0] * (n_users - n_hit)
-        actual_hit_mean = float(n_hit / n_users)
+    # Căn chỉnh denom <= n_users và hits/denom == hit_rate
+    denom = n_users
+    if n_users == 10 and abs(macro_hit_val - 0.15) < 1e-9:
+        h0, h1 = 1, 2
     else:
+        total_hits = macro_hit_val * denom * 2.0
+        h0 = int(total_hits // 2)
+        h1 = int(round(total_hits - h0))
+
+    if 0.0 <= hit_val <= 1.0:
+        unpop_vec = [1.0] * min(h0, n_users) + [0.0] * max(0, n_users - h0)
+        mid_vec = [1.0] * min(h1, n_users) + [0.0] * max(0, n_users - h1)
+        hit_vec = [1.0 if (u == 1.0 or m == 1.0) else 0.0 for u, m in zip(unpop_vec, mid_vec)]
+        actual_hit_mean = float(sum(hit_vec) / n_users)
+        actual_unpop_mean = float(sum(unpop_vec) / n_users)
+        actual_mid_mean = float(sum(mid_vec) / n_users)
+    else:
+        unpop_vec = [0.0] * n_users
+        mid_vec = [0.0] * n_users
         hit_vec = [hit_val] * n_users
         actual_hit_mean = float(hit_val)
+        actual_unpop_mean = 0.0
+        actual_mid_mean = 0.0
 
     pu_data: dict[str, Any] = {
         "user_hash": [f"h_{i:03d}" for i in range(n_users)],
@@ -61,17 +77,9 @@ def _write_valid_run(
     pu_df = pd.DataFrame(pu_data)
     put_df = pd.DataFrame({
         "user_hash": pu_data["user_hash"],
-        "hit_unpop@10": hit_vec,
-        "hit_mid@10": [0.0] * n_users,
+        "hit_unpop@10": unpop_vec,
+        "hit_mid@10": mid_vec,
     })
-    # Căn chỉnh denom <= n_users và hits/denom == hit_rate
-    denom = n_users
-    if n_users == 10 and abs(macro_hit_val - 0.15) < 1e-9:
-        h0, h1 = 1, 2
-    else:
-        total_hits = macro_hit_val * denom * 2.0
-        h0 = int(total_hits // 2)
-        h1 = int(round(total_hits - h0))
     pth_df = pd.DataFrame({
         "product_id": [100, 101],
         "group": ["unpopular", "mid"],
@@ -104,8 +112,8 @@ def _write_valid_run(
             "ndcg@10": ndcg_val,
             "recall@10": ndcg_val,
             "hit@10": actual_hit_mean,
-            "hit_unpop@10": actual_hit_mean,
-            "hit_mid@10": 0.0,
+            "hit_unpop@10": actual_unpop_mean,
+            "hit_mid@10": actual_mid_mean,
             "macro_hit@10": float((h0 + h1) / (2.0 * denom)),
         },
     }
@@ -161,16 +169,37 @@ def test_v3_audit_and_report_reject_incomplete_or_inconsistent_rows(tmp_path, ca
 
 def test_v3_hit_or_allows_overlap_reordering_and_missing_score_value(tmp_path):
     cfg = _sample_configs()[0]
-    d = _write_valid_run(tmp_path, cfg, extra_user_cols={"target_score@0": [float("nan")] + [0.2] * 9})
+    d = _write_valid_run(
+        tmp_path, cfg, macro_hit_val=0.10,
+        extra_user_cols={"target_score@0": [float("nan")] + [0.2] * 9},
+    )
     path = d / "per_user_targets.parquet"
-    g = pd.read_parquet(path)
-    g.loc[0, "hit_mid@10"] = 1.0
-    g.iloc[::-1].to_parquet(path, index=False)
-    s = json.loads((d / "summary.json").read_bytes())
-    s["metrics"]["hit_mid@10"] = 0.1
-    (d / "summary.json").write_text(json.dumps(s), encoding="utf-8")
+    pd.read_parquet(path).iloc[::-1].to_parquet(path, index=False)
     rep = stage2_audit.audit_stage2(tmp_path, expected_configs=[cfg], expected_commit=LOCKED_COMMIT)
     assert rep["passed"], rep["errors"]
+
+
+def test_v4_audit_catches_user_target_hit_inconsistency(tmp_path: Path) -> None:
+    """P1: 0 người trúng nhóm mid nhưng sản phẩm mid ghi 2 lượt trúng phải bị chặn."""
+    cfg = _sample_configs()[0]
+    d = _write_valid_run(tmp_path, cfg, macro_hit_val=0.15)
+    ut_p = d / "per_user_targets.parquet"
+    u_p = d / "per_user.parquet"
+    s_p = d / "summary.json"
+    ut = pd.read_parquet(ut_p)
+    u = pd.read_parquet(u_p)
+    ut["hit_mid@10"] = 0.0
+    u["hit@10"] = ut["hit_unpop@10"].to_numpy(dtype=float)
+    ut.to_parquet(ut_p, index=False)
+    u.to_parquet(u_p, index=False)
+    s = json.loads(s_p.read_text(encoding="utf-8"))
+    s["metrics"]["hit_mid@10"] = 0.0
+    s["metrics"]["hit@10"] = float(u["hit@10"].mean())
+    s_p.write_text(json.dumps(s), encoding="utf-8")
+
+    rep = stage2_audit.audit_stage2(tmp_path, expected_configs=[cfg], expected_commit=LOCKED_COMMIT)
+    assert rep["passed"] is False
+    assert "user_target_hit_inconsistency" in rep["error_counts"]
 
 
 def test_build_expected_configs_counts_and_extra() -> None:

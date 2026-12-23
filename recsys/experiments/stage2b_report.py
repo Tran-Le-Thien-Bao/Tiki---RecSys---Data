@@ -291,16 +291,21 @@ def _paired_target_benefit(
 
 
 def _decide_pair(left: str, diff_benefit_ci: dict[str, Any], diff_cost_ci: dict[str, Any]) -> str:
-    """Quy tắc 2 chiều đã khóa (DS300_Khoa_Stage2.md mục 6):
-    chỉ viết '<trái> tốt hơn' khi KTC 95% của (B_trái − B_phải) > 0 VÀ chi phí sạch không cao hơn rõ.
-    """
+    """Quy tắc 2 chiều đã khóa (DS300_Khoa_Stage2.md mục 6), tách rõ hai trường hợp đánh đổi."""
     b_mean, b_dist = float(diff_benefit_ci["mean"]), bool(diff_benefit_ci["distinguishable"])
     c_mean, c_dist = float(diff_cost_ci["mean"]), bool(diff_cost_ci["distinguishable"])
     left_lbl = "M4" if left == "esar_v2" else left
-    cost_worse = c_dist and c_mean > 0.0
-    if b_dist and b_mean > 0.0 and not cost_worse:
+    benefit_up = b_dist and b_mean > 0.0
+    benefit_down = b_dist and b_mean < 0.0
+    cost_up = c_dist and c_mean > 0.0
+    cost_down = c_dist and c_mean < 0.0
+    if benefit_up and not cost_up:
         return f"{left_lbl} tốt hơn"
-    if b_dist and b_mean < 0.0:
+    if benefit_up and cost_up:
+        return "đánh đổi (lợi ích cao hơn, chi phí cao hơn)"
+    if benefit_down and cost_down:
+        return "đánh đổi (lợi ích thấp hơn, chi phí thấp hơn)"
+    if benefit_down and not cost_down:
         return f"{left_lbl} kém hơn"
     return "chưa thấy khác biệt rõ"
 

@@ -556,8 +556,14 @@ def cmd_pack(a: argparse.Namespace) -> None:
     (results / "stage2_audit.json").write_text(json.dumps(rep, ensure_ascii=False, indent=2), encoding="utf-8")
     (results / "stage2_audit.md").write_text(render_audit_markdown(rep), encoding="utf-8")
     print(f"Kiểm tra: {rep['n_passed_runs']}/{rep['n_expected_runs']} lượt đạt, {rep['n_errors']} lỗi {rep['error_counts']}")
+    non_missing_errors = {k: v for k, v in rep["error_counts"].items() if k != "missing_run"}
+    if non_missing_errors:
+        stop(
+            f"Phát hiện lỗi nghiêm trọng không thể bỏ qua dù dùng --van-gui: {non_missing_errors}. "
+            f"Xem {results / 'stage2_audit.md'}."
+        )
     if not rep["passed"] and not a.van_gui:
-        stop(f"Chưa đạt, xem {results / 'stage2_audit.md'}. Muốn gửi phần đang có thì thêm --van-gui.")
+        stop(f"Chưa đạt đủ 300 lượt, xem {results / 'stage2_audit.md'}. Muốn gửi phần hợp lệ đang có thì thêm --van-gui.")
     completed = [c for c in expected if _finished(c.run_id)]
     n_done = len(completed)
     index = _environment_index()

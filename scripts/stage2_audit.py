@@ -349,6 +349,35 @@ def _audit_single_run(
                     for p, g, d in zip(per_target["product_id"], per_target["group"], per_target["denom"])
                 ))
 
+        # Đối soát chéo giữa per_user / per_user_targets và per_target_hits (M_g <= U_g <= H_g <= |g| * U_g)
+        if valid_num and not per_target["product_id"].duplicated().any():
+            for grp_name, ut_col in (("unpopular", "hit_unpop@10"), ("mid", "hit_mid@10")):
+                if ut_col in per_user_targets.columns:
+                    u_arr = per_user_targets[ut_col].to_numpy(dtype=float)
+                    if len(u_arr) > 0 and np.isfinite(u_arr).all():
+                        u_hits = int(round(float(np.sum(u_arr))))
+                        g_hits = hits_t[groups_t.to_numpy() == grp_name]
+                        t_sum = int(round(float(np.sum(g_hits))))
+                        t_max = int(round(float(np.max(g_hits)))) if len(g_hits) else 0
+                        n_grp = len(g_hits)
+                        if not (t_max <= u_hits <= t_sum <= n_grp * u_hits):
+                            _err(
+                                "user_target_hit_inconsistency",
+                                f"Nhóm {grp_name}: bất nhất U={u_hits} so với tổng hits={t_sum}, max={t_max}, số mục tiêu={n_grp}",
+                            )
+            if "hit@10" in per_user.columns:
+                all_u_arr = per_user["hit@10"].to_numpy(dtype=float)
+                if len(all_u_arr) > 0 and np.isfinite(all_u_arr).all():
+                    all_u = int(round(float(np.sum(all_u_arr))))
+                    all_t_sum = int(round(float(np.sum(hits_t))))
+                    all_t_max = int(round(float(np.max(hits_t)))) if len(hits_t) else 0
+                    n_tot = len(hits_t)
+                    if not (all_t_max <= all_u <= all_t_sum <= n_tot * all_u):
+                        _err(
+                            "user_target_hit_inconsistency",
+                            f"Toàn bộ mục tiêu: bất nhất U={all_u} so với tổng hits={all_t_sum}, max={all_t_max}, số mục tiêu={n_tot}",
+                        )
+
         # Đối soát summary["per_target_hits"] nếu có trong summary.json
         if "per_target_hits" in summary and summary["per_target_hits"] is not None:
             s_pth = summary["per_target_hits"]
