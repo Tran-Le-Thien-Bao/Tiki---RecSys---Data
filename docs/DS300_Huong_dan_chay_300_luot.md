@@ -33,7 +33,7 @@ Bạn chạy đúng danh sách đã khóa trong [DS300_Khoa_Stage2.md](DS300_Kho
 Mở PowerShell ở nơi muốn đặt thư mục:
 
 ```powershell
-git clone -b feat/B45-diagnostics https://github.com/Tran-Le-Thien-Bao/Tiki---RecSys---Data.git tiki-stage2
+git clone https://github.com/Tran-Le-Thien-Bao/Tiki---RecSys---Data.git tiki-stage2
 cd tiki-stage2
 python -m venv .venv
 .venv\Scripts\Activate.ps1
@@ -85,7 +85,7 @@ python scripts/stage2_chay_chinh_thuc.py chay --nhom cpu
 - Cắm sạc, mở nắp máy, không tắt cửa sổ. Script giữ máy không tự ngủ, nhưng gập nắp thì máy vẫn có thể ngủ.
 - Xem tiến độ bất cứ lúc nào: `python scripts/stage2_chay_chinh_thuc.py tinh-trang`
 
-**Bị ngắt, mất điện hoặc báo lỗi:** gõ lại đúng lệnh cũ. Lượt đã xong được bỏ qua. Ghi lại lúc nào bị ngắt và vì sao để đưa vào báo cáo.
+**Khi bị ngắt hoặc mất điện**, gõ lại đúng lệnh cũ. Công cụ kiểm tra cấu trúc các tệp trước khi dùng lại kết quả. Nếu có cảnh báo tệp hỏng hoặc thiếu cột, giữ bản gốc, cô lập riêng thư mục lượt lỗi và ghi lý do trước khi chạy lại. Nếu thiếu tệp môi trường, khôi phục bản gốc từ máy đã chạy trước khi tiếp tục.
 
 **Không xóa hay chạy lại một lượt vì thấy số xấu.** Test chỉ chạy một lần.
 
@@ -128,7 +128,7 @@ Nếu máy bạn đang chạy dở một seed mà muốn chuyển seed đó sang
 ```python
 from google.colab import drive; drive.mount('/content/drive')
 %cd /content
-!git clone -b feat/B45-diagnostics https://github.com/Tran-Le-Thien-Bao/Tiki---RecSys---Data.git tiki-stage2
+!git clone https://github.com/Tran-Le-Thien-Bao/Tiki---RecSys---Data.git tiki-stage2
 %cd tiki-stage2
 !pip install -q torch==2.8.0 --index-url https://download.pytorch.org/whl/cu126
 !pip install -q "numpy>=1.26,<2" pandas scipy pyarrow scikit-learn implicit threadpoolctl
@@ -153,6 +153,8 @@ Lệnh này báo thiếu lượt của máy kia, đó là bình thường. Trên
 python scripts/stage2_chay_chinh_thuc.py gop đường_dẫn_file_zip
 ```
 
+Giữ nguyên ZIP do lệnh `dong-goi` tạo, kể cả khi dùng `--van-gui`. Mỗi gói cần có `manifest.json` và tệp `moi_truong_<nhóm>_s<seed>.json` cho từng nhóm và seed có trong gói. Lệnh `gop` đối chiếu tất cả gói với nhau và với kết quả trên máy trước khi ghi. Hai seed khác nhau có thể dùng máy khác nhau. GPU và CPU được kiểm tra riêng.
+
 ## 7. Lỗi thường gặp
 
 | Thông báo | Cách xử lý |
@@ -162,4 +164,21 @@ python scripts/stage2_chay_chinh_thuc.py gop đường_dẫn_file_zip
 | `khác dữ liệu của nhóm` | Xin lại đúng file đó, không tự tạo lại |
 | `không đứng ở commit khóa` hoặc `đã bị sửa` | Báo Thiên Bảo, không tự sửa |
 | `Máy hoặc thư viện khác lần chạy trước` | Quay lại đúng máy và môi trường ban đầu |
+| Thiếu hoặc sai `manifest.json` | Đóng gói lại trên máy nguồn và chuyển lại ZIP nguyên vẹn |
+| Thiếu hoặc xung đột `moi_truong_*.json` | Đối chiếu máy và seed đã phân công, lấy lại tệp môi trường gốc. Không tự sửa thông tin máy |
+| `group_hit_mismatch` hoặc `group_mean_mismatch` | Đối chiếu các tệp của lượt được báo với bản gốc cùng máy. Không sửa tay chỉ số |
 | PowerShell chặn `Activate.ps1` | Chạy `Set-ExecutionPolicy -Scope Process Bypass` trong cửa sổ đó rồi thử lại |
+
+## 8. Lệnh kiểm toán và tổng hợp sau khi nhận đủ 300 lượt
+
+Sau khi giải nén `stage2_ket_qua_300_luot.zip` vào `results/` của repo chính (trên nhánh `main` đã có bản vá tooling), chạy lần lượt:
+
+```powershell
+python scripts/stage2_audit.py --root results --official-300
+python -m recsys.experiments.stage2_report --root results --official --expected-commit f64702be47a78904669279d9865187b28a1b2c16
+python -m recsys.experiments.stage2b_report --root results --eval-split test --seeds 0 1 2 --attacks observed bandwagon --levels 0.01 0.03 0.05 --mitigations filter random_drop trust esar_v1 rce tce --expected-commit f64702be47a78904669279d9865187b28a1b2c16
+python -m recsys.experiments.stage2b_report --root results --eval-split test --seeds 0 1 2 --attacks mech_random --levels 0.01 0.03 0.05 --mitigations filter trust esar_v1 esar_v2 esar_m5 esar_m6 --name stage2m --expected-commit f64702be47a78904669279d9865187b28a1b2c16
+python scripts/stage2_subgroup.py --root results --eval-split test --seeds 0 1 2 --mitigations filter random_drop trust esar_v1 rce tce --expected-commit f64702be47a78904669279d9865187b28a1b2c16
+```
+
+Mọi lệnh trên đều **fail-closed** (mã thoát khác 0 nếu thiếu lượt, lệch commit hoặc có `NaN` ở `ndcg@10`, `hit@10`, `macro_hit@10`, `hit_rate@10`; riêng `target_score@0` của *prediction shift* chỉ ghép trên các cặp `(user, seed)` cùng hữu hạn và ghi rõ số cặp bị loại trong JSON). Riêng `stage2_audit.json`/`.md` được ghi trực tiếp tại `results/stage2_audit.*`.

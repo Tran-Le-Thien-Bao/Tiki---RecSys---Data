@@ -315,3 +315,66 @@ def test_stage2b_cli_runs_cleanly(tmp_path: Path) -> None:
     ]) == 0
     assert (tmp_path / "stage2" / "stage2m_summary.json").exists()
     assert (tmp_path / "stage2" / "stage2b_tables.md").read_bytes() == before
+
+
+def test_stage2b_defaults_m3_commit_nan_require_complete_and_decision(tmp_path: Path) -> None:
+    """Kiểm mặc định có M3 (esar_v1), chặn NaN/sai commit/thiếu lượt, và quy tắc 2 chiều 'M4 tốt hơn'."""
+    assert "esar_v1" in stage2b_report.DEFAULT_MITIGATIONS
+    assert stage2b_report.parse_args([]).eval_split == "test"
+
+    # Quy tắc 2 chiều M4 tốt hơn (đủ 5 nhánh gồm 2 nhánh đánh đổi)
+    b_pos = {"mean": 0.05, "lo": 0.01, "hi": 0.09, "distinguishable": True}
+    b_neg = {"mean": -0.05, "lo": -0.09, "hi": -0.01, "distinguishable": True}
+    b_zero = {"mean": 0.01, "lo": -0.02, "hi": 0.04, "distinguishable": False}
+    c_ok = {"mean": 0.00, "lo": -0.01, "hi": 0.01, "distinguishable": False}
+    c_worse = {"mean": 0.05, "lo": 0.02, "hi": 0.08, "distinguishable": True}
+    c_better = {"mean": -0.05, "lo": -0.08, "hi": -0.02, "distinguishable": True}
+    assert stage2b_report._decide_pair("esar_v2", b_pos, c_ok) == "M4 tốt hơn"
+    assert stage2b_report._decide_pair("esar_v2", b_pos, c_worse) == "đánh đổi (lợi ích cao hơn, chi phí cao hơn)"
+    assert stage2b_report._decide_pair("esar_v2", b_neg, c_better) == "đánh đổi (lợi ích thấp hơn, chi phí thấp hơn)"
+    assert stage2b_report._decide_pair("esar_v2", b_neg, c_ok) == "M4 kém hơn"
+    assert stage2b_report._decide_pair("esar_v2", b_zero, c_worse) == "lợi ích chưa khác biệt rõ, chi phí cao hơn"
+    assert stage2b_report._decide_pair("esar_v2", b_zero, c_better) == "lợi ích chưa khác biệt rõ, chi phí thấp hơn"
+    assert stage2b_report._decide_pair("esar_v2", b_zero, c_ok) == "chưa thấy khác biệt rõ"
+
+    _build_hand_calc_fixture(tmp_path)
+    # Sai expected_commit -> ValueError
+    with pytest.raises(ValueError, match="git_commit"):
+        stage2b_report.build_stage2b_report(
+            root=tmp_path, eval_split="val", seeds=(0, 1), attacks=("observed",), levels=(0.05,),
+            mitigations=("filter",), expected_commit="wrong_sha", write=False,
+        )
+
+    # NaN trong per_user -> ValueError
+    nan_dir = tmp_path / "nan_case"
+    cfg0 = RunConfig(stage="stage2", model="mf_bce", seed=0, eval_split="val")
+    _write_fake_run(nan_dir, cfg0, user_ndcg={"u1": float("nan")}, target_hit={10: 0.1})
+    with pytest.raises(ValueError, match="không hữu hạn"):
+        stage2b_report.build_stage2b_report(
+            root=nan_dir, eval_split="val", seeds=(0,), attacks=(), levels=(), mitigations=(), write=False,
+        )
+
+    # Thiếu lượt với require_complete=True -> ValueError; CLI mặc định -> exit 1
+    assert stage2b_report.main([
+        "--root", str(tmp_path), "--eval-split", "val", "--seeds", "0", "1", "2",
+        "--attacks", "observed", "--levels", "0.05", "--mitigations", "filter",
+    ]) == 1
+
+    # Đa mức cho plot_h7
+    multi_root = tmp_path / "multi_h7"
+    _build_hand_calc_fixture(multi_root)
+    for s in (0, 1):
+        for mit in (None, "filter"):
+            cfg_l1 = RunConfig(stage="stage2", model="mf_bce", star="all", k=0, seed=s,
+                               attack="observed", attack_level=0.01, mitigation=mit, eval_split="val")
+            _write_fake_run(
+                multi_root, cfg_l1,
+                user_ndcg={"u_a": 0.4, "u_b": 0.5, "u_c": 0.6, "u_d": 0.5},
+                target_hit={10 + 10 * s: 0.1, 11 + 10 * s: 0.1},
+            )
+    rep_m = stage2b_report.build_stage2b_report(
+        root=multi_root, eval_split="val", seeds=(0, 1), attacks=("observed",),
+        levels=(0.01, 0.05), mitigations=("filter",), n_boot=30, write=True,
+    )
+    assert rep_m["levels"] == [0.01, 0.05]
+    assert (multi_root / "stage2" / "h7_chi_phi_loi_ich.png").exists()

@@ -300,7 +300,7 @@ Phần phân tích chi tiết Giai đoạn 2a gồm bốn bảng bổ trợ và 
 \begin{itemize}
     \item \textbf{Bảng T2 (Chênh lệch $\Delta$Hit@10, $\Delta$Macro Hit@10 và \emph{prediction shift} theo kiểu tấn công --- RQ2):} So sánh mức nâng đỡ giữa 4 kiểu \texttt{random}, \texttt{average}, \texttt{bandwagon} và \texttt{observed} trên từng mô hình ở mức $5\%$. \emph{[Chờ kết quả Stage 2 chính thức.]}
     \item \textbf{Bảng T3 (Phân tầng theo độ phổ biến mục tiêu --- \texttt{unpopular} so với \texttt{mid} --- RQ2):} Đánh giá liệu nhóm sản phẩm ít tương tác có dễ bị đẩy lên Top-10 hơn nhóm phổ biến trung bình hay không. \emph{[Chờ kết quả Stage 2 chính thức.]}
-    \item \textbf{Bảng T4 (Chất lượng chung $\Delta$NDCG@10, tương quan thứ hạng mô hình Kendall's $\tau$ và ổn định Jaccard@10 --- RQ1):} Kiểm tra xem tấn công đẩy mục tiêu có làm suy giảm chất lượng gợi ý chung hoặc xáo trộn thứ hạng giữa 6 mô hình hay không. \emph{[Chờ kết quả Stage 2 chính thức.]}
+    \item \textbf{Bảng T4 (Chất lượng chung $\Delta$NDCG@10 và tương quan thứ hạng mô hình Kendall's $\tau$ --- RQ1):} Kiểm tra xem tấn công đẩy mục tiêu có làm suy giảm chất lượng gợi ý chung hoặc xáo trộn thứ hạng giữa 6 mô hình hay không (chỉ số \texttt{Jaccard@10} không được lưu trong đầu ra Stage 2 khóa \texttt{f64702b} nên chỉ báo cáo ở thí nghiệm pilot RQ3). \emph{[Chờ kết quả Stage 2 chính thức.]}
     \item \textbf{Bảng T5 (Đường cong theo mức chèn $1\%, 3\%, 5\%$ của MF-BCE nền M0 --- RQ2):} Khảo sát độ nhạy của M0 theo quy mô chiến dịch chèn cho hai kiểu \texttt{observed} và \texttt{bandwagon}. \emph{[Chờ kết quả Stage 2 chính thức.]}
 \end{itemize}
 
@@ -321,7 +321,7 @@ Phần phân tích chi tiết Giai đoạn 2a gồm bốn bảng bổ trợ và 
 \label{sec:stage2b}
 
 \begin{quote}
-\textbf{[CHỜ KẾT QUẢ STAGE 2b VÀ 2m CHÍNH THỨC]} --- Các bảng số liệu và biểu đồ H7 dưới đây sẽ được xuất tự động từ \texttt{recsys.experiments.stage2b\_report} và \texttt{scripts/stage2\_subgroup.py} sau khi hoàn tất $126$ lượt danh sách chính 2b cùng $72$ lượt phần thử cơ chế 2m và xác minh qua \texttt{scripts/stage2\_audit.py --include-2m}. Phần thử cơ chế 2m được tách hoàn toàn khỏi danh sách chính.
+\textbf{[CHỜ KẾT QUẢ STAGE 2b VÀ 2m CHÍNH THỨC]} --- Các bảng số liệu và biểu đồ H7 dưới đây sẽ được tổng hợp từ đầu ra của \texttt{recsys.experiments.stage2b\_report} và \texttt{scripts/stage2\_subgroup.py} sau khi hoàn tất $126$ lượt danh sách chính 2b cùng $72$ lượt phần thử cơ chế 2m và xác minh qua \texttt{scripts/stage2\_audit.py --official-300}. Phần thử cơ chế 2m được tách hoàn toàn khỏi danh sách chính.
 \end{quote}
 
 \subsection{Danh sách chính 2b: Chi phí ($C_d$), mức tăng ($L_d$), lợi ích ($B_d$) và đối sánh trực tiếp}

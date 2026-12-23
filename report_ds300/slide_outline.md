@@ -62,7 +62,7 @@
 
 ## Slide 10 — Kết quả Giai đoạn 2a: Chất lượng chung & thứ hạng mô hình (RQ1)
 - `[CHỜ KẾT QUẢ STAGE 2a CHÍNH THỨC — KHÔNG DÙNG 36 LƯỢT THĂM DÒ]`
-- Bảng rút gọn từ T1 và T4: NDCG@10 (nhóm *warm*) sạch vs có tấn công 5%, tương quan hạng mô hình Kendall's $\tau$, và Jaccard@10 trên 6 mô hình.
+- Bảng rút gọn từ T1 và T4: NDCG@10 (nhóm *warm*) sạch vs có tấn công 5% và tương quan hạng mô hình Kendall's $\tau$ trên 6 mô hình. *(Bỏ `Jaccard@10` khỏi T4 vì mã khóa `f64702b` không lưu Top-10 từng user; chỉ báo cáo ở Pilot RQ3.)*
 - Tóm tắt câu trả lời RQ1.
 
 ## Slide 11 — Kết quả Giai đoạn 2a: Tác động đẩy hạng sản phẩm mục tiêu (RQ2)
@@ -86,10 +86,10 @@
 3. `64/230` nhãn B1 (`27,83%`) nằm từ $t_{\text{val}}$ trở đi; `burst` chỉ `30/100` gán nhãn được.
 4. Trust Weight không chạm hồ sơ giả gốc ($F = J = 0$) → không khẳng định ``phát hiện tài khoản giả''; phần 2m dùng hồ sơ dựng sẵn chỉ nói về cơ chế.
 5. Giới hạn 3 seed, 20 mục tiêu/seed, 1 nền tảng (Tiki), tấn công mô phỏng, thiết bị khác nhau giữa hai nhóm mô hình.
-6. Danh sách chính 2b không có đối chứng đồng ngân sách cho M3 vs M2; M5 chỉ chạy ở phần 2m trên `mech_random`, không dùng để kết luận cho danh sách chính.
+6. Danh sách chính 2b không có đối chứng đồng ngân sách cho M3 vs M2; M5 chỉ chạy ở phần 2m trên `mech_random`, không dùng để kết luận cho danh sách chính. Không hiệu chỉnh đa so sánh (nhóm `1–2` tương tác là thăm dò); $c_{ui}$ trong M4/M6 là mức hỗ trợ theo quy tắc, không phải xác suất hiệu chỉnh.
 
 ## Slide 15 — Kết luận và hướng phát triển
 - Tổng kết ngắn câu trả lời RQ1–RQ4 (đồng bộ sau khi điền số Stage 2).
-- Đóng góp phương pháp luận: pipeline đo lường có kiểm soát chống rò rỉ thời gian, kiểm toán tiền thực nghiệm B4.5 hai nhánh và kiểm toán hậu nghiệm tự động 300 lượt.
+- Đóng góp phương pháp luận: pipeline đo lường có kiểm soát chống rò rỉ thời gian, kiểm toán tiền thực nghiệm B4.5 hai nhánh và khung công cụ kiểm toán/tổng hợp sẵn sàng cho 300 lượt khóa (chưa chạy test chính thức).
 - Hướng phát triển: bộ nhãn sạch theo thời gian, đặc trưng đồ thị đồng đánh giá + mô hình ngôn ngữ tiếng Việt, mở rộng sang GNN/Sequential RecSys.
 - Lời cảm ơn và hỏi đáp (Q&A).

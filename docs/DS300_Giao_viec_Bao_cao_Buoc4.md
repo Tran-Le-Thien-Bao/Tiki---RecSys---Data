@@ -1,7 +1,7 @@
 # DS300 · Phân công hoàn thiện báo cáo và slide (Bước 4)
 
 **Người giao:** Thiên Bảo (trưởng nhóm) · **Người nhận:** An Bình, Phúc Bảo · **Ngày lập:** 23/12/2026  
-**Nền báo cáo có sẵn:** thư mục [`report_ds300/`](../report_ds300/) trên nhánh `feat/B45-diagnostics` (đã dựng khung LaTeX chuẩn UIT, biên dịch thử thành công, điền sẵn toàn bộ số liệu đã chốt của Giai đoạn 1, D2, B1/E1, Pilot RQ3 và B4.5 Nhánh 1 & 2; giữ sẵn khung chờ cho kết quả Stage 2 chính thức).
+**Nền báo cáo có sẵn:** thư mục [`report_ds300/`](../report_ds300/) trên nhánh `main` (đã dựng khung LaTeX chuẩn UIT, điền sẵn số liệu đã chốt của Giai đoạn 1, D2, B1/E1, Pilot RQ3 và B4.5 Nhánh 1 & 2; giữ sẵn khung chờ cho kết quả Stage 2 chính thức; cần biên dịch kiểm tra lại trên Overleaf sau khi cập nhật).
 
 ---
 
@@ -24,7 +24,7 @@
 
 ### A. An Bình — Nền tảng lý thuyết, dữ liệu, Giai đoạn 1, tài liệu tham khảo & hình thức PDF
 
-- **Nhánh làm việc đề xuất:** `docs/report-an-binh` (tạo từ `feat/B45-diagnostics`).
+- **Nhánh làm việc đề xuất:** `docs/report-an-binh` (tạo từ `main`).
 - **Tệp phụ trách chính:**
   - `report_ds300/main.tex`
   - `report_ds300/references.bib`
@@ -53,7 +53,7 @@
 
 ### B. Phúc Bảo — Pilot RQ3, B4.5 hai nhánh, điền kết quả Stage 2 và Chương 5
 
-- **Nhánh làm việc đề xuất:** `docs/report-phuc-bao` (tạo từ `feat/B45-diagnostics`).
+- **Nhánh làm việc đề xuất:** `docs/report-phuc-bao` (tạo từ `main`).
 - **Tệp phụ trách chính:**
   - `report_ds300/chapters/chuong4.tex` (**Mục 4.3, 4.4, 4.5, 4.6**)
   - `report_ds300/chapters/chuong5.tex`
@@ -63,8 +63,8 @@
      - **Mục 4.3 (Pilot RQ3):** đối chiếu lại toàn bộ số liệu bảng `tab:pilot_rq3` và hai kiểm tra phụ (nhiễu seed ALS, loại 25 người mất hết lịch sử trên ItemKNN) với `docs/archive/DS300_Chuong_4.md`; đảm bảo không diễn đạt quá mức bằng chứng và ghi rõ pilot tính cờ toàn kỳ.
      - **Mục 4.4 (B4.5 Nhánh 1 & Nhánh 2):** đối chiếu toàn bộ bảng `tab:b45_branch1`, `tab:b45_m3`, `tab:b45_branch2` với `docs/DS300_E2_Mau_B45.md`, `results/b45/all_0core/b45_tables.md` và `results/b45/all_0core/b45_mechanism.md`. Kiểm tra kỹ các điểm bắt buộc: nhãn $\times 2$ của Nhánh 1 là **C** (kết luận chung là Chưa phân định / Hoãn), ngoại lệ duyệt là **phạm vi chung của B và C**, Nhánh 2 đạt Hướng A ổn định 12/12 ô nhưng bốn kiểu nền không phải bốn bằng chứng độc lập và hồ sơ dựng sẵn chỉ kiểm cơ chế.
   2. **Điền Chương 4 (Mục 4.5 & 4.6) — ngay khi có kết quả Stage 2 chính thức đã kiểm toán:**
-     - Chỉ lấy số sau khi `scripts/stage2_audit.py --include-2m` báo **ĐẠT** đủ 300 lượt cùng commit khóa `f64702b` (tuyệt đối không dùng 36 lượt thăm dò trong `results/stage2_tham_do/`).
-     - **Mục 4.5 (Stage 2a — RQ1, RQ2):** điền Bảng T1 (có `macro_hit@10` kèm KTC 95%), Bảng T2–T5 (gồm `Kendall's tau`, *prediction shift*, phân tầng `unpopular`/`mid`, đường cong $1\%, 3\%, 5\%$) và chèn Hình H6 vào `report_ds300/figures/`.
+     - Chỉ lấy số sau khi `scripts/stage2_audit.py --official-300` báo **ĐẠT** đủ 300 lượt cùng commit khóa `f64702b` (tuyệt đối không dùng 36 lượt thăm dò trong `results/stage2_tham_do/`).
+     - **Mục 4.5 (Stage 2a — RQ1, RQ2):** điền Bảng T1 (có `macro_hit@10` kèm KTC 95%), Bảng T2–T5 (gồm `Kendall's tau`, *prediction shift*, phân tầng `unpopular`/`mid`, đường cong $1\%, 3\%, 5\%$; *lưu ý đã chính thức bỏ `Jaccard@10` khỏi Bảng T4 / Slide 10 do mã khóa `f64702b` không lưu danh sách Top-10 từng user, chỉ giữ ở Pilot RQ3*) và chèn Hình H6 vào `report_ds300/figures/`.
      - **Mục 4.6 (Stage 2b & Phần 2m — RQ4):**
        - Điền Bảng T6 (6 biện pháp chính `filter`, `random_drop`, `trust`, `esar_v1`, `rce`, `tce`), chèn Hình H7 (`h7_chi_phi_loi_ich.png`), trình bày hai đối sánh trực tiếp (`filter` vs `random_drop`, `esar_v1` vs `trust`) và bảng thăm dò nhóm người dùng `1–2` tương tác (`stage2b_subgroup.md`).
        - Điền Bảng T7 tách riêng cho phần **2m** (`mech_random`, 72 lượt) với ba đối sánh khóa trước **M4 vs M3**, **M4 vs M5**, **M4 vs M6**; tuân thủ chặt luật đọc kết quả ở `docs/DS300_Khoa_Stage2.md` mục 6 (chỉ viết "M4 tốt hơn" khi KTC 95% của chênh lệch lợi ích không chứa 0 và chi phí không cao hơn rõ).
