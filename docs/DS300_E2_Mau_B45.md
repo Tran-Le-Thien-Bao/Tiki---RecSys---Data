@@ -68,7 +68,7 @@ Mỗi cột cờ đếm cặp bật cờ tương ứng, kèm tỷ lệ trên N. 
 
 - n_u = k = ___ sản phẩm · Số hồ sơ có n_u bằng k / H chèn ___ / ___ (___%) · Kiểm chứng giả định hai sản phẩm ___.
 
-[Thống kê bộ sinh](../recsys/attacks/generate.py#L252-L262) đếm review giả, còn [Stage 2](../recsys/experiments/stage2.py#L358-L366) đếm dòng train có cờ. Chỉ coi dòng là cặp khi khóa duy nhất. Nếu bổ sung số cờ review, ghi riêng theo đơn vị review với mẫu số review cùng nguồn.
+[Thống kê bộ sinh](../recsys/attacks/generate.py#L263-L279) đếm review giả, còn [Stage 2](../recsys/experiments/stage2.py#L358-L366) đếm dòng train có cờ. Chỉ coi dòng là cặp khi khóa duy nhất. Nếu bổ sung số cờ review, ghi riêng theo đơn vị review với mẫu số review cùng nguồn.
 
 ## Bảng 2 · Can thiệp trực tiếp của Trust
 
@@ -141,7 +141,7 @@ M1 bỏ cặp có bất kỳ cờ nào. Với mỗi người thật ban đầu, 
 
 ### 3. Khóa phép đo, dung sai và cấu hình chẩn đoán
 
-- **Kiểm tra bắt buộc (Cổng 0):** xác minh cùng bản dữ liệu (`all_0core`), mốc `t_val` (`1699293264`, UTC) và cấu hình `recsys/config.py`. Dừng ô nếu có cặp thiếu cờ, review chèn thiếu thời gian hoặc `>= t_val`, khóa trùng, trọng số ngoài `[0, 1]` hoặc không hữu hạn, rò rỉ thời gian, lỗi kiểm tra biên §4.3, lệch đối soát ghép một-một trên Bảng 4–5, **hoặc có ít nhất một cặp gốc với d > δ₅ ở Bảng 5**. Kiểm tra trực tiếp số cặp vượt ngưỡng trên toàn giao. Nếu giao bắt buộc rỗng hay thiếu khóa chưa giải thích được, hoãn ô. Không mở tập test.
+- **Kiểm tra bắt buộc (Cổng 0):** xác minh cùng bản dữ liệu (`all_0core`), mốc `t_val` (`1699293264`, UTC) và cấu hình `recsys/config.py`. Dừng ô nếu có cặp thiếu cờ, review chèn thiếu thời gian hoặc `>= t_val`, khóa trùng, trọng số ngoài `[0, 1]` hoặc không hữu hạn, rò rỉ thời gian, lỗi kiểm tra biên §4.3 của `ESAR_V2_PROPOSAL.md`, lệch đối soát ghép một-một trên Bảng 4–5, **hoặc có ít nhất một cặp gốc với d > δ₅ ở Bảng 5**. Kiểm tra trực tiếp số cặp vượt ngưỡng trên toàn giao. Nếu giao bắt buộc rỗng hay thiếu khóa chưa giải thích được, hoãn ô. Không mở tập test.
 - **Dung sai số học.** Dùng δ₄ = δ₅ = 10⁻⁶, rtol = 0. Tính d = |w trái − w phải| bằng float64. Đếm d > δ, báo trung bình trên toàn giao G và cực đại. Ghi thêm trung bình trên các cặp s > 0 của Bảng 4 ở bảng phụ. δ tương ứng khoảng 8,4 bước float32 tại 1 và nhỏ hơn nhiều so với λ_burst = 0,033. Đây là dung sai đối chiếu, không phải ngưỡng hiệu quả. Thử dữ liệu giả ở s = 0, c = 0, c = 1, c hằng, d ngay dưới, bằng và trên δ, tổng phạt 0, nhóm rỗng và NaN.
 - **Giá trị tại biên.** Tính điểm phạt M2 từ cờ nhị phân bằng số nguyên q = 130·f_promo + 33·f_burst, s = q/1000, vì λ_dup = 0. Đối chiếu w₂ thực tế với 1 − s theo δ. Dùng s để tính các đại lượng phạt M2, tránh lấy 1 trừ một trọng số đã làm tròn float32. Với F và J, so ngưỡng b bằng 100·Σq ≥ 33·N trên đúng tập N cặp. Với R, lấy trung bình các phân số Σqᵤ/(1000·nᵤ) theo người bằng số hữu tỉ khi so với b. Ví dụ một cặp chỉ bật burst và 99 cặp không phạt cho giá trị đúng bằng b. Dùng giá trị chưa làm tròn cho quyết định, kể cả trong kiểm tra độ nhạy.
 - **Cấu hình chẩn đoán Bảng 4 (chỉ dùng cho B4.5, giữ nguyên `λ` và bộ cờ trong `config.py`):**
@@ -224,6 +224,58 @@ Nếu duyệt đủ bốn điều kiện bổ sung, giữ M3 khi cả năm đi�
 1. Xác nhận lịch sử PR #18 (`bf83ec4`), chưa ai xem số đo trọng số/phủ cờ trước khi khóa, cho phép chạy công thức chẩn đoán M3/M4/M6 trên train cho Bảng 4 (tách khỏi huấn luyện), và cho phép đọc riêng danh sách `user_id` của `val.parquet` để đếm người dùng duy nhất trong tập warm-val cho `H_val,aff`, `H_val,aff^(1–2)` và `H₃₂` (riêng đối sánh M3–M2). Chỉ xuất số tổng hợp, tuyệt đối không mở `test.parquet`.
 2. Duyệt δ₄ = δ₅ = 10⁻⁶, α = 1, τ = 5, κ = 40, b = 0,00033, D ≥ 0,01, h ≤ 0,10, Cổng 0 theo từng d > δ₅ và sàng lọc warm-val 34/25. Duyệt riêng bốn điều kiện bổ sung giữ M3 (η ≥ 0,15, d̄ ≥ 0,01, MAD ≥ 0,05, H₃₂ ≥ 34) và quy trình độ nhạy.
 3. Xác nhận thống nhất theo [DS300_Giao_viec_Buoc2.md §1](DS300_Giao_viec_Buoc2.md#L43-L48) (Hướng B/C bỏ M4–M6; bổ sung hàng `M3 với M2` vào Bảng 4), ghi ngày duyệt và merge PR `docs/B45-lock-thresholds` thành commit riêng trước khi bắt đầu E2 (`feat/B45-diagnostics`).
+
+### 8. Bản bổ sung khóa E1b (23/12/2026) — Làm rõ định nghĩa thi hành & nhánh kiểm chứng cơ chế `M_n2`
+
+*Giữ nguyên 100% các ngưỡng số đã khóa tại PR #19 (`e92e2a7`, merge SHA `cefb240`). Chỉ làm rõ các định nghĩa thi hành theo phản biện độc lập trước khi đo và đăng ký trước nhánh kiểm chứng cơ chế tách biệt `mechanism_n2`.*
+
+#### 8.1. Lịch sử khóa, ngày giờ thực & khai báo ủy quyền (F7)
+
+- **Ngày khóa thực của E1b:** `23/12/2026` (không lùi ngày về `22/12/2026`).
+- **Chuỗi PR trước E1b trên `origin/main` (`4363da1`):**
+  - PR #18 (`bf83ec4`): đã xem `results/b45/all_0core/header_checks.json` (chỉ kiểm tra cửa sổ thời gian `< t_val` và cặp thiếu bản ghi cờ; chưa xuất số đo phủ cờ/trọng số).
+  - PR #19 (`e92e2a7`): Thiên Bảo merge vào `main` tại `cefb240` lúc `2026-12-23T12:10:21Z`.
+  - PR #20 (`69f60e2`), PR #21 (`64a344e`), PR #22 (`4363da1`): đã merge trước E1b.
+- **Ủy quyền & xác nhận tiền đăng ký:** ngày `23/12/2026`, Thiên Bảo không online nên giao Phúc Bảo tự xử lý hoàn tất khóa bổ sung E1b và chạy đo E2. Xác nhận tại thời điểm commit E1b: **chưa mở `results/attacks/all_0core/summary.json`, chưa mở `data/splits/all_0core/test.parquet`, chưa chạy `weight_diagnostics.py --full` hay `--include-flags-off` trên dữ liệu thật**.
+
+#### 8.2. Chốt định nghĩa thi hành & độ chính xác số học (F2, F3, F4, F5, F6, F8)
+
+- **Độ chính xác & phân loại ngưỡng:**
+  - Toàn bộ `w₂, w₃, w₄, w₆`, `d`, `D`, `η_sparse`, `d̄_{s>0}`, `MAD_s(g_u)` tính trong `float64` từ công thức chưa làm tròn; đối chiếu biên `b` và `R` bằng số nguyên `q` và số hữu tỉ `Fraction`. `w₂` đối chiếu `trust_weight` (`float32`) trong dung sai `δ₄ = 10⁻⁶`.
+  - `δ₄ = δ₅ = 10⁻⁶` là dung sai số học (`rtol = 0`, dấu `>` chặt). `b = 0,00033` (`F/J`: trung bình trên cặp; `R`: trung bình theo người — khác mẫu số), `D ≥ 0,01`, `h ≤ 0,10` và 4 ngưỡng M3 là **ngưỡng vận hành/sàng lọc**, không phải kiểm định thống kê. `34/25/128` là mốc cỡ mẫu tham khảo dưới giả định t ghép cặp hai phía (`α = 0,05`). Tham số `ε = 0,05` không kích hoạt vì `s ≤ 0,163` nên không cần thử độ nhạy `ε`.
+- **`EQUIVALENT`:** đúng khi `Σq = 0` hoặc `c₀` không xác định hoặc `max(c) - min(c) ≤ 10⁻¹²` trên mọi cặp `s > 0` (tức cùng tổ hợp cờ `promo`/`burst`); không suy từ việc chưa cài mã.
+- **`≥ 2 mức c hữu hiệu chênh quá δ₄`:** số giá trị `c` đại diện phân biệt trên các cặp `s > 0` tách nhau chặt `> δ₄` (đếm bằng thuật toán sắp xếp và tách ngưỡng `δ₄`).
+- **`H_val,aff` và `H_val,aff^(1-2)`:** cố định tập warm-val `W = eval_warm_real_users(clean_train, val_user_ids)` (chỉ đọc duy nhất cột `user_id` của `val.parquet`, tuyệt đối cấm mở `test.parquet`) và nhóm lịch sử theo `clean_train`. Đếm người dùng duy nhất thuộc hợp loại trùng `M1_aff ∪ M2_aff` trên `Gốc` của **điều kiện có chèn** đang xét (báo riêng `M1_aff`, `M2_aff`, và phần giao).
+- **Quy tắc M3 đã chốt (đánh giá 1 lần trên `Gốc` sạch):** giữ M3 khi đồng thời thỏa cả 5 điều kiện (trình bày kèm đối chiếu với điều kiện 1 tiêu chí của `DS300_Giao_viec_Buoc2.md §1`):
+  1. `n(|w₃ − w₂| > δ₄) > 0`;
+  2. `η_sparse = Σ|w₃ − w₂| / Σ(1 − w₂) ≥ 0,15`;
+  3. `d̄_{s>0} = Σ_{s>0}|w₃ − w₂| / N_{s>0} ≥ 0,01`;
+  4. `MAD_s(g_u) = Σ_{s>0} s·|g_u − ḡ_s| / Σ_{s>0} s ≥ 0,05`, trong đó `ḡ_s = Σ_{s>0} s·g_u / Σ_{s>0} s` (kỳ vọng theo cặp có trọng số `s`);
+  5. `H₃₂ ≥ 34`: số người dùng duy nhất trong `W` có ít nhất một cặp gốc sạch thỏa `|w₃ − w₂| > δ₄` (tính `float64` chưa làm tròn).
+  Thiếu dữ liệu bắt buộc thì hoãn (`Chua_phan_dinh`); có điều kiện không đạt thì bỏ M3 và ghi rõ lý do.
+- **Độ nhạy, độ phân tán `h` & bộ seed:**
+  - Độ nhạy chính A/B/C gồm đúng **3 cảnh đồng thời** `(0,5; 1; 2) × (b, D_min)` (giữ nguyên `δ, h, 34/25`); nếu đổi nhãn so với `×1`, ghi seed đó `Chua_phan_dinh` trước khi bỏ phiếu. Độ nhạy `τ ∈ {2, 10}` đánh dấu cờ `tau_config_dependent` báo cáo riêng (không tự thay cấu hình chính). Kết luận "ổn định" chỉ áp dụng trong tập tham số đã thử.
+  - Danh sách tín hiệu kiểm `h ≤ 0,10`: `F` (theo user, theo item, và báo riêng theo dải phổ biến mục tiêu), `D` (theo user và theo item trên `|w₄ − w₆|`), và `R` (theo user). Tổng bằng `0` thì `h = N/A` và không được coi là đạt.
+  - Cổng 0 bắt buộc đúng tập seed (`{0}` cho kiểu bình thường, `{0, 1, 2}` cho kiểu bất thường), không thiếu/trùng/thừa; thiếu hoặc sai bộ seed trả trạng thái `Chua_phan_dinh` (`incomplete_seed_matrix`).
+  - Cờ bất thường trên `seed 0`: đổi nhãn theo độ nhạy `(b, D_min)`, hoặc trong 3 mức có `count(A) == 1` hoặc `count(B) == 1`, hoặc có tín hiệu vượt ngưỡng (`F ≥ b`, `D ≥ D_min`, `R ≥ b`) nhưng trượt `h ≤ 0,10`. `seed 0` chưa phân định vẫn nằm trong mẫu số 3 khi bỏ phiếu `≥ 2/3`. Khi quyết định toàn cục chọn **B**, báo cáo phải liệt kê rõ kiểu nào đạt B và nhãn của các ô C / `Chưa phân định`.
+
+#### 8.3. Tách hai nhánh đo độc lập (F1 + Phương án 2)
+
+- **Nhánh 1 — 12 ô gốc (`baseline`, giữ nguyên `recsys/attacks/generate.py`):**
+  - Theo cấu trúc bộ sinh gốc (`filler_size = 1`, mỗi hồ sơ giả 2 sản phẩm khác nhau với 1 review/cặp, `promo = False`, `burst = False`, `λ_dup = 0`), mọi cặp chèn đều có `s = 0` nên **`F = J = 0`**, tức **Hướng A bất khả thi về mặt cấu trúc trên 12 ô gốc**.
+  - Vì Hướng B và C đều bỏ M4–M6 (`DS300_Giao_viec_Buoc2.md §1`), quy tắc Hướng C trên Nhánh 1 là **`ALL_ZERO OR (max(F, J, R) < b)`** (không để `D` phát sinh thuần từ cặp gốc chặn C sang `Chưa phân định`; vẫn tính và báo cáo đầy đủ `D`, `M4–M6` của cặp gốc ở bảng phụ).
+- **Nhánh 2 — Thí nghiệm cơ chế có kiểm soát `mechanism_n2` (`n_u = 2`: hỗn hợp `promo` + `burst`):**
+  - Mục đích: kiểm chứng cơ chế trực tiếp của ESAR V2 (M4 vs M3 và M4 vs M6) khi hồ sơ giả ngắn thực sự phát sinh dấu hiệu `promo` và `burst` mà `flags.py` hiện hành bắt được. Báo cáo tách biệt hoàn toàn với Nhánh 1, **không dùng để suy diễn tỷ lệ gian lận thực tế trên Tiki và không dùng để đổi nhãn 12 ô gốc**.
+  - Phạm vi: 4 kiểu nền (`random`, `average`, `bandwagon`, `observed`) × 3 mức (`1%, 3%, 5%`, lồng nhau) × `seed 0` (mở rộng `1, 2` nếu bất thường) = 12 ô cơ chế tách biệt.
+  - Cấu tạo hồ sơ giả (giữ nguyên `generate_attack` cho tương tác, ID âm, mục tiêu, sản phẩm đệm, `ts` sớm nhất và `seed`):
+    - Với hồ sơ `j` (`uid = FAKE_USER_ID_START - j`), đặt `pass_idx = (j // len(targets)) % 2` (bảo toàn tính lồng nhau `1% ⊂ 3% ⊂ 5%` và cân bằng ~50/50 theo từng mục tiêu ở cả hai dải `unpopular` và `mid`).
+    - **`pass_idx == 0` (Nhóm `promo`):** 1 review mục tiêu có `content = f"săn sale ưu đãi {uid}"` (có từ khóa `promo`, hậu tố `uid` duy nhất để tránh kích hoạt chéo `dup_content`), `title = ""`, `had_phone = False`, `created_at = target_ts < t_val` (`s = 0,13`, `c = r_promo ≈ 0,6639`); `n_reviews = 1`.
+    - **`pass_idx == 1` (Nhóm `burst`):** 2 review mục tiêu có `review_id` âm riêng biệt, đều có `created_at = target_ts < t_val`, `title = ""`, `had_phone = False`, không chứa từ khóa `promo` (review 1 giữ nguyên nội dung trung tính của kiểu nền, review 2 `content = ""`), kích hoạt `BURST_SAME_PRODUCT_MIN = 2` (`s = 0,033`, `c = r_burst ≈ 0,3443`). Bảng tương tác giữ nguyên 1 dòng `(uid, target_pid)` với `n_reviews = 2` và `ts = target_ts`.
+    - Dòng đệm giữ nguyên 1 review và nội dung trung tính từ kiểu nền (`n_reviews = 1`), nên mỗi hồ sơ vẫn có đúng `n_u = 2` sản phẩm phân biệt (`τ/(n_u + τ) = 5/7`).
+  - **Quy tắc quyết định Nhánh 2:** giữ đầy đủ `Cổng 0 → ALL_ZERO → A → B → C (dùng D_LOW OR EQUIVALENT) → Chưa phân định`, và **bắt buộc thêm 2 điều kiện chặt cho Hướng A**:
+    1. `n_distinct_c_levels_tgt ≥ 2` (có ít nhất 2 mức `c` hữu hiệu chênh `> δ₄` ngay trên phạm vi `chen_muc_tieu`);
+    2. `n_m4_m6_gt_delta4_tgt > 0` (có cặp `M4–M6` chênh `> δ₄` ngay trên phạm vi `chen_muc_tieu`).
+    Nếu `F ≥ b` nhưng trượt một trong hai điều kiện trên, ghi lý do `target_m4_eq_m6_or_single_c` và phân loại `Chua_phan_dinh`. Báo cả mọi trường hợp không đạt Hướng A.
 
 ## Điều kiện bàn giao số đo
 
