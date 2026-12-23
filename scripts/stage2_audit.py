@@ -349,8 +349,14 @@ def _audit_single_run(
                     for p, g, d in zip(per_target["product_id"], per_target["group"], per_target["denom"])
                 ))
 
-        # Đối soát chéo giữa per_user / per_user_targets và per_target_hits (M_g <= U_g <= H_g <= |g| * U_g)
+        # Đối soát chéo giữa per_user / per_user_targets và per_target_hits (ràng buộc Top-10)
         if valid_num and not per_target["product_id"].duplicated().any():
+            u_both = 0
+            if {"hit_unpop@10", "hit_mid@10"}.issubset(per_user_targets.columns):
+                uu = per_user_targets["hit_unpop@10"].to_numpy(dtype=float)
+                um = per_user_targets["hit_mid@10"].to_numpy(dtype=float)
+                if len(uu) > 0 and len(uu) == len(um) and np.isfinite(uu).all() and np.isfinite(um).all():
+                    u_both = int(np.sum((uu > 0.5) & (um > 0.5)))
             for grp_name, ut_col in (("unpopular", "hit_unpop@10"), ("mid", "hit_mid@10")):
                 if ut_col in per_user_targets.columns:
                     u_arr = per_user_targets[ut_col].to_numpy(dtype=float)
@@ -360,10 +366,11 @@ def _audit_single_run(
                         t_sum = int(round(float(np.sum(g_hits))))
                         t_max = int(round(float(np.max(g_hits)))) if len(g_hits) else 0
                         n_grp = len(g_hits)
-                        if not (t_max <= u_hits <= t_sum <= n_grp * u_hits):
+                        max_grp_hits = min(n_grp, 10) * max(0, u_hits - u_both) + min(n_grp, 9) * min(u_hits, u_both)
+                        if not (t_max <= u_hits <= t_sum <= max_grp_hits):
                             _err(
                                 "user_target_hit_inconsistency",
-                                f"Nhóm {grp_name}: bất nhất U={u_hits} so với tổng hits={t_sum}, max={t_max}, số mục tiêu={n_grp}",
+                                f"Nhóm {grp_name}: bất nhất U={u_hits} (cả 2 nhóm={u_both}) so với tổng hits={t_sum}, max={t_max}, trần Top-10={max_grp_hits}",
                             )
             if "hit@10" in per_user.columns:
                 all_u_arr = per_user["hit@10"].to_numpy(dtype=float)
@@ -372,10 +379,11 @@ def _audit_single_run(
                     all_t_sum = int(round(float(np.sum(hits_t))))
                     all_t_max = int(round(float(np.max(hits_t)))) if len(hits_t) else 0
                     n_tot = len(hits_t)
-                    if not (all_t_max <= all_u <= all_t_sum <= n_tot * all_u):
+                    max_tot_hits = min(n_tot, 10) * all_u
+                    if not (all_t_max <= all_u <= all_t_sum <= max_tot_hits):
                         _err(
                             "user_target_hit_inconsistency",
-                            f"Toàn bộ mục tiêu: bất nhất U={all_u} so với tổng hits={all_t_sum}, max={all_t_max}, số mục tiêu={n_tot}",
+                            f"Toàn bộ mục tiêu: bất nhất U={all_u} so với tổng hits={all_t_sum}, max={all_t_max}, trần Top-10={max_tot_hits}",
                         )
 
         # Đối soát summary["per_target_hits"] nếu có trong summary.json
@@ -385,10 +393,17 @@ def _audit_single_run(
                 _err("summary_target_mismatch", "summary.per_target_hits lệch số dòng với per_target_hits.parquet")
             elif valid_num:
                 try:
-                    s_map = {
-                        int(row["product_id"]): (str(row["group"]), int(row["denom"]), int(row["hits@10"]), float(row["hit_rate@10"]))
-                        for row in s_pth
-                    }
+                    s_map: dict[int, tuple[str, int, int, float]] = {}
+                    for row in s_pth:
+                        if (
+                            isinstance(row["denom"], bool)
+                            or isinstance(row["hits@10"], bool)
+                            or not _is_real_number(row["hit_rate@10"])
+                        ):
+                            raise ValueError("denom/hits@10/hit_rate@10 không hợp lệ")
+                        s_map[int(row["product_id"])] = (
+                            str(row["group"]), int(row["denom"]), int(row["hits@10"]), float(row["hit_rate@10"]),
+                        )
                     p_map = {
                         int(p): (str(g), int(d), int(h), float(r))
                         for p, g, d, h, r in zip(
@@ -401,7 +416,7 @@ def _audit_single_run(
                     else:
                         for pid, (sg, sd, sh, sr) in s_map.items():
                             pg, pd_, ph, pr = p_map[pid]
-                            if sg != pg or sd != pd_ or sh != ph or abs(sr - pr) > tol:
+                            if sg != pg or sd != pd_ or sh != ph or not _is_real_number(sr) or abs(sr - pr) > tol:
                                 _err("summary_target_mismatch", f"summary.per_target_hits lệch ở product_id={pid}")
                                 break
                 except (KeyError, TypeError, ValueError) as exc:

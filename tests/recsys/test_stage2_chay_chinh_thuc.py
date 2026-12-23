@@ -432,3 +432,44 @@ def test_v3_sync_rejects_missing_and_conflicting_environment(tmp_path):
     (src / name).write_bytes(_env())
     runner.sync(src, dst)
     assert (dst / "stage2" / a).is_dir()
+
+
+def test_prepare_preserves_existing_val_dir_and_rejects_nan_ndcg(tmp_path: Path, monkeypatch) -> None:
+    """P1: chuan-bi không xóa thư mục val có sẵn khi lỗi, và từ chối NDCG@10 = NaN."""
+    data_dir = tmp_path / "data"
+    run_dir = tmp_path / "stage2_run"
+    (run_dir / ".git").mkdir(parents=True)
+    data_dir.mkdir(parents=True)
+    monkeypatch.setattr(runner, "RUN_DIR", run_dir)
+    monkeypatch.setattr(runner, "check_data", lambda _p: None)
+    monkeypatch.setattr(runner, "check_code", lambda: None)
+    monkeypatch.setattr(runner, "_move_legacy_runs", lambda: 0)
+    monkeypatch.setattr(runner, "environment", lambda _g: {"nhom": _g})
+    monkeypatch.setattr(runner, "DATA_FILES", ())
+
+    # 1. Thư mục val có sẵn từ trước -> PHẢI DỪNG và giữ nguyên tệp cũ
+    trial_dir = run_dir / "results/stage2/popular__all_0core__s0__val"
+    trial_dir.mkdir(parents=True)
+    sentinel = trial_dir / "keep.txt"
+    sentinel.write_text("existing-val", encoding="utf-8")
+    monkeypatch.setattr(runner, "run_stage2", lambda *_a, **_kw: (_ for _ in ()).throw(AssertionError("không được chạy đè")))
+    with pytest.raises(SystemExit, match="Đã có sẵn"):
+        runner.main(["chuan-bi", "--data", str(data_dir), "--nhom", "cpu"])
+    assert sentinel.read_text(encoding="utf-8") == "existing-val"
+
+    # 2. Lượt thử mới tạo trả NDCG@10 = NaN -> PHẢI DỪNG (không in đạt) và dọn thư mục thử
+    import shutil
+    shutil.rmtree(trial_dir)
+
+    def _fake_run_nan(_args: str, _log: str) -> None:
+        trial_dir.mkdir(parents=True)
+        (trial_dir / "summary.json").write_text(json.dumps({
+            "git_commit": runner.LOCKED_COMMIT,
+            "device": "cpu",
+            "metrics": {"ndcg@10": float("nan")},
+        }), encoding="utf-8")
+
+    monkeypatch.setattr(runner, "run_stage2", _fake_run_nan)
+    with pytest.raises(SystemExit, match="không như mong đợi"):
+        runner.main(["chuan-bi", "--data", str(data_dir), "--nhom", "cpu"])
+    assert not trial_dir.exists()

@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import io
 import json
+import math
 import os
 import platform
 import shutil
@@ -357,13 +358,21 @@ def cmd_prepare(a: argparse.Namespace) -> None:
         environment(g)
         t0 = time.time()
         trial_dir = RUN_DIR / f"results/stage2/{model}__all_0core__s0__val"
+        if trial_dir.exists():
+            stop(f"Đã có sẵn thư mục kết quả validation {trial_dir}; hãy di chuyển hoặc cô lập trước khi chạy chuan-bi.")
         try:
             run_stage2(f"--part 2a --models {model} --attacks clean --levels 0 --seeds 0 --eval-split val --device {dev}", "chay_thu")
             s = json.loads((trial_dir / "summary.json").read_text(encoding="utf-8"))
-            ndcg = s["metrics"]["ndcg@10"]
-            if s["git_commit"] != LOCKED_COMMIT or s["device"] != dev or abs(ndcg - ref) > tol:
-                stop(f"Lượt thử {model} không như mong đợi: NDCG@10 = {ndcg:.4f} (cần khoảng {ref}), device = {s['device']}. Báo Thiên Bảo.")
-            print(f"Lượt thử {model}: NDCG@10 = {ndcg:.4f}, đạt, mất {time.time() - t0:.0f} giây.")
+            ndcg = s.get("metrics", {}).get("ndcg@10")
+            ndcg_ok = (
+                not isinstance(ndcg, bool)
+                and isinstance(ndcg, (int, float))
+                and math.isfinite(float(ndcg))
+                and abs(float(ndcg) - ref) <= tol
+            )
+            if s.get("git_commit") != LOCKED_COMMIT or s.get("device") != dev or not ndcg_ok:
+                stop(f"Lượt thử {model} không như mong đợi: NDCG@10 = {ndcg!r} (cần khoảng {ref}), device = {s.get('device')}. Báo Thiên Bảo.")
+            print(f"Lượt thử {model}: NDCG@10 = {float(ndcg):.4f}, đạt, mất {time.time() - t0:.0f} giây.")
         finally:
             if trial_dir.exists():
                 shutil.rmtree(trial_dir)   # lượt thử do chính lệnh này tạo

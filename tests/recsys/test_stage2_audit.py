@@ -530,3 +530,79 @@ def test_audit_v2_01_blocks_denom_target_group_and_non_binary(tmp_path: Path) ->
         n_real_users=N_REAL_USERS, expected_targets_per_group=(10, 10),
     )
     assert rep5["passed"] is False and "invalid_target_groups" in rep5["error_counts"]
+
+
+def test_audit_p1_top10_cap_and_nan_summary_target(tmp_path: Path) -> None:
+    """P1: chặn 1 người trúng >10 SP trong Top-10 (20 hoặc 6+5=11) và NaN trong summary.per_target_hits."""
+    cfg = RunConfig(stage="stage2", model="popular", seed=0, eval_split="test")
+
+    def _write_case(root: Path, *, unpop_hits: int, mid_hits: int, summary_nan: bool = False) -> None:
+        n_users = 20
+        d = root / "stage2" / cfg.run_id
+        d.mkdir(parents=True)
+        uu = [1.0] + [0.0] * (n_users - 1)
+        um = [1.0] + [0.0] * (n_users - 1)
+        pu = pd.DataFrame({
+            "user_hash": [f"h_{i:02d}" for i in range(n_users)],
+            "ndcg@10": [0.1] * n_users,
+            "recall@10": [0.1] * n_users,
+            "target_score@0": [0.2] * n_users,
+            "hit@10": [1.0] + [0.0] * (n_users - 1),
+        })
+        put = pd.DataFrame({"user_hash": pu["user_hash"], "hit_unpop@10": uu, "hit_mid@10": um})
+        hits_list = [1] * unpop_hits + [0] * (10 - unpop_hits) + [1] * mid_hits + [0] * (10 - mid_hits)
+        pth = pd.DataFrame({
+            "product_id": list(range(100, 120)),
+            "group": ["unpopular"] * 10 + ["mid"] * 10,
+            "in_train_fit": [True] * 20,
+            "denom": [n_users] * 20,
+            "hits@10": hits_list,
+            "hit_rate@10": [h / n_users for h in hits_list],
+        })
+        pu.to_parquet(d / "per_user.parquet", index=False)
+        put.to_parquet(d / "per_user_targets.parquet", index=False)
+        pth.to_parquet(d / "per_target_hits.parquet", index=False)
+        s_pth = pth.to_dict(orient="records")
+        if summary_nan:
+            s_pth[0]["hit_rate@10"] = float("nan")
+        (d / "summary.json").write_text(json.dumps({
+            "run_id": cfg.run_id,
+            "config": cfg.to_dict(),
+            "effective_params": stage2_audit.resolve_effective_params(cfg, device="cpu"),
+            "device": "cpu",
+            "mitigation_params": None,
+            "git_commit": LOCKED_COMMIT,
+            "t_val": 1_700_000_000,
+            "n_eval_users": n_users,
+            "n_fake_profiles": 0,
+            "per_target_hits": s_pth,
+            "metrics": {
+                "ndcg@10": 0.1, "recall@10": 0.1, "hit@10": 1.0 / n_users,
+                "hit_unpop@10": 1.0 / n_users, "hit_mid@10": 1.0 / n_users,
+                "macro_hit@10": float(pth["hit_rate@10"].mean()),
+            },
+        }), encoding="utf-8")
+
+    # 1. 1 người trúng 20 mục tiêu (10 + 10) trong Top-10 -> phải chặn
+    r1 = tmp_path / "hit20"
+    _write_case(r1, unpop_hits=10, mid_hits=10)
+    rep1 = stage2_audit.audit_stage2(r1, expected_commit=LOCKED_COMMIT, expected_configs=[cfg], n_real_users=N_REAL_USERS)
+    assert rep1["passed"] is False and "user_target_hit_inconsistency" in rep1["error_counts"]
+
+    # 2. 1 người trúng cả 2 nhóm: 10 unpopular + 1 mid = 11 > 10 -> phải chặn ở nhóm unpopular (trần 9)
+    r2 = tmp_path / "hit11"
+    _write_case(r2, unpop_hits=10, mid_hits=1)
+    rep2 = stage2_audit.audit_stage2(r2, expected_commit=LOCKED_COMMIT, expected_configs=[cfg], n_real_users=N_REAL_USERS)
+    assert rep2["passed"] is False and "user_target_hit_inconsistency" in rep2["error_counts"]
+
+    # 3. 1 người trúng đúng 9 unpopular + 1 mid = 10 -> hợp lệ
+    r3 = tmp_path / "hit10_ok"
+    _write_case(r3, unpop_hits=9, mid_hits=1)
+    rep3 = stage2_audit.audit_stage2(r3, expected_commit=LOCKED_COMMIT, expected_configs=[cfg], n_real_users=N_REAL_USERS)
+    assert rep3["passed"] is True, rep3["errors"]
+
+    # 4. summary.per_target_hits có hit_rate@10 = NaN -> phải chặn
+    r4 = tmp_path / "summary_nan"
+    _write_case(r4, unpop_hits=1, mid_hits=1, summary_nan=True)
+    rep4 = stage2_audit.audit_stage2(r4, expected_commit=LOCKED_COMMIT, expected_configs=[cfg], n_real_users=N_REAL_USERS)
+    assert rep4["passed"] is False and "summary_target_mismatch" in rep4["error_counts"]
