@@ -174,3 +174,27 @@ def test_stage2a_alignment_nan_commit_official_and_cli_fail_closed(tmp_path: Pat
     assert rep_off["n_loaded_runs"] == 0
     assert rep_off["n_missing_runs"] == 102
     assert stage2_report.main(["--root", str(tmp_path / "empty"), "--official"]) == 1
+
+
+def test_stage2a_v2_04_paired_prediction_shift_cross_user_and_required_target_files(tmp_path: Path) -> None:
+    """V2-04: chặn lệch user giữa clean/atk, ghép cặp target_score@0 trong từng seed khi có NaN, và bắt buộc đủ tệp mục tiêu ở official."""
+    df_c = pd.DataFrame({"user_hash": ["a", "b"], "score": [1.0, 2.0]})
+    df_a = pd.DataFrame({"user_hash": ["b", "c"], "score": [1.0, 2.0]})
+    with pytest.raises(ValueError, match="user_hash"):
+        stage2_report._paired_user_mean_diff([df_c], [df_a], "score", n_boot=20, allow_nan=True)
+
+    clean_s = [pd.DataFrame({"user_hash": ["a"], "score": [v]}) for v in (1.0, float("nan"), 3.0)]
+    atk_s = [pd.DataFrame({"user_hash": ["a"], "score": [v]}) for v in (1.0, 0.0, float("nan"))]
+    ci, stats = stage2_report._paired_user_mean_diff(clean_s, atk_s, "score", n_boot=30, allow_nan=True)
+    assert ci.mean == pytest.approx(0.0, abs=1e-12)
+    assert stats == {"n_total_pairs": 3, "n_dropped_pairs": 2, "n_valid_users": 1, "n_dropped_users": 0}
+
+    cfg = RunConfig(stage="stage2", model="popular", seed=0, eval_split="test")
+    d = tmp_path / "stage2" / cfg.run_id
+    d.mkdir(parents=True)
+    pd.DataFrame({"user_hash": ["a"], "ndcg@10": [0.5], "hit@10": [0.0]}).to_parquet(d / "per_user.parquet", index=False)
+    (d / "summary.json").write_text(json.dumps({
+        "run_id": cfg.run_id, "config": cfg.to_dict(), "git_commit": "abc1234",
+    }), encoding="utf-8")
+    with pytest.raises(FileNotFoundError, match="per_user_targets.parquet"):
+        stage2_report._load_run(tmp_path, cfg, require_target_files=True)

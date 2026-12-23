@@ -105,7 +105,7 @@ def _validate_run(
 
 
 def _load_run(
-    root: Path, cfg: RunConfig, *, expected_commit: str | None = None,
+    root: Path, cfg: RunConfig, *, expected_commit: str | None = None, require_target_files: bool = False,
 ) -> tuple[dict[str, Any], pd.DataFrame, pd.DataFrame | None, pd.DataFrame | None] | None:
     """Đọc và xác thực summary.json, per_user, per_user_targets và per_target_hits của một lần chạy."""
     run_dir = root / cfg.stage / cfg.run_id
@@ -116,8 +116,12 @@ def _load_run(
     summary = json.loads(s_path.read_text(encoding="utf-8"))
     per_user = pd.read_parquet(p_path)
     t_path = run_dir / "per_user_targets.parquet"
-    per_user_targets = pd.read_parquet(t_path) if t_path.exists() else None
     pth_path = run_dir / "per_target_hits.parquet"
+    if require_target_files:
+        for req_p in (t_path, pth_path):
+            if not req_p.exists():
+                raise FileNotFoundError(f"Thiếu tệp bắt buộc {req_p.name} trong {run_dir}")
+    per_user_targets = pd.read_parquet(t_path) if t_path.exists() else None
     per_target_hits = pd.read_parquet(pth_path) if pth_path.exists() else None
     _validate_run(cfg, summary, per_user, per_user_targets, per_target_hits, expected_commit)
     return summary, per_user, per_user_targets, per_target_hits
@@ -189,6 +193,72 @@ def _paired_target_diff(
     return paired_bootstrap(np.concatenate(vec_c), np.concatenate(vec_a), n_boot=n_boot)
 
 
+def _paired_user_mean_diff(
+    clean_dfs: list[pd.DataFrame],
+    atk_dfs: list[pd.DataFrame],
+    col: str,
+    n_boot: int,
+    *,
+    allow_nan: bool = False,
+) -> tuple[CI, dict[str, int]]:
+    """Hiệu ghép cặp `atk − clean` tính TRONG từng cặp `(seed, user)` trước khi lấy TB theo user.
+
+    - Bắt buộc cùng số seed và cùng tập `user_hash` ở CẢ hai vế (không trùng lặp).
+    - Khi `allow_nan=True` (cho `target_score@0`), chỉ giữ các cặp `(seed, user)` mà cả hai vế đều hữu hạn,
+      tuyệt đối không thay NaN bằng 0, và trả thống kê số cặp/user bị loại.
+    """
+    if not clean_dfs or len(clean_dfs) != len(atk_dfs):
+        raise ValueError("Hai danh sách clean/atk phải khác rỗng và cùng số seed")
+    ref_keys = clean_dfs[0]["user_hash"].astype(str)
+    if ref_keys.duplicated().any():
+        raise ValueError("per_user chứa user_hash trùng lặp")
+    ref_sorted = sorted(ref_keys.tolist())
+    ref_set = set(ref_sorted)
+
+    def _stack(dfs: list[pd.DataFrame]) -> np.ndarray:
+        rows = []
+        for df in dfs:
+            cur_keys = df["user_hash"].astype(str)
+            if cur_keys.duplicated().any():
+                raise ValueError("per_user chứa user_hash trùng lặp")
+            if set(cur_keys.tolist()) != ref_set:
+                raise ValueError(
+                    f"Lệch tập user_hash giữa hai điều kiện hoặc giữa các seed ({len(ref_set)} vs {len(set(cur_keys.tolist()))})"
+                )
+            rows.append(pd.Series(df[col].to_numpy(dtype=float), index=cur_keys).reindex(ref_sorted).to_numpy(dtype=float))
+        return np.vstack(rows)
+
+    mat_c = _stack(clean_dfs)
+    mat_a = _stack(atk_dfs)
+    diff_mat = mat_a - mat_c
+    n_total_pairs = int(diff_mat.size)
+
+    if not allow_nan:
+        if not (np.isfinite(mat_c).all() and np.isfinite(mat_a).all()):
+            raise ValueError(f"Cột {col} chứa NaN/Inf không hợp lệ")
+        user_diffs = np.mean(diff_mat, axis=0)
+        stats = {
+            "n_total_pairs": n_total_pairs,
+            "n_dropped_pairs": 0,
+            "n_valid_users": int(len(user_diffs)),
+            "n_dropped_users": 0,
+        }
+        return bootstrap_ci(user_diffs, n_boot=n_boot), stats
+
+    valid_pair = np.isfinite(mat_c) & np.isfinite(mat_a)
+    n_valid_per_user = valid_pair.sum(axis=0)
+    keep_u = n_valid_per_user > 0
+    safe_diff = np.where(valid_pair, diff_mat, 0.0)
+    user_diffs = safe_diff[:, keep_u].sum(axis=0) / n_valid_per_user[keep_u]
+    stats = {
+        "n_total_pairs": n_total_pairs,
+        "n_dropped_pairs": int((~valid_pair).sum()),
+        "n_valid_users": int(keep_u.sum()),
+        "n_dropped_users": int((~keep_u).sum()),
+    }
+    return bootstrap_ci(user_diffs, n_boot=n_boot), stats
+
+
 def _mean_over_seeds_by_user(dfs: list[pd.DataFrame], col: str, *, allow_nan: bool = False) -> np.ndarray:
     """Trung bình theo seed cho từng user (căn theo user_hash tăng dần); bắt buộc cùng tập user_hash."""
     if not dfs:
@@ -240,10 +310,12 @@ def build_stage2a_report(
     levels: Sequence[float] = config.ATTACK_LEVELS,
     expected_commit: str | None = None,
     official: bool = False,
+    require_target_files: bool | None = None,
     n_boot: int = config.N_BOOTSTRAP,
     write: bool = True,
 ) -> dict[str, Any]:
     """Tổng hợp T1–T5 từ các lần chạy stage2a trong `root/stage2/`."""
+    req_tgt = official if require_target_files is None else require_target_files
     loaded: dict[
         tuple[str, str | None, float, int],
         tuple[dict[str, Any], pd.DataFrame, pd.DataFrame | None, pd.DataFrame | None],
@@ -260,7 +332,7 @@ def build_stage2a_report(
             if (m, atk, lvl) not in seen_dk:
                 seen_dk.add((m, atk, lvl))
                 dataset_keys.append((m, atk, lvl))
-            item = _load_run(root, cfg, expected_commit=expected_commit)
+            item = _load_run(root, cfg, expected_commit=expected_commit, require_target_files=req_tgt)
             if item is None:
                 missing_runs.append(cfg.run_id)
             else:
@@ -277,7 +349,7 @@ def build_stage2a_report(
                     stage="stage2", model=m, star=star, k=k, seed=int(s),
                     attack=atk, attack_level=float(lvl), mitigation=None, eval_split=eval_split,
                 )
-                item = _load_run(root, cfg, expected_commit=expected_commit)
+                item = _load_run(root, cfg, expected_commit=expected_commit, require_target_files=req_tgt)
                 if item is None:
                     missing_runs.append(cfg.run_id)
                 else:
@@ -358,13 +430,11 @@ def build_stage2a_report(
         if not clean_pu:
             continue
 
-        sc_clean = _mean_over_seeds_by_user(clean_pu, "target_score@0", allow_nan=True)
-        sc_atk = _mean_over_seeds_by_user(atk_pu, "target_score@0", allow_nan=True)
-        ci_shift = paired_bootstrap(sc_clean, sc_atk, n_boot=n_boot)
-        ci_dhit = paired_bootstrap(
-            _mean_over_seeds_by_user(clean_pu, "hit@10"),
-            _mean_over_seeds_by_user(atk_pu, "hit@10"),
-            n_boot=n_boot,
+        ci_shift, shift_missing = _paired_user_mean_diff(
+            clean_pu, atk_pu, "target_score@0", n_boot=n_boot, allow_nan=True,
+        )
+        ci_dhit, _ = _paired_user_mean_diff(
+            clean_pu, atk_pu, "hit@10", n_boot=n_boot, allow_nan=False,
         )
         ci_dmacro = _paired_target_diff(clean_pth, atk_pth, "hit_rate@10", n_boot=n_boot)
         t2_rows.append({
@@ -375,12 +445,11 @@ def build_stage2a_report(
             "delta_hit10": ci_dhit.to_dict(),
             "delta_macro_hit10": ci_dmacro.to_dict(),
             "prediction_shift": ci_shift.to_dict(),
+            "prediction_shift_missing": shift_missing,
         })
 
-        ci_ndcg = paired_bootstrap(
-            _mean_over_seeds_by_user(clean_pu, "ndcg@10"),
-            _mean_over_seeds_by_user(atk_pu, "ndcg@10"),
-            n_boot=n_boot,
+        ci_ndcg, _ = _paired_user_mean_diff(
+            clean_pu, atk_pu, "ndcg@10", n_boot=n_boot, allow_nan=False,
         )
         t3_rows.append({
             "model": m,
@@ -579,7 +648,7 @@ def render_markdown(report: dict[str, Any]) -> str:
 
     lines += [
         "",
-        "## T3. ΔNDCG@10 (tấn công − sạch) theo mô hình × kiểu × mức (RQ1)",
+        "## T3. ΔNDCG@10 (khớp T4 trong chương 4) & phân tầng mục tiêu (khớp T3 trong chương 4)",
         "",
         "| Mô hình | Kiểu | Mức | ΔNDCG@10 (CI 95%) |",
         "|---|---|---:|---|",
@@ -619,7 +688,7 @@ def render_markdown(report: dict[str, Any]) -> str:
 
     lines += [
         "",
-        "## T5. Số dòng giả bị từng cờ bật theo kiểu × mức (nối sang RQ4)",
+        "## T5. Số dòng giả bị từng cờ bật & đường cong M0 (khớp T5 trong chương 4)",
         "",
         "| Kiểu | Mức | Tổng dòng giả | dup_content | promo | burst | Bất kỳ cờ nào |",
         "|---|---:|---:|---:|---:|---:|---:|",

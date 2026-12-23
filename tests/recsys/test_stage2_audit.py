@@ -39,23 +39,38 @@ def _write_valid_run(
     run_dir.mkdir(parents=True, exist_ok=True)
     skip = skip_files or set()
 
+    if 0.0 <= hit_val <= 1.0:
+        n_hit = int(round(hit_val * n_users))
+        hit_vec = [1.0] * n_hit + [0.0] * (n_users - n_hit)
+        actual_hit_mean = float(n_hit / n_users)
+    else:
+        hit_vec = [hit_val] * n_users
+        actual_hit_mean = float(hit_val)
+
     pu_data: dict[str, Any] = {
         "user_hash": [f"h_{i:03d}" for i in range(n_users)],
         "is_warm": [True] * n_users,
         "n_truth": [1] * n_users,
         "ndcg@10": [ndcg_val] * n_users,
         "recall@10": [ndcg_val] * n_users,
-        "hit@10": [hit_val] * n_users,
+        "hit@10": hit_vec,
     }
     if extra_user_cols:
         pu_data.update(extra_user_cols)
     pu_df = pd.DataFrame(pu_data)
-    put_df = pd.DataFrame({"user_hash": pu_data["user_hash"], "hit_unpop@10": [hit_val] * n_users})
-    # Căn chỉnh denom/hits/hit_rate nhất quán với macro_hit_val
-    denom = max(n_users, 100) if abs(round(macro_hit_val * n_users) / n_users - macro_hit_val) > 1e-9 else n_users
-    total_hits = macro_hit_val * denom * 2.0
-    h0 = int(total_hits // 2)
-    h1 = int(round(total_hits - h0))
+    put_df = pd.DataFrame({
+        "user_hash": pu_data["user_hash"],
+        "hit_unpop@10": hit_vec,
+        "hit_mid@10": [0.0] * n_users,
+    })
+    # Căn chỉnh denom <= n_users và hits/denom == hit_rate
+    denom = n_users
+    if n_users == 10 and abs(macro_hit_val - 0.15) < 1e-9:
+        h0, h1 = 1, 2
+    else:
+        total_hits = macro_hit_val * denom * 2.0
+        h0 = int(total_hits // 2)
+        h1 = int(round(total_hits - h0))
     pth_df = pd.DataFrame({
         "product_id": [100, 101],
         "group": ["unpopular", "mid"],
@@ -83,10 +98,11 @@ def _write_valid_run(
         "t_val": 1_700_000_000,
         "n_eval_users": n_users,
         "n_fake_profiles": n_fake,
+        "per_target_hits": pth_df.to_dict(orient="records"),
         "metrics": {
             "ndcg@10": ndcg_val,
             "recall@10": ndcg_val,
-            "hit@10": hit_val,
+            "hit@10": actual_hit_mean,
             "macro_hit@10": float((h0 + h1) / (2.0 * denom)),
         },
     }
@@ -366,3 +382,66 @@ def test_audit_requires_expected_commit_and_official_300_cli(tmp_path: Path) -> 
     parsed = json.loads(out_json.read_text(encoding="utf-8"))
     assert parsed["expected_commit"] == stage2_audit.LOCKED_COMMIT
     assert parsed["n_expected_runs"] == 300
+    assert parsed["tool_git_commit"]
+
+
+def test_audit_v2_01_blocks_denom_target_group_and_non_binary(tmp_path: Path) -> None:
+    """V2-01: chặn denom > n_eval_users (10/400 trên 40 user), đổi product_id, thiếu cột nhóm, hit không nhị phân."""
+    cfgs = _sample_configs()
+    c_pop, c_mf, c_atk = cfgs
+
+    # 1. denom = 400 trên n_users = 40 (hits=10 -> rate=0.025 vẫn hợp lệ tỷ lệ)
+    r1 = tmp_path / "denom400"
+    for c in cfgs:
+        _write_valid_run(r1, c, n_users=40, macro_hit_val=0.025)
+    p = r1 / "stage2" / c_mf.run_id / "per_target_hits.parquet"
+    df = pd.read_parquet(p)
+    df.loc[0, "denom"] = 400
+    df.loc[0, "hits@10"] = 10
+    df.loc[0, "hit_rate@10"] = 0.025
+    df.to_parquet(p, index=False)
+    rep1 = stage2_audit.audit_stage2(r1, expected_commit=LOCKED_COMMIT, expected_configs=cfgs, n_real_users=N_REAL_USERS)
+    assert rep1["passed"] is False and "invalid_target_stats" in rep1["error_counts"]
+
+    # 2. Đổi product_id trong 1 lượt cùng seed -> chặn cả summary_target_mismatch và inconsistent_target_set
+    r2 = tmp_path / "swap_target"
+    for c in cfgs:
+        _write_valid_run(r2, c, n_users=40, macro_hit_val=0.025)
+    p2 = r2 / "stage2" / c_mf.run_id / "per_target_hits.parquet"
+    df2 = pd.read_parquet(p2)
+    df2.loc[0, "product_id"] = 999999
+    df2.to_parquet(p2, index=False)
+    rep2 = stage2_audit.audit_stage2(r2, expected_commit=LOCKED_COMMIT, expected_configs=cfgs, n_real_users=N_REAL_USERS)
+    assert rep2["passed"] is False
+    assert "summary_target_mismatch" in rep2["error_counts"]
+    assert "inconsistent_target_set" in rep2["error_counts"]
+
+    # 3. Xóa cột nhóm trong per_user_targets.parquet
+    r3 = tmp_path / "missing_groups"
+    for c in cfgs:
+        _write_valid_run(r3, c)
+    ut3 = r3 / "stage2" / c_mf.run_id / "per_user_targets.parquet"
+    pd.read_parquet(ut3)[["user_hash"]].to_parquet(ut3, index=False)
+    rep3 = stage2_audit.audit_stage2(r3, expected_commit=LOCKED_COMMIT, expected_configs=cfgs, n_real_users=N_REAL_USERS)
+    assert rep3["passed"] is False and "missing_user_targets_column" in rep3["error_counts"]
+
+    # 4. hit@10 không nhị phân (0.5)
+    r4 = tmp_path / "non_binary"
+    for c in cfgs:
+        _write_valid_run(r4, c)
+    u4 = r4 / "stage2" / c_mf.run_id / "per_user.parquet"
+    dfu4 = pd.read_parquet(u4)
+    dfu4["hit@10"] = 0.5
+    dfu4.to_parquet(u4, index=False)
+    rep4 = stage2_audit.audit_stage2(r4, expected_commit=LOCKED_COMMIT, expected_configs=cfgs, n_real_users=N_REAL_USERS)
+    assert rep4["passed"] is False and "non_binary_hit" in rep4["error_counts"]
+
+    # 5. expected_targets_per_group=(10, 10) chặn fixture 2 mục tiêu
+    r5 = tmp_path / "tpg"
+    for c in cfgs:
+        _write_valid_run(r5, c)
+    rep5 = stage2_audit.audit_stage2(
+        r5, expected_commit=LOCKED_COMMIT, expected_configs=cfgs,
+        n_real_users=N_REAL_USERS, expected_targets_per_group=(10, 10),
+    )
+    assert rep5["passed"] is False and "invalid_target_groups" in rep5["error_counts"]

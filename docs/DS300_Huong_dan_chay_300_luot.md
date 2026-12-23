@@ -176,4 +176,4 @@ python -m recsys.experiments.stage2b_report --root results --eval-split test --s
 python scripts/stage2_subgroup.py --root results --eval-split test --seeds 0 1 2 --mitigations filter random_drop trust esar_v1 rce tce --expected-commit f64702be47a78904669279d9865187b28a1b2c16
 ```
 
-Mọi lệnh trên đều **fail-closed** (mã thoát khác 0 nếu thiếu lượt, lệch commit hoặc có `NaN`). Riêng `stage2_audit.json`/`.md` được ghi trực tiếp tại `results/stage2_audit.*`.
+Mọi lệnh trên đều **fail-closed** (mã thoát khác 0 nếu thiếu lượt, lệch commit hoặc có `NaN` ở `ndcg@10`, `hit@10`, `macro_hit@10`, `hit_rate@10`; riêng `target_score@0` của *prediction shift* chỉ ghép trên các cặp `(user, seed)` cùng hữu hạn và ghi rõ số cặp bị loại trong JSON). Riêng `stage2_audit.json`/`.md` được ghi trực tiếp tại `results/stage2_audit.*`.

@@ -223,3 +223,53 @@ def test_check_code_detects_dirty_outside_recsys(tmp_path: Path, monkeypatch) ->
     script.write_text("print(2)\n", encoding="utf-8")
     with pytest.raises(SystemExit, match="đã bị sửa"):
         runner.check_code()
+
+
+def test_v2_02_and_v2_03_stale_precheck_manifest_and_sync_conflict(tmp_path: Path, monkeypatch) -> None:
+    """V2-02 & V2-03: _finished chặn sai run_id/commit, chặn cache hỏng, kiểm manifest ZIP, chặn xung đột sync."""
+    monkeypatch.setattr(runner, "RUN_DIR", tmp_path / "run")
+    monkeypatch.setattr(runner, "check_code", lambda: None)
+    results = tmp_path / "run" / "results"
+    results.mkdir(parents=True)
+    rid = runner._expected()[0].run_id
+
+    # 1. summary sai run_id hoặc commit unknown -> _finished False
+    stale = _write_run(results, rid, 0.5, commit="unknown")
+    assert runner._finished(rid) is False
+    # 2. _verify_existing_runs_clean dừng ngay khi có thư mục rỗng/hỏng (chặn f64702b skip nhầm)
+    _write_run(results, rid, 0.5, commit=runner.LOCKED_COMMIT)
+    (stale / "per_user.parquet").write_bytes(b"")
+    with pytest.raises(SystemExit, match="không hợp lệ"):
+        runner._verify_existing_runs_clean(results)
+
+    # 3. cmd_merge chặn manifest sai commit/size/sha256 và chấp nhận manifest đúng
+    target_empty = tmp_path / "empty_run"
+    (target_empty / "results").mkdir(parents=True)
+    monkeypatch.setattr(runner, "RUN_DIR", target_empty)
+    payloads = _valid_payloads(rid, 0.5)
+    bad_manifest_zip = tmp_path / "bad_manifest.zip"
+    with zipfile.ZipFile(bad_manifest_zip, "w") as z:
+        for f, raw in payloads.items():
+            z.writestr(f"stage2/{rid}/{f}", raw)
+        z.writestr("manifest.json", json.dumps({
+            "locked_commit": "WRONG",
+            "n_runs": 1,
+            "files": {f"stage2/{rid}/per_user.parquet": {"size": 1, "sha256": "0" * 64}},
+        }))
+    with pytest.raises(SystemExit, match="locked_commit"):
+        runner.main(["gop", str(bad_manifest_zip)])
+
+    # Chặn lượt thiếu tệp (3/4) trong ZIP
+    partial_zip = tmp_path / "partial.zip"
+    with zipfile.ZipFile(partial_zip, "w") as z:
+        for f in runner.REQUIRED[:3]:
+            z.writestr(f"stage2/{rid}/{f}", payloads[f])
+    with pytest.raises(SystemExit, match="thiếu tệp"):
+        runner.main(["gop", str(partial_zip)])
+
+    # 4. sync dừng báo xung đột khi cả nguồn và đích đều hợp lệ nhưng khác nội dung
+    src, dst = tmp_path / "src_sync", tmp_path / "dst_sync"
+    _write_run(src, rid, 0.5)
+    _write_run(dst, rid, 0.9)
+    with pytest.raises(SystemExit, match="Xung đột đồng bộ"):
+        runner.sync(src, dst)
