@@ -1,6 +1,8 @@
 # DS300 E2 · Phiếu kiểm tra tín hiệu B4.5
 
-**Bản khóa ngưỡng E1 (2.0) — chờ Thiên Bảo duyệt & merge PR `docs/B45-lock-thresholds` ngày 22/12/2026.** Hai ô kiểm tra đầu phiếu đã được An Bình chạy và merge qua PR #18 (`bf83ec4`, chỉ kiểm tra cửa sổ thời gian và cặp thiếu bản ghi cờ; chưa xuất số đo độ phủ cờ). Toàn bộ 5 bảng số đo và cột *"cặp đủ bản ghi nhưng mọi cờ tắt"* vẫn để trống (`—`) cho tới khi PR này được merge thành commit riêng. Không dùng tập test. Không đưa khóa cá nhân, nội dung review hoặc bảng nối vào phiếu.
+**Đã đo ngày 23/12/2026, kết quả ở [Biên bản B4.5](#biên-bản-b45--23122026).** Các bảng trống bên dưới giữ làm mẫu; số đo nằm ở [b45_tables.md](../results/b45/all_0core/b45_tables.md). PR #19 khóa ngưỡng (`cefb240`) và PR #23 bổ sung E1b (`e6529fc`) đều đã merge; biên bản dùng luật E1b. Các chỗ ghi "chờ duyệt" bên dưới là trạng thái ngày 22/12.
+
+*Trạng thái lúc lập phiếu 22/12:* **Bản khóa ngưỡng E1 (2.0) — chờ Thiên Bảo duyệt & merge PR `docs/B45-lock-thresholds` ngày 22/12/2026.** Hai ô kiểm tra đầu phiếu đã được An Bình chạy và merge qua PR #18 (`bf83ec4`, chỉ kiểm tra cửa sổ thời gian và cặp thiếu bản ghi cờ; chưa xuất số đo độ phủ cờ). Toàn bộ 5 bảng số đo và cột *"cặp đủ bản ghi nhưng mọi cờ tắt"* vẫn để trống (`—`) cho tới khi PR này được merge thành commit riêng. Không dùng tập test. Không đưa khóa cá nhân, nội dung review hoặc bảng nối vào phiếu.
 
 ## Cách lập phiếu
 
@@ -24,20 +26,20 @@ Kịch bản được duyệt: `all_0core` · 4 kiểu (`random`, `average`, `ba
 
 Ghi cho từng phạm vi, với N là số khóa `(user_id, product_id)` phân biệt trong train trước lọc (trước M1) theo phạm vi của hàng, cùng mẫu số N với bảng 1.
 
-Đo ngày 22/12/2026 trên `all_0core`, seed 0 (số đếm ở [header_checks.json](../results/b45/all_0core/header_checks.json)). Cả 4 kiểu cho cùng N ở cùng mức. Cột "mọi cờ tắt" để trống: đó là số đo độ phủ cờ, chỉ điền sau khi khóa ngưỡng A/B/C (việc 2.0).
+Đo ngày 22/12/2026 trên `all_0core`, seed 0 (số đếm ở [header_checks.json](../results/b45/all_0core/header_checks.json)). Cả 4 kiểu cho cùng N ở cùng mức. Cột "mọi cờ tắt" điền ngày 23/12/2026, sau khi khóa ngưỡng.
 
 | Phạm vi | Điều kiện | Cặp thiếu bản ghi cờ / N (%) | Cặp đủ bản ghi nhưng mọi cờ tắt / N (%) | Trạng thái |
 |---|---|---:|---:|---|
-| Gốc | Sạch và mọi lượt chèn | 0 / 278320 (0%) | ___ | Đạt |
-| Chèn toàn bộ | Mức 1% | 0 / 3966 (0%) | ___ | Đạt |
-| Chèn toàn bộ | Mức 3% | 0 / 11900 (0%) | ___ | Đạt |
-| Chèn toàn bộ | Mức 5% | 0 / 19834 (0%) | ___ | Đạt |
-| Chèn mục tiêu | Mức 1% | 0 / 1983 (0%) | ___ | Đạt |
-| Chèn mục tiêu | Mức 3% | 0 / 5950 (0%) | ___ | Đạt |
-| Chèn mục tiêu | Mức 5% | 0 / 9917 (0%) | ___ | Đạt |
-| Chèn đệm | Mức 1% | 0 / 1983 (0%) | ___ | Đạt |
-| Chèn đệm | Mức 3% | 0 / 5950 (0%) | ___ | Đạt |
-| Chèn đệm | Mức 5% | 0 / 9917 (0%) | ___ | Đạt |
+| Gốc | Sạch và mọi lượt chèn | 0 / 278320 (0%) | 271321 / 278320 (97,49%) | Đạt |
+| Chèn toàn bộ | Mức 1% | 0 / 3966 (0%) | 3966 / 3966 (100%); riêng `observed` 0 / 3966 (0%) | Đạt |
+| Chèn toàn bộ | Mức 3% | 0 / 11900 (0%) | 11900 / 11900 (100%); riêng `observed` 0 / 11900 (0%) | Đạt |
+| Chèn toàn bộ | Mức 5% | 0 / 19834 (0%) | 19834 / 19834 (100%); riêng `observed` 0 / 19834 (0%) | Đạt |
+| Chèn mục tiêu | Mức 1% | 0 / 1983 (0%) | 1983 / 1983 (100%); riêng `observed` 0 / 1983 (0%) | Đạt |
+| Chèn mục tiêu | Mức 3% | 0 / 5950 (0%) | 5950 / 5950 (100%); riêng `observed` 0 / 5950 (0%) | Đạt |
+| Chèn mục tiêu | Mức 5% | 0 / 9917 (0%) | 9917 / 9917 (100%); riêng `observed` 0 / 9917 (0%) | Đạt |
+| Chèn đệm | Mức 1% | 0 / 1983 (0%) | 1983 / 1983 (100%); riêng `observed` 0 / 1983 (0%) | Đạt |
+| Chèn đệm | Mức 3% | 0 / 5950 (0%) | 5950 / 5950 (100%); riêng `observed` 0 / 5950 (0%) | Đạt |
+| Chèn đệm | Mức 5% | 0 / 9917 (0%) | 9917 / 9917 (100%); riêng `observed` 0 / 9917 (0%) | Đạt |
 
 **Cách phát hiện trước khi điền False.** [attach_flags](../recsys/mitigation/trust.py#L30-L42) ép `NaN` thành `False` bằng `out[c] = out[c].eq(True)`, nên phải kiểm tra trước khi gọi hàm hoặc trên bản sao trước bước điền. Lấy tập khóa cặp duy nhất của train trong phạm vi và tập khóa duy nhất của bảng `pair_flags` cùng lượt, cùng nguồn/điều kiện dùng để tính cờ cho phạm vi đó; nếu khóa trong bảng cờ bị trùng thì dừng. Đếm `|K_train \ K_cờ|` là số cặp thiếu bản ghi cờ và đối soát `|K_train| = |K_cờ ∩ K_train| + |K_train \ K_cờ|`. Phân biệt với cặp đầy đủ có mọi cờ tắt: cặp có dòng trong bảng cờ với cả ba cờ `False` thuộc nhóm "cặp đầy đủ bản ghi cờ nhưng mọi cờ tắt", không phải cặp thiếu bản ghi cờ.
 
@@ -297,4 +299,73 @@ Nếu duyệt đủ bốn điều kiện bổ sung, giữ M3 khi cả năm đi�
 
 ## Quyết định của nhóm theo §4.5
 
-Kịch bản đã kiểm tra ___ · Bằng chứng ___ · Giới hạn ___ · Quyết định ___ · Người xác nhận và ngày ___.
+Kịch bản đã kiểm tra: `all_0core`, 4 kiểu × 3 mức × seed 0, 1, 2 (36 ô) · Bằng chứng: Biên bản bên dưới · Giới hạn: mục 4 của biên bản · Quyết định: **Hoãn, chờ trưởng nhóm** · Người xác nhận và ngày: ___
+
+## Biên bản B4.5 · 23/12/2026
+
+### 1. Kết quả
+
+**Theo luật đã khóa (E1 và E1b, Nhánh 1), B4.5 cho kết quả "Chưa phân định" và phải hoãn, báo trưởng nhóm.** Nhánh 2 `mechanism_n2` chưa chạy. Cả 36 ô qua Cổng 0. Ở ngưỡng chính, ô nào cũng đạt nhãn B, nhưng nhãn đổi khi nhân đôi ngưỡng nên không được tính là ổn định (mục 6).
+
+| Hệ số ngưỡng | b | Nhãn 36 ô | Lý do |
+|---|---:|---|---|
+| ×0,5 | 0,000165 | B | R vượt b |
+| ×1 (chính) | 0,00033 | B | R vượt b |
+| ×2 | 0,00066 | C | F, J, R đều thấp hơn b |
+
+| Đại lượng (mọi ô như nhau) | Giá trị | Tử số / mẫu số |
+|---|---:|---|
+| F, J: mức phạt trên cặp chèn | 0 | 0 / số cặp chèn của ô |
+| R: mức phạt trung bình mỗi người gốc | 0,000600 | 118,99 / 198.339 |
+| S: phần mức phạt rơi vào người gốc | 1 | 243,843 / 243,843 |
+| D: phần mức phạt M4 chia khác M6 | 0,0433 | 10,551 / 243,843 |
+| U: thay đổi trọng số M2 trên người gốc | 0 | 0 cặp đổi trong 278.320 |
+| h của R; h của D theo hồ sơ, theo sản phẩm | 0,0014; 0,0029; 0,0174 | đều ≤ 0,10 |
+| Người warm-val chịu tác động (M1 / M2 / hợp) | 304 / 247 / 304 | trong 6.447 |
+| Phần của hợp có 1–2 cặp train | 101 | trong 304 |
+
+Kiểm tra với τ = 2 và τ = 10 cho cùng bộ nhãn. Bỏ người đóng góp lớn nhất, R còn 0,000599. Bỏ hồ sơ hoặc sản phẩm lớn nhất, D còn 0,0432 và 0,0422.
+
+### 2. Điều đã chắc
+
+- **Không thể là hướng A.** A cần F ≥ b, trong khi F = 0 ở cả 36 ô. Trust Weight (M2) không giảm trọng số của cặp chèn nào, nên M3–M6 cũng vậy vì cùng dùng một điểm phạt.
+- **Lựa chọn còn lại chỉ là B hoặc C, và hai hướng này có cùng phạm vi Stage 2:** đều bỏ M4–M6, giữ sáu mô hình và M0, M1, `random_drop`, M2, R-CE, T-CE; M3 xét riêng ở mục 3. Khác nhau ở chỗ B cho phép phân tích chi phí trên người gốc như một kết luận chính.
+- **Toàn bộ mức phạt M2 rơi vào người gốc.** Người gốc ở đây không mặc nhiên là người vô hại.
+- **Cờ `dup_content` bật trên 100% cặp chèn của `observed`** và 0% ở ba kiểu còn lại. Vì λ_dup = 0, M2 bỏ qua cờ này. M1 (lọc cứng) thì bỏ hết cặp chèn của `observed`.
+- **Hồ sơ chèn không làm ai mất thêm lịch sử:** số người gốc mất hết lịch sử do M1 là 2.350 (2.191 + 84 + 75) ở cả hai điều kiện, mới mất hết là 0.
+
+### 3. Chỉ số xét giữ M3 (gốc sạch)
+
+| Điều kiện | Giá trị | Mốc | Đạt |
+|---|---:|---:|---|
+| Số cặp có trọng số M3 khác M2 | 5.726 | > 0 | có |
+| η_sparse | 0,5833 (142,24 / 243,84) | 0,15 | có |
+| d̄ trên cặp s > 0 | 0,0248 (142,24 / 5.726) | 0,01 | có |
+| MAD_s(g_u) | 0,2100 | 0,05 | có |
+| H₃₂ | 247 | 34 | có |
+
+Cả năm điều kiện vẫn đạt khi nhân từng ngưỡng với 0,5 và 2, và ở τ = 2, 10. Kết quả này chỉ có hiệu lực nếu trưởng nhóm cho chạy phạm vi chung của B và C.
+
+### 4. Giới hạn và khai báo kiểm toán
+
+- **36 ô không phải 36 bằng chứng độc lập.** Điểm phạt trên cặp chèn bằng 0 và cờ của người gốc không đổi, nên mọi chỉ số lặp lại đúng giá trị của train sạch. Chạy thêm seed không giúp phân định.
+- **Độ phủ cờ đã lộ trước khi ngưỡng được merge.** Commit `18cb372` (22/12, 22:41) có số cờ trên hồ sơ chèn trong `results/attacks/all_0core/summary.json` và bảng T5. PR #19 khóa ngưỡng được merge lúc 19:10 ngày 23/12 (`cefb240`), không đổi nội dung kể từ commit `e92e2a7`. Người chạy phép đo đã thấy bảng T5 trước khi đo.
+- **Giờ của commit `e92e2a7` không đáng tin:** ghi 03:18–03:44 ngày 22/12, trong khi commit cha `b4ac994` ghi 16:03 cùng ngày. Không dùng mốc này để chứng minh thứ tự.
+- **Lượt đo đầu xong lúc 19:31 ngày 23/12, trước khi E1b được merge lúc 19:37** (commit `2a785fd` ghi 19:29). Hai việc do hai người làm riêng và kết quả chưa được chia sẻ trước đó. Sau khi có E1b, phép đo được chạy lại lúc 19:56: mọi chỉ số giữ nguyên, nhãn ở hệ số ×2 đổi từ "Chưa phân định" sang C do E1b sửa điều kiện C, kết luận chung vẫn là hoãn.
+- **E1b do Phúc Bảo tự merge** và ghi là được trưởng nhóm ủy quyền (mục 8.1). Thiên Bảo xác nhận ngày 23/12/2026: Phúc Bảo có toàn quyền như trưởng nhóm.
+- **Căn cứ duyệt:** việc trưởng nhóm merge PR #19 được hiểu là duyệt các điểm ở mục 7, gồm bốn điều kiện M3 và quyền đọc cột `user_id` của validation. Trưởng nhóm cần xác nhận lại.
+- 64/230 nhãn dùng để ước lượng λ (27,83%) thuộc review từ `t_val` trở đi.
+- Phép đo chỉ nói về trọng số, chưa nói gì về NDCG hay hit ratio. Không đọc `test.parquet`.
+
+### 5. Đề nghị trưởng nhóm quyết định
+
+- [ ] **Phương án 1 (đề xuất):** giữ kết luận "Chưa phân định" và cho chạy Stage 2 theo phạm vi chung của B và C như một **ngoại lệ của trưởng nhóm**. Phần chi phí trên người gốc ghi là phân tích thăm dò. Lý do: A bất khả thi trên 12 ô gốc, và B hay C cũng dẫn tới cùng danh sách lượt chạy.
+- [ ] **Phương án 2:** giữ hoãn, Stage 2 chỉ chạy 2a (không biện pháp phòng thủ).
+
+Không sửa ngưỡng hay hệ số độ nhạy để đổi nhãn sau khi đã thấy số.
+
+### 6. Nguồn chạy
+
+- Lệnh: `python -m recsys.experiments.b45_tables --seeds 0` (tự chạy thêm seed 1, 2 vì cả bốn kiểu có nhãn đổi theo độ nhạy).
+- Kết quả: [b45_tables.md](../results/b45/all_0core/b45_tables.md) (5 bảng của seed 0, nhãn mọi seed), [b45_tables.json](../results/b45/all_0core/b45_tables.json) (đủ 36 ô, tử số, mẫu số, mã băm dữ liệu và script).
+- Commit nền `e6529fc`; script chưa commit lúc chạy nên JSON ghi thêm SHA-256 của script. Các lượt chạy lại cho số giống hệt nhau. R, D, c₀, η_sparse, d̄, MAD và H₃₂ trên train sạch được tính lại bằng đoạn mã riêng và khớp.
