@@ -333,6 +333,8 @@ def test_stage2b_defaults_m3_commit_nan_require_complete_and_decision(tmp_path: 
     assert stage2b_report._decide_pair("esar_v2", b_pos, c_worse) == "đánh đổi (lợi ích cao hơn, chi phí cao hơn)"
     assert stage2b_report._decide_pair("esar_v2", b_neg, c_better) == "đánh đổi (lợi ích thấp hơn, chi phí thấp hơn)"
     assert stage2b_report._decide_pair("esar_v2", b_neg, c_ok) == "M4 kém hơn"
+    assert stage2b_report._decide_pair("esar_v2", b_zero, c_worse) == "lợi ích chưa khác biệt rõ, chi phí cao hơn"
+    assert stage2b_report._decide_pair("esar_v2", b_zero, c_better) == "lợi ích chưa khác biệt rõ, chi phí thấp hơn"
     assert stage2b_report._decide_pair("esar_v2", b_zero, c_ok) == "chưa thấy khác biệt rõ"
 
     _build_hand_calc_fixture(tmp_path)

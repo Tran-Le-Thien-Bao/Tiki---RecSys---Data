@@ -249,6 +249,7 @@ def test_audit_passes_on_valid_runs(tmp_path: Path) -> None:
     ("out_of_range", "metric_out_of_range"),
     ("macro_hit_mismatch", "macro_hit_mismatch"),
     ("ndcg_mismatch", "ndcg_mismatch"),
+    ("recall_mismatch", "recall_mismatch"),
     ("wrong_fake_profiles", "fake_profiles_mismatch"),
     ("forbidden_col", "forbidden_columns"),
     ("extra_run", "extra_run"),
@@ -308,7 +309,11 @@ def test_audit_catches_every_error_type(tmp_path: Path, case: str, expected_code
         })
     elif case == "ndcg_mismatch":
         _write_valid_run(tmp_path, c_mf, summary_overrides={
-            "metrics": {"ndcg@10": 0.99, "hit@10": 0.10, "macro_hit@10": 0.15},
+            "metrics": {"ndcg@10": 0.99, "recall@10": 0.25, "hit@10": 0.10, "macro_hit@10": 0.15},
+        })
+    elif case == "recall_mismatch":
+        _write_valid_run(tmp_path, c_mf, summary_overrides={
+            "metrics": {"ndcg@10": 0.25, "recall@10": 0.99, "hit@10": 0.10, "macro_hit@10": 0.15},
         })
     elif case == "wrong_fake_profiles":
         _write_valid_run(tmp_path, c_atk, summary_overrides={"n_fake_profiles": 999})

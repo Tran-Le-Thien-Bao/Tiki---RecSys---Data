@@ -62,3 +62,39 @@ def test_subgroup_rejects_nan_per_user(tmp_path: Path) -> None:
         pd.DataFrame({"user_hash": ["a", "b"], "ndcg@10": [0.5, float("nan")]}).to_parquet(d / "per_user.parquet")
     with pytest.raises(ValueError, match="NaN"):
         stage2_subgroup.subgroup_costs(tmp_path, pd.Series([1, 3], index=["a", "b"]), ["trust"], seeds=(0,))
+
+
+def test_subgroup_v5_summary_validation_and_mixed_commits(tmp_path: Path) -> None:
+    """V5: require_summary chặn thiếu summary.json, commit unknown, lệch eval_split và trộn commit giữa M0/biện pháp."""
+    import json
+
+    counts = pd.Series([1, 3], index=["a", "b"])
+    _write(tmp_path)
+    with pytest.raises(FileNotFoundError, match="summary.json"):
+        stage2_subgroup.subgroup_costs(tmp_path, counts, ["trust"], seeds=(0,), require_summary=True)
+
+    def _put_summary(mit: str | None, commit: str, split: str = "test") -> None:
+        cfg = RunConfig(stage="stage2", model="mf_bce", seed=0, mitigation=mit, eval_split="test")
+        d = tmp_path / "stage2" / cfg.run_id
+        d.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame({"user_hash": ["a", "b"], "ndcg@10": [0.4, 0.2]}).to_parquet(d / "per_user.parquet", index=False)
+        (d / "summary.json").write_text(json.dumps({
+            "run_id": cfg.run_id, "git_commit": commit, "config": {**cfg.to_dict(), "eval_split": split},
+        }), encoding="utf-8")
+
+    # commit unknown
+    _put_summary(None, "unknown")
+    _put_summary("trust", "abc1234")
+    with pytest.raises(ValueError, match="git_commit không hợp lệ"):
+        stage2_subgroup.subgroup_costs(tmp_path, counts, ["trust"], seeds=(0,), require_summary=True)
+
+    # lệch eval_split
+    _put_summary(None, "abc1234", split="val")
+    with pytest.raises(ValueError, match="eval_split"):
+        stage2_subgroup.subgroup_costs(tmp_path, counts, ["trust"], seeds=(0,), require_summary=True)
+
+    # trộn 2 commit khác nhau giữa M0 và trust
+    _put_summary(None, "commit_1")
+    _put_summary("trust", "commit_2")
+    with pytest.raises(ValueError, match="nhiều git_commit"):
+        stage2_subgroup.subgroup_costs(tmp_path, counts, ["trust"], seeds=(0,), require_summary=True)

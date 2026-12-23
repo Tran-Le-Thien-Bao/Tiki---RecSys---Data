@@ -34,6 +34,7 @@ from recsys.schema import RunConfig
 log = logging.getLogger(__name__)
 
 _PALETTE: tuple[str, ...] = ("#14213D", "#0F7C8C", "#F2A65A", "#6C757D", "#B56576", "#355070")
+LOCKED_COMMIT = "f64702be47a78904669279d9865187b28a1b2c16"
 
 
 def _expected_2a_official_pairs(
@@ -364,6 +365,10 @@ def build_stage2a_report(
                 else:
                     loaded[(m, atk, lvl, int(s))] = item
         levels_used = [float(lvl) for lvl in levels]
+
+    commits = sorted({str(item[0].get("git_commit", "")).strip() for item in loaded.values()})
+    if len(commits) > 1:
+        raise ValueError(f"Phát hiện nhiều git_commit khác nhau giữa các lượt Stage 2a: {', '.join(commits)}")
 
     # ---------------- T1: Hiệu năng sạch & tấn công theo mô hình × kiểu × mức
     t1_rows: list[dict[str, Any]] = []
@@ -815,6 +820,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     eval_split = "test" if args.official else args.eval_split
     seeds = [0, 1, 2] if args.official else args.seeds
+    expected_commit = args.expected_commit or (LOCKED_COMMIT if args.official else None)
     report = build_stage2a_report(
         root=args.root,
         star=args.star,
@@ -822,7 +828,7 @@ def main(argv: list[str] | None = None) -> int:
         eval_split=eval_split,
         seeds=seeds,
         levels=args.levels,
-        expected_commit=args.expected_commit,
+        expected_commit=expected_commit,
         official=args.official,
         write=False,
     )

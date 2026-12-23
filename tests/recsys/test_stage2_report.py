@@ -209,3 +209,45 @@ def test_stage2a_v2_04_paired_prediction_shift_cross_user_and_required_target_fi
     assert stage2_report.main(["--root", str(tmp_path / "protect_old"), "--official"]) == 1
     assert old_json.read_text(encoding="utf-8") == '{"keep": true}'
     assert old_md.read_text(encoding="utf-8") == "OLD_CONTENT"
+
+
+def test_stage2a_v5_rejects_mixed_commits_and_official_defaults_locked_commit(tmp_path: Path) -> None:
+    """V5: chặn trộn nhiều git_commit dù không truyền expected_commit; --official mặc định khóa LOCKED_COMMIT."""
+    c0 = RunConfig(stage="stage2", model="popular", seed=0, eval_split="test")
+    c1 = RunConfig(stage="stage2", model="popular", seed=1, eval_split="test")
+    for cfg, sha in ((c0, "commit_a"), (c1, "commit_b")):
+        d = tmp_path / "mixed" / "stage2" / cfg.run_id
+        d.mkdir(parents=True)
+        pd.DataFrame({
+            "user_hash": ["a"], "ndcg@10": [0.5], "recall@10": [0.5],
+            "hit@10": [0.0], "target_score@0": [0.2],
+        }).to_parquet(d / "per_user.parquet", index=False)
+        (d / "summary.json").write_text(json.dumps({
+            "run_id": cfg.run_id, "config": cfg.to_dict(), "git_commit": sha,
+            "metrics": {"ndcg@10": 0.5},
+        }), encoding="utf-8")
+    with pytest.raises(ValueError, match="nhiều git_commit"):
+        stage2_report.build_stage2a_report(
+            root=tmp_path / "mixed", models=("popular",), attacks=(), levels=(),
+            eval_split="test", seeds=(0, 1), expected_commit=None, write=False,
+        )
+
+    # --official mặc định kiểm LOCKED_COMMIT (từ chối commit khác dù không truyền --expected-commit)
+    d_bad = tmp_path / "off_bad" / "stage2" / c0.run_id
+    d_bad.mkdir(parents=True)
+    pd.DataFrame({
+        "user_hash": ["a"], "ndcg@10": [0.5], "recall@10": [0.5],
+        "hit@10": [0.0], "target_score@0": [0.2],
+    }).to_parquet(d_bad / "per_user.parquet", index=False)
+    pd.DataFrame({
+        "user_hash": ["a"], "hit_unpop@10": [0.0], "hit_mid@10": [0.0],
+    }).to_parquet(d_bad / "per_user_targets.parquet", index=False)
+    pd.DataFrame({
+        "product_id": [1], "group": ["unpopular"], "denom": [1], "hits@10": [0], "hit_rate@10": [0.0],
+    }).to_parquet(d_bad / "per_target_hits.parquet", index=False)
+    (d_bad / "summary.json").write_text(json.dumps({
+        "run_id": c0.run_id, "config": c0.to_dict(), "git_commit": "deadbeef",
+        "metrics": {"ndcg@10": 0.5, "hit_unpop@10": 0.0, "hit_mid@10": 0.0},
+    }), encoding="utf-8")
+    with pytest.raises(ValueError, match="Lệch git_commit"):
+        stage2_report.main(["--root", str(tmp_path / "off_bad"), "--official"])

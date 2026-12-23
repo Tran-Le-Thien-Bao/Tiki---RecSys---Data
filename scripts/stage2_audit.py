@@ -65,7 +65,7 @@ ALLOWED_STAGE2_TOP_PATTERNS: tuple[str, ...] = (
     "h7_*.png",
 )
 GPU_MODELS: frozenset[str] = frozenset({"bpr", "mf_bce"})
-BOUNDED_METRICS: tuple[str, ...] = ("ndcg@10", "hit@10", "macro_hit@10")
+BOUNDED_METRICS: tuple[str, ...] = ("ndcg@10", "hit@10", "macro_hit@10", "recall@10")
 DEFAULT_REAL_USERS_BY_VARIANT: dict[str, int] = {"all_0core": 198_339}
 EXPECTED_T_VAL_BY_VARIANT: dict[str, int] = {"all_0core": 1_699_293_264}
 VALID_TARGET_GROUPS: frozenset[str] = frozenset({"unpopular", "mid"})
@@ -459,6 +459,18 @@ def _audit_single_run(
                     _err(
                         "hit_mismatch",
                         f"summary hit@10={metrics['hit@10']} khác tính lại {recomp_hit}",
+                    )
+
+        if "recall@10" in per_user.columns and _is_real_number(metrics.get("recall@10")):
+            recalls_u = per_user["recall@10"].to_numpy(dtype=float)
+            if not np.isfinite(recalls_u).all():
+                _err("recall_mismatch", "per_user.parquet có recall@10 không hữu hạn")
+            else:
+                recomp_recall = float(np.mean(recalls_u))
+                if abs(recomp_recall - float(metrics["recall@10"])) > tol:
+                    _err(
+                        "recall_mismatch",
+                        f"summary recall@10={metrics['recall@10']} khác tính lại {recomp_recall}",
                     )
 
     # 10. Kiểm n_fake_profiles theo mức tấn công

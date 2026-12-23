@@ -231,6 +231,11 @@ def test_pack_whitelist_and_manifest(tmp_path: Path, monkeypatch) -> None:
 
     cfg = next(c for c in runner._expected() if c.model == "popular" and c.seed == 0 and c.attack is None)
     rid = cfg.run_id
+    # V5: 0 lượt hoàn tất -> --van-gui PHẢI DỪNG, không tạo ZIP 0 lượt
+    with pytest.raises(SystemExit, match="Chưa có lượt hợp lệ"):
+        runner.main(["dong-goi", "--van-gui"])
+    assert list(tmp_path.glob("stage2_ket_qua_0_luot.zip")) == []
+
     d = _write_valid_official_run(results, cfg, ndcg_summary=0.25)
 
     # Tệp lạ -> --van-gui PHẢI DỪNG

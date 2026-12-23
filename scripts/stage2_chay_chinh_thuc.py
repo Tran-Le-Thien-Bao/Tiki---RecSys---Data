@@ -356,13 +356,17 @@ def cmd_prepare(a: argparse.Namespace) -> None:
         model, dev, ref, tol = ("mf_bce", "cuda", 0.0162, 0.0015) if g == "gpu" else ("popular", "cpu", 0.0024, 0.0001)
         environment(g)
         t0 = time.time()
-        run_stage2(f"--part 2a --models {model} --attacks clean --levels 0 --seeds 0 --eval-split val --device {dev}", "chay_thu")
-        s = json.loads((RUN_DIR / f"results/stage2/{model}__all_0core__s0__val/summary.json").read_text(encoding="utf-8"))
-        ndcg = s["metrics"]["ndcg@10"]
-        if s["git_commit"] != LOCKED_COMMIT or s["device"] != dev or abs(ndcg - ref) > tol:
-            stop(f"Lượt thử {model} không như mong đợi: NDCG@10 = {ndcg:.4f} (cần khoảng {ref}), device = {s['device']}. Báo Thiên Bảo.")
-        print(f"Lượt thử {model}: NDCG@10 = {ndcg:.4f}, đạt, mất {time.time() - t0:.0f} giây.")
-        shutil.rmtree(RUN_DIR / f"results/stage2/{model}__all_0core__s0__val")   # lượt thử do chính lệnh này tạo
+        trial_dir = RUN_DIR / f"results/stage2/{model}__all_0core__s0__val"
+        try:
+            run_stage2(f"--part 2a --models {model} --attacks clean --levels 0 --seeds 0 --eval-split val --device {dev}", "chay_thu")
+            s = json.loads((trial_dir / "summary.json").read_text(encoding="utf-8"))
+            ndcg = s["metrics"]["ndcg@10"]
+            if s["git_commit"] != LOCKED_COMMIT or s["device"] != dev or abs(ndcg - ref) > tol:
+                stop(f"Lượt thử {model} không như mong đợi: NDCG@10 = {ndcg:.4f} (cần khoảng {ref}), device = {s['device']}. Báo Thiên Bảo.")
+            print(f"Lượt thử {model}: NDCG@10 = {ndcg:.4f}, đạt, mất {time.time() - t0:.0f} giây.")
+        finally:
+            if trial_dir.exists():
+                shutil.rmtree(trial_dir)   # lượt thử do chính lệnh này tạo
     print("\nCHUẨN BỊ XONG. Chưa có lượt test nào chạy.")
 
 
@@ -566,6 +570,8 @@ def cmd_pack(a: argparse.Namespace) -> None:
         stop(f"Chưa đạt đủ 300 lượt, xem {results / 'stage2_audit.md'}. Muốn gửi phần hợp lệ đang có thì thêm --van-gui.")
     completed = [c for c in expected if _finished(c.run_id)]
     n_done = len(completed)
+    if n_done == 0:
+        stop("Chưa có lượt hợp lệ nào để đóng gói.")
     index = _environment_index()
     envs = _local_environments(results, {index[c.run_id] for c in completed})
     out = REPO.parent / f"stage2_ket_qua_{n_done}_luot.zip"

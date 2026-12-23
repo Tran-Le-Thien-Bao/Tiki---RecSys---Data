@@ -307,6 +307,10 @@ def _decide_pair(left: str, diff_benefit_ci: dict[str, Any], diff_cost_ci: dict[
         return "đánh đổi (lợi ích thấp hơn, chi phí thấp hơn)"
     if benefit_down and not cost_down:
         return f"{left_lbl} kém hơn"
+    if cost_up:
+        return "lợi ích chưa khác biệt rõ, chi phí cao hơn"
+    if cost_down:
+        return "lợi ích chưa khác biệt rõ, chi phí thấp hơn"
     return "chưa thấy khác biệt rõ"
 
 
