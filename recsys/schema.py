@@ -55,7 +55,8 @@ class RunConfig:
     seed: int = 0
     attack: str | None = None       # None = sạch; hoặc config.ATTACK_TYPES
     attack_level: float = 0.0       # config.ATTACK_LEVELS
-    mitigation: str | None = None   # None | filter | random_drop | trust | tce | rce
+    # None | filter | random_drop | trust | tce | rce | esar_v1 | esar_v2 | esar_m5 | esar_m6
+    mitigation: str | None = None
     eval_split: str = "val"         # val | test (test chỉ dùng khi đã chốt mọi lựa chọn)
     params: dict = field(default_factory=dict)   # siêu tham số mô hình
 

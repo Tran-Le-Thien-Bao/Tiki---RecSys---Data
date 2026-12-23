@@ -109,6 +109,17 @@ TRUST_EPS: float = 0.05
 TRUST_LAMBDA: dict[str, float] = {"dup_content": 0.0, "promo": 0.13, "burst": 0.033}
 TRUST_LAMBDA_IS_PROVISIONAL: bool = False
 
+# ---------------------------------------------------------------- ESAR M3–M6 (docs/ESAR_V2_PROPOSAL.md mục 3, 4.2, 6)
+# TẠM: τ, κ, α, c0 là giá trị khởi đầu, CHƯA chọn bằng thực nghiệm. Chốt trên validation sạch rồi mới đặt
+# ESAR_IS_PROVISIONAL = False; còn True thì stage2 từ chối chạy ESAR trên test.
+ESAR_IS_PROVISIONAL: bool = True
+ESAR_TAU: float = 5.0      # n_u tại đó g_u = 1/2 (giá trị ví dụ ở mục 3.2)
+ESAR_KAPPA: float = 30.0   # số nhãn tại đó r_k = 1/2
+ESAR_ALPHA: float = 1.0    # 1 = cùng cường độ với Trust Weight
+ESAR_C0: float = 0.5       # c cố định của M6
+# Số nhãn hợp lệ m_k của đúng mẫu B1 đã dùng để ước lượng TRUST_LAMBDA (docs/DS300_E1_Kiem_tra_nhan.md mục 2.2)
+ESAR_LABEL_COUNTS: dict[str, int] = {"dup_content": 100, "promo": 100, "burst": 30}
+
 # ---------------------------------------------------------------- tấn công (mục 6.7)
 ATTACK_TYPES: tuple[str, ...] = ("random", "average", "bandwagon", "observed")
 ATTACK_LEVELS: tuple[float, ...] = (0.01, 0.03, 0.05)   # số hồ sơ giả / số user train

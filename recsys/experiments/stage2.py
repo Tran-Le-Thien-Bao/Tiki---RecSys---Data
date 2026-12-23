@@ -45,6 +45,7 @@ from recsys.attacks.generate import (
 )
 from recsys.evaluation.metrics import evaluate, hit_at_k, truth_from_df
 from recsys.evaluation.results import hash_user, save_run
+from recsys.mitigation.esar import esar_params, esar_stats
 from recsys.mitigation.trust import apply_mitigation, attach_flags, pair_flags
 from recsys.models.base import Recommender
 from recsys.schema import RunConfig, validate_per_user
@@ -518,7 +519,7 @@ def run_config(
 ) -> dict[str, Any]:
     """Huấn luyện + đánh giá một cấu hình giai đoạn 2, lưu bằng save_run(stage='stage2', ...).
 
-    Chỉ bỏ qua (resume) khi đủ 4 file kết quả và khớp effective_params, device, git_commit.
+    Chỉ bỏ qua (resume) khi đủ 4 file kết quả và khớp effective_params, device, git_commit, mitigation_params.
     """
     if cfg.eval_split not in VALID_EVAL_SPLITS:
         raise ValueError(f"eval_split phải thuộc {VALID_EVAL_SPLITS}, nhận {cfg.eval_split!r}")
@@ -528,11 +529,16 @@ def run_config(
     expected_device = _resolve_expected_device(cfg.model, effective_params.get("device"))
     git_commit = _current_git_commit()
 
+    mitigation_params = esar_params(cfg.mitigation)
+    if mitigation_params is not None and cfg.eval_split == "test" and config.ESAR_IS_PROVISIONAL:
+        raise RuntimeError("Tham số ESAR còn tạm: chốt trên validation trước khi chạy test")
+
     root_path = Path(root)
     run_dir = root_path / cfg.stage / cfg.run_id
     if skip_existing:
         cached = _try_load_cached_run(run_dir, effective_params, expected_device, git_commit)
-        if cached is not None:
+        # Tham số ESAR không nằm trong run_id: đổi τ, κ, α, c0 thì phải chạy lại, không trả kết quả cũ
+        if cached is not None and cached.get("mitigation_params") == mitigation_params:
             return cached
 
     effective_t_val = (
@@ -620,6 +626,8 @@ def run_config(
         "effective_params": effective_params,
         "device": device_used,
         "git_commit": git_commit,
+        "mitigation_params": mitigation_params,
+        "mitigation_stats": esar_stats(train_flagged, cfg.mitigation),
         "t_val": effective_t_val,
         "n_eval_users": int(len(per_user)),
         "n_train_fit": int(len(train_fit)),
