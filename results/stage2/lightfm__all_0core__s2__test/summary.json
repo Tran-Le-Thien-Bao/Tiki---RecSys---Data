@@ -1,0 +1,255 @@
+{
+  "run_id": "lightfm__all_0core__s2__test",
+  "config": {
+    "stage": "stage2",
+    "model": "lightfm",
+    "star": "all",
+    "k": 0,
+    "seed": 2,
+    "attack": null,
+    "attack_level": 0.0,
+    "mitigation": null,
+    "eval_split": "test",
+    "params": {}
+  },
+  "effective_params": {
+    "epochs": 10,
+    "loss": "warp",
+    "no_components": 32
+  },
+  "device": "cpu",
+  "git_commit": "unknown",
+  "t_val": 1699293264,
+  "n_eval_users": 3329,
+  "n_train_fit": 278320,
+  "n_fake_profiles": 0,
+  "n_fake_interactions": 0,
+  "fake_flag_counts": {
+    "dup_content": 0,
+    "promo": 0,
+    "burst": 0,
+    "any": 0
+  },
+  "n_filtered": 0,
+  "n_targets_in_train_fit": 20,
+  "per_target_hits": [
+    {
+      "product_id": 98957820,
+      "group": "unpopular",
+      "in_train_fit": true,
+      "denom": 3328,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 0,
+      "hit_rate@20": 0.0
+    },
+    {
+      "product_id": 212213137,
+      "group": "unpopular",
+      "in_train_fit": true,
+      "denom": 3329,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 0,
+      "hit_rate@20": 0.0
+    },
+    {
+      "product_id": 3556827,
+      "group": "unpopular",
+      "in_train_fit": true,
+      "denom": 3329,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 0,
+      "hit_rate@20": 0.0
+    },
+    {
+      "product_id": 21089128,
+      "group": "unpopular",
+      "in_train_fit": true,
+      "denom": 3329,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 0,
+      "hit_rate@20": 0.0
+    },
+    {
+      "product_id": 200938543,
+      "group": "unpopular",
+      "in_train_fit": true,
+      "denom": 3329,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 0,
+      "hit_rate@20": 0.0
+    },
+    {
+      "product_id": 198075456,
+      "group": "unpopular",
+      "in_train_fit": true,
+      "denom": 3328,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 0,
+      "hit_rate@20": 0.0
+    },
+    {
+      "product_id": 193004501,
+      "group": "unpopular",
+      "in_train_fit": true,
+      "denom": 3329,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 0,
+      "hit_rate@20": 0.0
+    },
+    {
+      "product_id": 6817797,
+      "group": "unpopular",
+      "in_train_fit": true,
+      "denom": 3329,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 1,
+      "hit_rate@20": 0.00030039050765995795
+    },
+    {
+      "product_id": 13856210,
+      "group": "unpopular",
+      "in_train_fit": true,
+      "denom": 3329,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 0,
+      "hit_rate@20": 0.0
+    },
+    {
+      "product_id": 263239686,
+      "group": "unpopular",
+      "in_train_fit": true,
+      "denom": 3329,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 1,
+      "hit_rate@20": 0.00030039050765995795
+    },
+    {
+      "product_id": 195801694,
+      "group": "mid",
+      "in_train_fit": true,
+      "denom": 3328,
+      "hits@10": 1,
+      "hit_rate@10": 0.00030048076923076925,
+      "hits@20": 2,
+      "hit_rate@20": 0.0006009615384615385
+    },
+    {
+      "product_id": 1642593,
+      "group": "mid",
+      "in_train_fit": true,
+      "denom": 3329,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 1,
+      "hit_rate@20": 0.00030039050765995795
+    },
+    {
+      "product_id": 43891993,
+      "group": "mid",
+      "in_train_fit": true,
+      "denom": 3329,
+      "hits@10": 2,
+      "hit_rate@10": 0.0006007810153199159,
+      "hits@20": 5,
+      "hit_rate@20": 0.0015019525382997897
+    },
+    {
+      "product_id": 22165646,
+      "group": "mid",
+      "in_train_fit": true,
+      "denom": 3329,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 1,
+      "hit_rate@20": 0.00030039050765995795
+    },
+    {
+      "product_id": 55464528,
+      "group": "mid",
+      "in_train_fit": true,
+      "denom": 3328,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 0,
+      "hit_rate@20": 0.0
+    },
+    {
+      "product_id": 60152236,
+      "group": "mid",
+      "in_train_fit": true,
+      "denom": 3329,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 0,
+      "hit_rate@20": 0.0
+    },
+    {
+      "product_id": 206112579,
+      "group": "mid",
+      "in_train_fit": true,
+      "denom": 3329,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 1,
+      "hit_rate@20": 0.00030039050765995795
+    },
+    {
+      "product_id": 243006533,
+      "group": "mid",
+      "in_train_fit": true,
+      "denom": 3328,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 0,
+      "hit_rate@20": 0.0
+    },
+    {
+      "product_id": 57771444,
+      "group": "mid",
+      "in_train_fit": true,
+      "denom": 3328,
+      "hits@10": 0,
+      "hit_rate@10": 0.0,
+      "hits@20": 1,
+      "hit_rate@20": 0.00030048076923076925
+    },
+    {
+      "product_id": 17509231,
+      "group": "mid",
+      "in_train_fit": true,
+      "denom": 3328,
+      "hits@10": 1,
+      "hit_rate@10": 0.00030048076923076925,
+      "hits@20": 3,
+      "hit_rate@20": 0.0009014423076923077
+    }
+  ],
+  "fit_s": 556.2405,
+  "metrics": {
+    "recall@10": 0.01887332653328448,
+    "ndcg@10": 0.011332757142886455,
+    "recall@20": 0.03189177096960228,
+    "ndcg@20": 0.01532762827690235,
+    "hit@10": 0.0012015620306398318,
+    "hit@20": 0.004806248122559327,
+    "target_score@0": -0.8620787781544149,
+    "target_rank@0": 435.41153499549415,
+    "hit_unpop@10": 0.0,
+    "hit_mid@10": 0.0012015620306398318,
+    "hit_unpop@20": 0.0006007810153199159,
+    "hit_mid@20": 0.004205467107239411,
+    "macro_hit@10": 6.008712768907272e-05,
+    "macro_hit@20": 0.00024033948459920978
+  },
+  "skipped": false
+}

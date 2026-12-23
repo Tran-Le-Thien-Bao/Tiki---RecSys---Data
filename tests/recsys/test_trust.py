@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from recsys import config
-from recsys.mitigation.trust import apply_mitigation, attach_flags, hard_filter, pair_flags, trust_weight
+from recsys.mitigation.trust import apply_mitigation, attach_flags, hard_filter, pair_flags, random_drop, trust_weight
 from recsys.models.itemknn import ItemKNN
 
 LAM = {"dup_content": 0.0, "promo": 0.13, "burst": 0.033}
@@ -77,10 +77,24 @@ def test_apply_mitigation():
         assert out is train and w is None
     out, w = apply_mitigation(train, "filter")
     assert len(out) == 1 and w is None
+    out_rd, w_rd = apply_mitigation(train, "random_drop", seed=0)
+    assert len(out_rd) == len(out) and w_rd is None
     out, w = apply_mitigation(train, "trust")
     assert out is train and isinstance(w, np.ndarray) and len(w) == len(train)
     with pytest.raises(ValueError):
         apply_mitigation(train, "abc")
+
+
+def test_random_drop_matches_filter_count_and_reproducible():
+    train = flagged_train()
+    f_out = hard_filter(train)
+    rd_a = random_drop(train, seed=7)
+    rd_b = random_drop(train, seed=7)
+    assert len(rd_a) == len(f_out)
+    pd.testing.assert_frame_equal(rd_a, rd_b)
+    # Không đọc cột is_fake
+    rd_flipped = random_drop(train.assign(is_fake=~train["is_fake"]), seed=7)
+    assert rd_a["user_id"].tolist() == rd_flipped["user_id"].tolist()
 
 
 def test_w_dua_vao_mo_hinh():

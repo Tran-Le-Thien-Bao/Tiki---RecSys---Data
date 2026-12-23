@@ -262,3 +262,10 @@ def esar_params(mitigation: str | None) -> dict[str, Any] | None:
     if mitigation == "esar_m6":
         params["c0"] = config.ESAR_C0
     return params
+
+
+def esar_stats(train: pd.DataFrame, mitigation: str | None) -> dict[str, float] | None:
+    """Số đo ngân sách cần lưu cùng kết quả (mục 6.1): chỉ có với M5, biện pháp khác → None."""
+    if mitigation != "esar_m5":
+        return None
+    return budget_matched_trust_weight_with_stats(train)[1]

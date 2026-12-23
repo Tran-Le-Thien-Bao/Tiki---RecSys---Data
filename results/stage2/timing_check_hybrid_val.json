@@ -1,0 +1,21 @@
+{
+  "note": "Kết hợp số đo thật trên validation (all_0core, random 5%, seed 0, chưa mở test): mf_bce và bpr chạy trên Google Colab T4 GPU (--device cuda); 4 mô hình còn lại chạy trên CPU (AMD Ryzen 7 7435HS, --device cpu).",
+  "variant": "all_0core",
+  "eval_split": "val",
+  "attack": "random",
+  "attack_level": 0.05,
+  "seed": 0,
+  "n_eval_users": 6447,
+  "models": {
+    "popular": {"device": "cpu", "hardware": "AMD Ryzen 7 7435HS", "fit_s": 0.30},
+    "itemknn": {"device": "cpu", "hardware": "AMD Ryzen 7 7435HS", "fit_s": 1.08},
+    "als": {"device": "cpu", "hardware": "AMD Ryzen 7 7435HS", "fit_s": 18.77},
+    "bpr": {"device": "cuda", "hardware": "Google Colab T4 GPU", "fit_s": 88.83, "cpu_fit_s": 989.13},
+    "mf_bce": {"device": "cuda", "hardware": "Google Colab T4 GPU", "fit_s": 87.98, "cpu_fit_s": 819.83},
+    "lightfm": {"device": "cpu", "hardware": "AMD Ryzen 7 7435HS", "fit_s": 742.21}
+  },
+  "total_6_models_s": 939.17,
+  "estimated_72_runs_avg_hours": 3.13,
+  "estimated_291_runs_avg_hours": 12.65,
+  "mf_bce_only_100_runs_cuda_hours": 2.44
+}

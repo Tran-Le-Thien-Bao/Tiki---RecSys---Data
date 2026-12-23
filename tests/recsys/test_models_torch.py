@@ -157,10 +157,20 @@ def test_runner_available_models_has_all_six():
     models = set(available_models())
     assert {"popular", "itemknn", "als", "bpr", "mf_bce", "lightfm"}.issubset(models)
 
-# 8. MF-BCE hỗ trợ loss='rce' (D2), báo NotImplementedError cho loss='tce' khi chưa cài T-CE
+# 8. MF-BCE hỗ trợ cả loss='tce' và loss='rce' (B5/D1)
 def test_mfbce_denoise_loss_interface(toy_interactions):
-    with pytest.raises(NotImplementedError):
-        MFBCE(factors=4, epochs=1, loss="tce").fit(toy_interactions, seed=0)
+    m_tce = MFBCE(
+        factors=4,
+        epochs=2,
+        batch_size=4,
+        loss="tce",
+        loss_params={"drop_rate": 0.2, "num_gradual": 4, "exponent": 1.0},
+    )
+    m_tce.fit(toy_interactions, seed=0)
+    scores_tce = m_tce.score([1, 2])
+    assert scores_tce.shape == (2, len(m_tce.item_ids))
+    assert np.isfinite(scores_tce).all()
+
     m_rce = MFBCE(factors=4, epochs=2, batch_size=4, loss="rce", loss_params={"beta": 1.0})
     m_rce.fit(toy_interactions, seed=0)
     scores = m_rce.score([1, 2])

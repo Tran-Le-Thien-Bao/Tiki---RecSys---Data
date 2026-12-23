@@ -304,6 +304,11 @@ def test_stage2_run_config_ca_4_bien_phap(stage2_kwargs, mitigation, attack, lev
     saved = json.loads((stage2_kwargs["root"] / "stage2" / cfg.run_id / "summary.json").read_text(encoding="utf-8"))
     assert saved["mitigation_params"] == esar.esar_params(mitigation)
     assert saved["config"]["mitigation"] == mitigation
+    stats = saved["mitigation_stats"]
+    if mitigation == "esar_m5":
+        assert stats["target_budget"] > 0 and abs(stats["budget_diff"]) < 1e-9
+    else:
+        assert stats is None
 
 
 def test_stage2_truyen_dung_trong_so_vao_mo_hinh(stage2_kwargs, monkeypatch):
