@@ -13,7 +13,8 @@
 > - **Bước 2 đã đóng:** B4.5 có đủ Nhánh 1 (chưa phân định, chạy theo phạm vi chung của B và C) và Nhánh 2 (hướng A, chỉ kiểm cơ chế). M3 được giữ. Danh sách Stage 2 đã khóa ở **300 lượt**, xem [bản khóa](DS300_Khoa_Stage2.md).
 > - **Chạy Stage 2:** một người chạy cả 300 lượt theo [hướng dẫn này](DS300_Huong_dan_chay_300_luot.md). **Phú Cường và Nhật Bảo không chạy các lệnh ở mục 3.**
 > - **Đã viết xong:** công cụ xuất bảng 2a, 2b, 2m, khoảng tin cậy, hình H7, phân tích nhóm 1–2 tương tác và script kiểm tra 300 lượt. Không cần viết lại.
-> - **Còn lại của Bước 3:** Phú Cường và Nhật Bảo đọc và ký bản khóa; chạy 300 lượt; kiểm tra và xuất bảng.
+> - **Còn lại của Bước 3:** Phú Cường, Nhật Bảo, An Bình ký bản khóa (Phúc Bảo đã rà ngày 23/12); điền người chạy & máy thực tế; chạy 300 lượt; kiểm tra và xuất bảng theo lệnh ở [hướng dẫn 300 lượt](DS300_Huong_dan_chay_300_luot.md) mục 8.
+> - **Bản vá tooling (23/12/2026):** audit, runner, báo cáo 2a/2b/2m và `bootstrap.py` đã được làm cứng trên nhánh `fix/stage2-tooling-audit-report` (giữ nguyên mã huấn luyện khóa `f64702b`). Các mục 1–4 bên dưới là hồ sơ lịch sử lập trước PR #24, đã được thay bằng khung cập nhật này và [phân công mới](DS300_Giao_viec_Bao_cao_Buoc4.md).
 > - **Bước 4:** An Bình và Phúc Bảo hoàn thiện báo cáo theo [phân công mới](DS300_Giao_viec_Bao_cao_Buoc4.md).
 
 Lịch lùi một ngày so với kế hoạch 7 ngày vì Bước 2 chưa đóng. Nếu hạn nộp sớm hơn, xem mục "Nếu thiếu thời gian".

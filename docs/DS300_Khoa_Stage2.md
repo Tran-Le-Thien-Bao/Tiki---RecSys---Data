@@ -89,9 +89,11 @@ python -m recsys.experiments.stage2 --part 2m --seeds 0 1 2 --eval-split test --
 
 ## 6. Cách đọc kết quả, khóa trước
 
-- **Chỉ số chính:** `macro_hit@10` (hit ratio tính cho từng sản phẩm mục tiêu rồi lấy trung bình đều) và NDCG@10 trên người thật thuộc tập warm. Báo kèm `hit@10` theo người. Recall, prediction shift, Jaccard@10 và K = 20 là chỉ số phụ.
+- **Chỉ số chính:** `macro_hit@10` (hit ratio tính cho từng sản phẩm mục tiêu rồi lấy trung bình đều) và NDCG@10 trên người thật thuộc tập warm. Báo kèm `hit@10` theo người. Recall, prediction shift và K = 20 là chỉ số phụ. *(Cập nhật 23/12/2026: `Jaccard@10` không được `stage2.py` tính/lưu ở commit khóa `f64702b` nên được **chính thức bỏ khỏi Bảng T4 / Slide 10** và chỉ báo cáo ở Pilot RQ3 để giữ nguyên `f64702b` và lượt kiểm validation 36/36.)*
 - **Chi phí:** NDCG@10 của M0 trừ của biện pháp, trên dữ liệu sạch. **Lợi ích:** mức tăng hit ratio của M0 trừ mức tăng của biện pháp, cùng seed và cùng mục tiêu.
 - Báo từng seed, trung bình và khoảng tin cậy 95% ghép cặp, theo người cho NDCG và theo sản phẩm mục tiêu cho `macro_hit@10`. Mỗi seed chỉ có 20 mục tiêu và chỉ có 3 seed, nên không khái quát ra mọi seed. Khoảng tin cậy chứa 0 không có nghĩa là hai biện pháp tương đương.
+- **Đa so sánh (multiplicity):** không áp hiệu chỉnh Bonferroni/FDR; các đối sánh chính được khóa trước gồm `M1` vs `random_drop` (2b) và `M4` vs `M3/M5/M6` (2m). Mọi phân tích khác và nhóm người 1–2 tương tác chỉ mang tính thăm dò.
+- **Ghi chú công cụ:** bản làm cứng audit, runner, báo cáo 2a/2b/2m và `bootstrap.py` nằm ở nhánh tooling trên `main` (tách biệt với mã huấn luyện khóa `f64702b` nên không đổi kết quả huấn luyện hay lượt kiểm 36/36).
 - So M1 với `random_drop` trước khi quy tác dụng cho bộ gắn cờ.
 - Ở 2m, so sánh chính là M4 với M3, M4 với M5, M4 với M6. Chỉ viết "M4 tốt hơn" khi khoảng tin cậy 95% của mức chênh lợi ích không chứa 0 và chi phí không cao hơn rõ.
 - Nhóm người 1–2 tương tác báo riêng, ghi là thăm dò.
@@ -114,4 +116,4 @@ python -m recsys.experiments.stage2 --part 2m --seeds 0 1 2 --eval-split test --
 | Khóa danh sách | Phú Cường | ___ | ___ |
 | Khóa danh sách | Nhật Bảo | ___ | ___ |
 | Rà | An Bình | ___ | ___ |
-| Rà | Phúc Bảo | ___ | ___ |
+| Rà | Phúc Bảo | 23/12/2026 | Đã rà PR #24 theo review độc lập; giữ nguyên `f64702b`, bỏ `Jaccard@10` khỏi T4/Slide 10, làm cứng audit/runner/report/bootstrap |

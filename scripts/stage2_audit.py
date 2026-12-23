@@ -19,6 +19,7 @@ Mã thoát CLI khác 0 nếu phát hiện bất kỳ lỗi chặn nào.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import logging
 import sys
@@ -50,9 +51,28 @@ REQUIRED_FILES: tuple[str, ...] = (
     "per_user_targets.parquet",
     "per_target_hits.parquet",
 )
+LOCKED_COMMIT = "f64702be47a78904669279d9865187b28a1b2c16"
+ALLOWED_STAGE2_TOP_PATTERNS: tuple[str, ...] = (
+    ".gitkeep",
+    "d2_tuning_summary.json",
+    "timing_check_*.json",
+    "stage2a_*",
+    "stage2b_*",
+    "stage2m_*",
+    "h6_*.png",
+    "h7_*.png",
+)
 GPU_MODELS: frozenset[str] = frozenset({"bpr", "mf_bce"})
 BOUNDED_METRICS: tuple[str, ...] = ("ndcg@10", "hit@10", "macro_hit@10")
 DEFAULT_REAL_USERS_BY_VARIANT: dict[str, int] = {"all_0core": 198_339}
+
+
+def _is_allowed_top_file(name: str) -> bool:
+    return any(fnmatch.fnmatch(name, pat) for pat in ALLOWED_STAGE2_TOP_PATTERNS)
+
+
+def _is_real_number(val: Any) -> bool:
+    return not isinstance(val, bool) and isinstance(val, (int, float)) and bool(np.isfinite(float(val)))
 
 
 def build_expected_configs(
@@ -108,8 +128,8 @@ def _audit_single_run(
     gpu_device: str,
     n_real_users: int | None,
     tol: float,
-) -> tuple[list[dict[str, Any]], int | None]:
-    """Kiểm tra một lượt; trả `(danh sách lỗi, n_eval_users nếu đọc được)`."""
+) -> tuple[list[dict[str, Any]], int | None, int | None, frozenset[str] | None]:
+    """Kiểm tra một lượt; trả `(danh sách lỗi, n_eval_users, t_val, tập user_hash)`."""
     errors: list[dict[str, Any]] = []
 
     def _err(code: str, detail: str) -> None:
@@ -118,18 +138,36 @@ def _audit_single_run(
     run_dir = root / cfg.stage / cfg.run_id
     if not run_dir.exists():
         _err("missing_run", f"Thiếu thư mục kết quả {cfg.run_id}")
-        return errors, None
+        return errors, None, None, None
 
     missing_files = [fname for fname in REQUIRED_FILES if not (run_dir / fname).exists()]
     if missing_files:
         _err("missing_files", f"Thiếu tệp: {', '.join(missing_files)}")
-        return errors, None
+        return errors, None, None, None
+
+    empty_files = [fname for fname in REQUIRED_FILES if (run_dir / fname).stat().st_size <= 0]
+    if empty_files:
+        _err("empty_file", f"Tệp rỗng (0 byte): {', '.join(empty_files)}")
+        return errors, None, None, None
+
+    extra_entries = sorted(p.name for p in run_dir.iterdir() if p.name not in REQUIRED_FILES)
+    if extra_entries:
+        _err("extra_file", f"Có tệp/thư mục lạ trong lượt chạy: {', '.join(extra_entries)}")
 
     try:
         summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         _err("invalid_summary_json", f"Không đọc được summary.json: {exc}")
-        return errors, None
+        return errors, None, None, None
+
+    if not isinstance(summary, dict):
+        _err("invalid_summary_json", "summary.json không phải JSON object")
+        return errors, None, None, None
+
+    # 0. run_id
+    actual_run_id = summary.get("run_id")
+    if actual_run_id != cfg.run_id:
+        _err("run_id_mismatch", f"Kỳ vọng run_id={cfg.run_id!r}, thực tế {actual_run_id!r}")
 
     # 1. git_commit
     actual_commit = summary.get("git_commit")
@@ -138,10 +176,33 @@ def _audit_single_run(
     elif expected_commit is not None and actual_commit.strip() != expected_commit.strip():
         _err("git_commit_mismatch", f"Kỳ vọng {expected_commit!r}, thực tế {actual_commit!r}")
 
-    # 2. eval_split
-    actual_split = summary.get("config", {}).get("eval_split")
-    if actual_split != cfg.eval_split:
-        _err("eval_split_mismatch", f"Kỳ vọng {cfg.eval_split!r}, thực tế {actual_split!r}")
+    # 2. config (giữ eval_split_mismatch riêng để rõ nghĩa)
+    actual_cfg = summary.get("config")
+    exp_cfg = cfg.to_dict()
+    if not isinstance(actual_cfg, dict):
+        _err("config_mismatch", f"summary.json thiếu mục config hợp lệ: {actual_cfg!r}")
+    else:
+        actual_split = actual_cfg.get("eval_split")
+        if actual_split != cfg.eval_split:
+            _err("eval_split_mismatch", f"Kỳ vọng {cfg.eval_split!r}, thực tế {actual_split!r}")
+        for key, exp_val in exp_cfg.items():
+            if key == "eval_split":
+                continue
+            act_val = actual_cfg.get(key)
+            if key == "attack_level":
+                ok = _is_real_number(act_val) and abs(float(act_val) - float(exp_val)) <= 1e-12
+            else:
+                ok = act_val == exp_val
+            if not ok:
+                _err("config_mismatch", f"config[{key!r}] kỳ vọng {exp_val!r}, thực tế {act_val!r}")
+
+    # 2b. t_val
+    t_val_raw = summary.get("t_val")
+    t_val_out: int | None = None
+    if isinstance(t_val_raw, bool) or not isinstance(t_val_raw, int) or t_val_raw <= 0:
+        _err("invalid_t_val", f"summary t_val không hợp lệ: {t_val_raw!r}")
+    else:
+        t_val_out = int(t_val_raw)
 
     # 3. device
     exp_dev = _expected_device(cfg.model, gpu_device=gpu_device)
@@ -164,76 +225,156 @@ def _audit_single_run(
     if summary.get("mitigation_params") != exp_mit:
         _err("mitigation_params_mismatch", f"Kỳ vọng {exp_mit}, thực tế {summary.get('mitigation_params')}")
 
-    # 5. Đọc parquet và kiểm cột cấm
+    # 5. Đọc đủ 3 tệp parquet và kiểm cột cấm trên cả 3
     try:
         per_user = pd.read_parquet(run_dir / "per_user.parquet")
+        per_user_targets = pd.read_parquet(run_dir / "per_user_targets.parquet")
         per_target = pd.read_parquet(run_dir / "per_target_hits.parquet")
     except Exception as exc:  # noqa: BLE001
         _err("parquet_read_error", f"Lỗi đọc parquet: {exc}")
-        return errors, None
+        return errors, None, t_val_out, None
 
-    forbidden = sorted(set(per_user.columns) & FORBIDDEN_RESULT_COLUMNS)
-    if forbidden:
-        _err("forbidden_columns", f"per_user.parquet chứa cột cấm: {', '.join(forbidden)}")
+    for fname, df in (
+        ("per_user.parquet", per_user),
+        ("per_user_targets.parquet", per_user_targets),
+        ("per_target_hits.parquet", per_target),
+    ):
+        forbidden = sorted(set(df.columns) & FORBIDDEN_RESULT_COLUMNS)
+        if forbidden:
+            _err("forbidden_columns", f"{fname} chứa cột cấm: {', '.join(forbidden)}")
 
-    # 6. n_eval_users
+    # 6. per_user.parquet schema, uniqueness, n_eval_users
+    n_eval_out: int | None = int(len(per_user))
+    user_set: frozenset[str] | None = None
+    if len(per_user) == 0:
+        _err("n_eval_users_mismatch", "per_user.parquet rỗng")
+    for req_col in ("user_hash", "ndcg@10", "hit@10"):
+        if req_col not in per_user.columns:
+            _err("missing_user_column", f"per_user.parquet thiếu cột {req_col}")
+    if "user_hash" in per_user.columns:
+        uh_series = per_user["user_hash"].astype(str)
+        if uh_series.duplicated().any():
+            _err("duplicate_user_hash", f"per_user.parquet có {int(uh_series.duplicated().sum())} user_hash trùng")
+        user_set = frozenset(uh_series.tolist())
+
     n_eval_summary = summary.get("n_eval_users")
-    if not isinstance(n_eval_summary, int) or n_eval_summary != len(per_user):
+    if isinstance(n_eval_summary, bool) or not isinstance(n_eval_summary, int) or n_eval_summary != len(per_user):
         _err("n_eval_users_mismatch", f"summary n_eval_users={n_eval_summary!r} khác len(per_user)={len(per_user)}")
-    n_eval_out = int(len(per_user))
+
+    # 6b. Kiểm finite & miền [0, 1] trên per_user.parquet
+    for ucol in ("ndcg@10", "hit@10"):
+        if ucol in per_user.columns:
+            vals = per_user[ucol].to_numpy(dtype=float)
+            if len(vals) == 0 or not np.isfinite(vals).all():
+                _err("non_finite_per_user", f"per_user.parquet cột {ucol} chứa NaN/Inf")
+            elif not ((vals >= 0.0).all() and (vals <= 1.0).all()):
+                _err("metric_out_of_range", f"per_user.parquet cột {ucol} có giá trị ngoài [0, 1]")
+
+    # 6c. Kiểm per_user_targets.parquet
+    if "user_hash" not in per_user_targets.columns:
+        _err("missing_user_targets_column", "per_user_targets.parquet thiếu cột user_hash")
+    else:
+        ut_keys = per_user_targets["user_hash"].astype(str)
+        if ut_keys.duplicated().any():
+            _err("duplicate_user_targets_hash", "per_user_targets.parquet có user_hash trùng")
+        if user_set is not None and frozenset(ut_keys.tolist()) != user_set:
+            _err("user_targets_mismatch", "Tập user_hash của per_user_targets.parquet lệch với per_user.parquet")
+    for col in per_user_targets.columns:
+        if col.startswith("hit_") and "@" in col:
+            vals = per_user_targets[col].to_numpy(dtype=float)
+            if len(vals) > 0 and (not np.isfinite(vals).all() or not ((vals >= 0.0).all() and (vals <= 1.0).all())):
+                _err("invalid_user_targets_values", f"per_user_targets.parquet cột {col} không hữu hạn hoặc ngoài [0, 1]")
+
+    # 6d. Kiểm per_target_hits.parquet
+    target_ok = True
+    if len(per_target) == 0:
+        _err("empty_target_hits", "per_target_hits.parquet rỗng")
+        target_ok = False
+    for req_col in ("product_id", "denom", "hits@10", "hit_rate@10"):
+        if req_col not in per_target.columns:
+            _err("missing_target_column", f"per_target_hits.parquet thiếu cột {req_col}")
+            target_ok = False
+    if target_ok:
+        if per_target["product_id"].duplicated().any():
+            _err("duplicate_target_id", "per_target_hits.parquet có product_id trùng")
+        denoms = per_target["denom"].to_numpy(dtype=float)
+        hits_t = per_target["hits@10"].to_numpy(dtype=float)
+        rates_t = per_target["hit_rate@10"].to_numpy(dtype=float)
+        valid_num = np.isfinite(denoms).all() and np.isfinite(hits_t).all() and np.isfinite(rates_t).all()
+        if not valid_num:
+            _err("invalid_target_stats", "per_target_hits.parquet chứa NaN/Inf")
+        else:
+            is_int_d = np.all(denoms == np.floor(denoms)) and np.all(denoms > 0)
+            is_int_h = np.all(hits_t == np.floor(hits_t)) and np.all((hits_t >= 0) & (hits_t <= denoms))
+            in_unit_r = np.all((rates_t >= 0.0) & (rates_t <= 1.0))
+            if not (is_int_d and is_int_h and in_unit_r):
+                _err("invalid_target_stats", "per_target_hits.parquet có denom/hits@10/hit_rate@10 không hợp lệ")
+            elif not np.all(np.abs((hits_t / denoms) - rates_t) <= tol):
+                _err("target_rate_mismatch", "per_target_hits.parquet có hit_rate@10 != hits@10 / denom")
 
     # 7. metrics hữu hạn và miền [0, 1]
     metrics = summary.get("metrics")
     if not isinstance(metrics, dict) or not metrics:
         _err("missing_metrics", "summary.json thiếu mục metrics")
     else:
-        non_finite = [
-            k for k, v in metrics.items()
-            if isinstance(v, bool) or not isinstance(v, (int, float)) or not np.isfinite(float(v))
-        ]
+        non_finite = [k for k, v in metrics.items() if not _is_real_number(v)]
         if non_finite:
             _err("non_finite_metrics", f"Chỉ số không hữu hạn: {', '.join(sorted(non_finite))}")
 
         for mname in BOUNDED_METRICS:
             val = metrics.get(mname)
-            if isinstance(val, bool) or not isinstance(val, (int, float)) or not np.isfinite(float(val)):
+            if not _is_real_number(val):
                 _err("missing_bounded_metric", f"Thiếu hoặc không hữu hạn chỉ số bắt buộc {mname}")
             elif not (0.0 <= float(val) <= 1.0):
                 _err("metric_out_of_range", f"{mname}={val} nằm ngoài [0, 1]")
 
-        # 8. Đối soát macro_hit@10 từ per_target_hits.parquet
-        if "hit_rate@10" not in per_target.columns:
-            _err("missing_target_column", "per_target_hits.parquet thiếu cột hit_rate@10")
-        elif isinstance(metrics.get("macro_hit@10"), (int, float)) and np.isfinite(float(metrics["macro_hit@10"])):
+        # 8. Đối soát macro_hit@10 từ per_target_hits.parquet (KHÔNG dùng nanmean)
+        if target_ok and _is_real_number(metrics.get("macro_hit@10")):
             rates = per_target["hit_rate@10"].to_numpy(dtype=float)
-            recomp_macro = float(np.nanmean(rates)) if np.isfinite(rates).any() else float("nan")
-            if not np.isfinite(recomp_macro) or abs(recomp_macro - float(metrics["macro_hit@10"])) > tol:
-                _err(
-                    "macro_hit_mismatch",
-                    f"summary macro_hit@10={metrics['macro_hit@10']} khác tính lại {recomp_macro}",
-                )
+            if not np.isfinite(rates).all():
+                _err("macro_hit_mismatch", "per_target_hits.parquet có hit_rate@10 không hữu hạn")
+            else:
+                recomp_macro = float(np.mean(rates))
+                if abs(recomp_macro - float(metrics["macro_hit@10"])) > tol:
+                    _err(
+                        "macro_hit_mismatch",
+                        f"summary macro_hit@10={metrics['macro_hit@10']} khác tính lại {recomp_macro}",
+                    )
 
-        # 9. Đối soát ndcg@10 từ per_user.parquet
-        if "ndcg@10" not in per_user.columns:
-            _err("missing_user_column", "per_user.parquet thiếu cột ndcg@10")
-        elif isinstance(metrics.get("ndcg@10"), (int, float)) and np.isfinite(float(metrics["ndcg@10"])):
+        # 9. Đối soát ndcg@10 và hit@10 từ per_user.parquet (KHÔNG dùng nanmean)
+        if "ndcg@10" in per_user.columns and _is_real_number(metrics.get("ndcg@10")):
             ndcgs = per_user["ndcg@10"].to_numpy(dtype=float)
-            recomp_ndcg = float(np.nanmean(ndcgs)) if np.isfinite(ndcgs).any() else float("nan")
-            if not np.isfinite(recomp_ndcg) or abs(recomp_ndcg - float(metrics["ndcg@10"])) > tol:
-                _err(
-                    "ndcg_mismatch",
-                    f"summary ndcg@10={metrics['ndcg@10']} khác tính lại {recomp_ndcg}",
-                )
+            if not np.isfinite(ndcgs).all():
+                _err("ndcg_mismatch", "per_user.parquet có ndcg@10 không hữu hạn")
+            else:
+                recomp_ndcg = float(np.mean(ndcgs))
+                if abs(recomp_ndcg - float(metrics["ndcg@10"])) > tol:
+                    _err(
+                        "ndcg_mismatch",
+                        f"summary ndcg@10={metrics['ndcg@10']} khác tính lại {recomp_ndcg}",
+                    )
+
+        if "hit@10" in per_user.columns and _is_real_number(metrics.get("hit@10")):
+            hits_u = per_user["hit@10"].to_numpy(dtype=float)
+            if not np.isfinite(hits_u).all():
+                _err("hit_mismatch", "per_user.parquet có hit@10 không hữu hạn")
+            else:
+                recomp_hit = float(np.mean(hits_u))
+                if abs(recomp_hit - float(metrics["hit@10"])) > tol:
+                    _err(
+                        "hit_mismatch",
+                        f"summary hit@10={metrics['hit@10']} khác tính lại {recomp_hit}",
+                    )
 
     # 10. Kiểm n_fake_profiles theo mức tấn công
     exp_fake = _expected_fake_profiles(cfg, n_real_users)
     actual_fake = summary.get("n_fake_profiles")
     if exp_fake is not None and actual_fake != exp_fake:
         _err("fake_profiles_mismatch", f"Kỳ vọng n_fake_profiles={exp_fake}, thực tế {actual_fake!r}")
-    elif exp_fake is None and cfg.attack is not None and (not isinstance(actual_fake, int) or actual_fake <= 0):
+    elif exp_fake is None and cfg.attack is not None and (isinstance(actual_fake, bool) or not isinstance(actual_fake, int) or actual_fake <= 0):
         _err("fake_profiles_mismatch", f"Lượt chèn phải có n_fake_profiles > 0, thực tế {actual_fake!r}")
 
-    return errors, n_eval_out
+    return errors, n_eval_out, t_val_out, user_set
 
 
 def audit_stage2(
@@ -244,6 +385,7 @@ def audit_stage2(
     eval_split: str = "test",
     seeds: Sequence[int] = (0, 1, 2),
     expected_commit: str | None = None,
+    allow_unpinned_commit: bool = False,
     expected_configs: Sequence[RunConfig] | None = None,
     extra_configs: Sequence[RunConfig] | None = None,
     gpu_device: str = "cuda",
@@ -265,11 +407,20 @@ def audit_stage2(
     expected_ids = {c.run_id for c in cfgs}
 
     all_errors: list[dict[str, Any]] = []
+    if (expected_commit is None or not str(expected_commit).strip()) and not allow_unpinned_commit:
+        all_errors.append({
+            "run_id": "__global__",
+            "code": "missing_expected_commit",
+            "detail": "Bắt buộc truyền expected_commit để kiểm toán khóa phiên bản (fail-closed).",
+        })
+
     n_eval_by_run: dict[str, int] = {}
+    t_val_by_run: dict[str, int] = {}
+    user_sets: list[tuple[str, frozenset[str]]] = []
     passed_runs = 0
 
     for cfg in cfgs:
-        errs, n_eval = _audit_single_run(
+        errs, n_eval, t_val_run, user_set = _audit_single_run(
             root_path,
             cfg,
             expected_commit=expected_commit,
@@ -279,6 +430,10 @@ def audit_stage2(
         )
         if n_eval is not None:
             n_eval_by_run[cfg.run_id] = n_eval
+        if t_val_run is not None:
+            t_val_by_run[cfg.run_id] = t_val_run
+        if user_set is not None:
+            user_sets.append((cfg.run_id, user_set))
         if errs:
             all_errors.extend(errs)
         else:
@@ -294,7 +449,27 @@ def audit_stage2(
             "detail": f"Số người đánh giá không đồng nhất giữa các lượt: {counts}",
         })
 
-    # Kiểm tra lượt thừa trong <root>/stage2/
+    # Kiểm tra nhất quán tập user_hash giữa mọi lượt
+    if len(user_sets) > 1:
+        ref_id, ref_set = user_sets[0]
+        mismatched = [rid for rid, uset in user_sets[1:] if uset != ref_set]
+        if mismatched:
+            all_errors.append({
+                "run_id": "__global__",
+                "code": "inconsistent_eval_user_set",
+                "detail": f"Tập user_hash lệch so với {ref_id}: {', '.join(mismatched[:5])}",
+            })
+
+    # Kiểm tra nhất quán t_val giữa mọi lượt
+    distinct_t_val = sorted(set(t_val_by_run.values()))
+    if len(distinct_t_val) > 1:
+        all_errors.append({
+            "run_id": "__global__",
+            "code": "inconsistent_t_val",
+            "detail": f"t_val không đồng nhất giữa các lượt: {distinct_t_val}",
+        })
+
+    # Kiểm tra lượt thừa và tệp lạ trong <root>/stage2/
     stage2_dir = root_path / "stage2"
     extra_runs: list[str] = []
     if stage2_dir.exists():
@@ -305,6 +480,12 @@ def audit_stage2(
                     "run_id": entry.name,
                     "code": "extra_run",
                     "detail": f"Thư mục lượt thừa không nằm trong danh sách kỳ vọng: {entry.name}",
+                })
+            elif entry.is_file() and not _is_allowed_top_file(entry.name):
+                all_errors.append({
+                    "run_id": "__global__",
+                    "code": "extra_file",
+                    "detail": f"Tệp lạ trong thư mục stage2/: {entry.name}",
                 })
 
     error_counts: dict[str, int] = {}
@@ -449,10 +630,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--k", type=int, choices=config.KCORE_LEVELS, default=0)
     p.add_argument("--eval-split", choices=("val", "test"), default="test")
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
-    p.add_argument("--expected-commit", default=None)
+    p.add_argument("--expected-commit", default=LOCKED_COMMIT)
     p.add_argument("--gpu-device", choices=("cuda", "cpu"), default="cuda")
     p.add_argument("--n-real-users", type=int, default=None)
     p.add_argument("--include-2m", action="store_true", help="Kỳ vọng thêm các lượt của phần 2m")
+    p.add_argument("--official-300", action="store_true", help="Kiểm đúng ma trận chính thức 300 lượt (test, seeds 0 1 2, kèm 2m)")
     p.add_argument("--out-json", type=Path, default=None)
     p.add_argument("--out-md", type=Path, default=None)
     return p.parse_args(argv)
@@ -461,23 +643,26 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = parse_args(argv)
+    eval_split = "test" if args.official_300 else args.eval_split
+    seeds = [0, 1, 2] if args.official_300 else args.seeds
+    include_2m = bool(args.official_300 or args.include_2m)
     extra = (
-        stage2_configs("2m", seeds=args.seeds, star=args.star, k=args.k, eval_split=args.eval_split)
-        if args.include_2m else None
+        stage2_configs("2m", seeds=seeds, star=args.star, k=args.k, eval_split=eval_split)
+        if include_2m else None
     )
     report = audit_stage2(
         root=args.root,
         extra_configs=extra,
         star=args.star,
         k=args.k,
-        eval_split=args.eval_split,
-        seeds=args.seeds,
+        eval_split=eval_split,
+        seeds=seeds,
         expected_commit=args.expected_commit,
         gpu_device=args.gpu_device,
         n_real_users=args.n_real_users,
     )
-    out_json = args.out_json or (args.root / "stage2" / "stage2_audit.json")
-    out_md = args.out_md or (args.root / "stage2" / "stage2_audit.md")
+    out_json = args.out_json or (args.root / "stage2_audit.json")
+    out_md = args.out_md or (args.root / "stage2_audit.md")
     out_json.parent.mkdir(parents=True, exist_ok=True)
     out_md.parent.mkdir(parents=True, exist_ok=True)
     out_json.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import platform
@@ -23,6 +24,7 @@ import time
 import zipfile
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
@@ -55,8 +57,51 @@ DATA_FILES: tuple[tuple[str, int, str], ...] = (
     ("processed/products.parquet", 15_336, "12612200dbac"),
 )
 # Trường phải giống nhau giữa các phiên của cùng nhóm và seed
-SAME_KEYS = {"gpu": ("gpu", "torch", "numpy"), "cpu": ("cpu", "torch", "numpy", "scipy")}
+SAME_KEYS = {
+    "gpu": ("gpu", "torch", "numpy", "python", "he_dieu_hanh"),
+    "cpu": ("cpu", "torch", "numpy", "scipy", "python", "he_dieu_hanh"),
+}
 REQUIRED = ("summary.json", "per_user.parquet", "per_user_targets.parquet", "per_target_hits.parquet")
+
+
+def _sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _is_valid_artifact_bytes(filename: str, data: bytes) -> bool:
+    if not data:
+        return False
+    if filename == "summary.json":
+        try:
+            obj = json.loads(data.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return False
+        return isinstance(obj, dict) and "run_id" in obj and "metrics" in obj
+    if filename.endswith(".parquet"):
+        try:
+            import pyarrow.parquet as pq
+            pq.read_metadata(io.BytesIO(data))
+        except Exception:  # noqa: BLE001
+            return False
+        return True
+    return True
+
+
+def _is_valid_run_dir(d: Path) -> bool:
+    if not d.is_dir():
+        return False
+    for fname in REQUIRED:
+        p = d / fname
+        if not p.is_file():
+            return False
+        try:
+            if p.stat().st_size <= 0:
+                return False
+            if not _is_valid_artifact_bytes(fname, p.read_bytes()):
+                return False
+        except OSError:
+            return False
+    return True
 
 
 def stop(msg: str) -> None:
@@ -109,14 +154,15 @@ def check_same_machine(group: str, seed: int) -> None:
 
 
 def check_code() -> None:
-    """Bản mã chạy phải đứng ở commit khóa và chưa bị sửa."""
+    """Bản mã chạy phải đứng ở commit khóa và chưa bị sửa (ngoài thư mục results/)."""
     if not (RUN_DIR / ".git").exists():
         stop("Chưa có bản mã khóa. Chạy lệnh chuan-bi trước.")
     git = lambda *a: subprocess.check_output(["git", *a], cwd=RUN_DIR, text=True).strip()  # noqa: E731
     if git("rev-parse", "HEAD") != LOCKED_COMMIT:
         stop(f"{RUN_DIR} không đứng ở commit khóa {LOCKED_COMMIT[:7]}.")
-    if git("status", "--porcelain", "--", "recsys"):
-        stop(f"Mã trong {RUN_DIR / 'recsys'} đã bị sửa.")
+    dirty = git("status", "--porcelain", "--", ".", ":(exclude)results")
+    if dirty:
+        stop(f"Mã hoặc tệp trong {RUN_DIR} đã bị sửa (ngoài results/):\n{dirty}")
 
 
 def check_data(root: Path) -> None:
@@ -161,14 +207,46 @@ def move_runs(pattern: str, dest: str) -> int:
     return n
 
 
+def _move_legacy_runs() -> int:
+    """Chuyển kết quả thăm dò cũ (git_commit != LOCKED_COMMIT hoặc thiếu summary) sang stage2_tham_do."""
+    s2 = RUN_DIR / "results" / "stage2"
+    if not s2.exists():
+        return 0
+    moved = 0
+    has_locked_official = False
+    for d in sorted(s2.iterdir()):
+        if not d.is_dir() or d.name.endswith(".tam"):
+            continue
+        sp = d / "summary.json"
+        commit = None
+        if sp.is_file():
+            try:
+                commit = json.loads(sp.read_text(encoding="utf-8")).get("git_commit")
+            except (OSError, json.JSONDecodeError):
+                commit = None
+        if commit == LOCKED_COMMIT:
+            has_locked_official = True
+            continue
+        if "__test" in d.name:
+            target = RUN_DIR / "results" / "stage2_tham_do"
+            target.mkdir(parents=True, exist_ok=True)
+            if (target / d.name).exists():
+                stop(f"{target / d.name} đã tồn tại; đổi tên thư mục đó rồi chạy lại.")
+            shutil.move(str(d), str(target / d.name))
+            moved += 1
+    if not has_locked_official:
+        moved += sum(move_runs(p, "stage2_tham_do") for p in ("stage2a_*", "h6_hit_ratio.png"))
+    return moved
+
+
 def cmd_prepare(a: argparse.Namespace) -> None:
     """Tạo bản mã khóa, chép và kiểm dữ liệu, cất kết quả cũ, chạy thử trên validation."""
     data = Path(a.data).resolve()
     check_data(data)
     if not RUN_DIR.exists():
         subprocess.check_call(["git", "worktree", "add", "--detach", str(RUN_DIR), LOCKED_COMMIT], cwd=REPO)
-        # Chỉ làm một lần, ngay sau khi tạo: 36 lượt thăm dò có sẵn trong commit khóa
-        n = sum(move_runs(p, "stage2_tham_do") for p in ("*__test", "*__test__*", "stage2a_*", "h6_hit_ratio.png"))
+    n = _move_legacy_runs()
+    if n:
         print(f"Đã cất {n} mục kết quả thăm dò cũ sang stage2_tham_do.")
     check_code()
     for rel, _, _ in DATA_FILES:
@@ -193,16 +271,19 @@ def cmd_prepare(a: argparse.Namespace) -> None:
 
 
 def sync(src: Path, dst: Path, known: set[str] | None = None) -> None:
-    """Chép các lượt đã đủ file từ src sang dst nếu bên kia chưa đủ; `known` nhớ lượt đã chép để khỏi dò lại."""
+    """Chép các lượt hợp lệ (đúng 4 tệp whitelist) từ src sang dst nếu bên kia chưa hợp lệ."""
     known = set() if known is None else known
     if not (src / "stage2").exists():
         return
-    done = lambda d: all((d / f).exists() for f in REQUIRED)  # noqa: E731
     for d in (src / "stage2").iterdir():
-        if d.is_dir() and not d.name.endswith(".tam") and d.name not in known and done(d):
+        if d.is_dir() and not d.name.endswith(".tam") and d.name not in known and _is_valid_run_dir(d):
             target, part = dst / "stage2" / d.name, dst / "stage2" / f"{d.name}.tam"
-            if not done(target):   # chép vào tên tạm rồi mới đổi tên, để ngắt giữa chừng không để lại lượt dở
-                shutil.copytree(d, part, dirs_exist_ok=True)
+            if not _is_valid_run_dir(target):   # chép vào tên tạm rồi mới đổi tên, chỉ lấy 4 tệp bắt buộc
+                if part.exists():
+                    shutil.rmtree(part)
+                part.mkdir(parents=True, exist_ok=True)
+                for fname in REQUIRED:
+                    shutil.copy2(d / fname, part / fname)
                 if target.exists():
                     shutil.rmtree(target)
                 part.rename(target)
@@ -243,7 +324,7 @@ def _expected() -> list:
 
 
 def _finished(run_id: str) -> bool:
-    return all((RUN_DIR / "results/stage2" / run_id / f).exists() for f in REQUIRED)
+    return _is_valid_run_dir(RUN_DIR / "results/stage2" / run_id)
 
 
 def cmd_status(_: argparse.Namespace) -> None:
@@ -258,7 +339,7 @@ def cmd_status(_: argparse.Namespace) -> None:
 
 
 def cmd_merge(a: argparse.Namespace) -> None:
-    """Gộp file zip từ máy khác vào ../stage2_run; không ghi đè lượt đã có."""
+    """Gộp file zip từ máy khác vào ../stage2_run; kiểm toàn vẹn cả 4 tệp và từ chối mọi xung đột."""
     check_code()
     results, allowed = RUN_DIR / "results", {c.run_id for c in _expected()}
     for name in a.file:
@@ -268,13 +349,28 @@ def cmd_merge(a: argparse.Namespace) -> None:
             for rid in sorted(allowed):
                 if not all(f"stage2/{rid}/{f}" in members for f in REQUIRED):
                     continue
+                payloads = {f: z.read(f"stage2/{rid}/{f}") for f in REQUIRED}
+                bad = [f for f, raw in payloads.items() if not _is_valid_artifact_bytes(f, raw)]
+                if bad:
+                    stop(f"Lượt {rid} trong {name} có tệp hỏng hoặc rỗng: {', '.join(bad)}.")
+                target = results / "stage2" / rid
                 if _finished(rid):
-                    if z.read(f"stage2/{rid}/summary.json") != (results / "stage2" / rid / "summary.json").read_bytes():
-                        stop(f"Lượt {rid} có ở cả hai nơi nhưng khác nhau. Không gộp tự động, báo Thiên Bảo.")
+                    diff_files = [
+                        f for f in REQUIRED
+                        if _sha256_bytes(payloads[f]) != _sha256_bytes((target / f).read_bytes())
+                    ]
+                    if diff_files:
+                        stop(f"Lượt {rid} có ở cả hai nơi nhưng khác nhau ({', '.join(diff_files)}). Không gộp tự động, báo Thiên Bảo.")
                     continue
-                (results / "stage2" / rid).mkdir(parents=True, exist_ok=True)
-                for f in REQUIRED:
-                    (results / "stage2" / rid / f).write_bytes(z.read(f"stage2/{rid}/{f}"))
+                part = results / "stage2" / f"{rid}.tam"
+                if part.exists():
+                    shutil.rmtree(part)
+                part.mkdir(parents=True, exist_ok=True)
+                for f, raw in payloads.items():
+                    (part / f).write_bytes(raw)
+                if target.exists():
+                    shutil.rmtree(target)
+                part.rename(target)
                 added += 1
             for m in members:
                 if "/" not in m and m.startswith(("moi_truong_", "nhat_ky_")) and not (results / m).exists():
@@ -284,11 +380,12 @@ def cmd_merge(a: argparse.Namespace) -> None:
 
 
 def cmd_pack(a: argparse.Namespace) -> None:
-    """Kiểm tra toàn bộ rồi nén kết quả để gửi lại."""
+    """Kiểm tra toàn bộ rồi nén đúng danh sách whitelist kèm manifest.json để gửi lại."""
     from recsys.experiments.stage2 import stage2_configs
     from scripts.stage2_audit import audit_stage2, render_audit_markdown
     check_code()
     results = RUN_DIR / "results"
+    expected = _expected()
     rep = audit_stage2(results, expected_commit=LOCKED_COMMIT,
                        extra_configs=stage2_configs("2m", seeds=(0, 1, 2), star="all", k=0, eval_split="test"))
     (results / "stage2_audit.json").write_text(json.dumps(rep, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -296,13 +393,26 @@ def cmd_pack(a: argparse.Namespace) -> None:
     print(f"Kiểm tra: {rep['n_passed_runs']}/{rep['n_expected_runs']} lượt đạt, {rep['n_errors']} lỗi {rep['error_counts']}")
     if not rep["passed"] and not a.van_gui:
         stop(f"Chưa đạt, xem {results / 'stage2_audit.md'}. Muốn gửi phần đang có thì thêm --van-gui.")
-    out = REPO.parent / f"stage2_ket_qua_{sum(_finished(c.run_id) for c in _expected())}_luot.zip"
+    n_done = sum(_finished(c.run_id) for c in expected)
+    out = REPO.parent / f"stage2_ket_qua_{n_done}_luot.zip"
+    manifest_files: dict[str, dict[str, Any]] = {}
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        for cfg in _expected():
-            for f in sorted((results / "stage2" / cfg.run_id).glob("*")):
-                z.write(f, f"stage2/{cfg.run_id}/{f.name}")
-        for f in [*results.glob("moi_truong_*.json"), *results.glob("nhat_ky_*.txt"), *results.glob("stage2_audit.*")]:
-            z.write(f, f.name)
+        for cfg in expected:
+            run_dir = results / "stage2" / cfg.run_id
+            if not _is_valid_run_dir(run_dir):
+                continue
+            for fname in REQUIRED:
+                fpath = run_dir / fname
+                arcname = f"stage2/{cfg.run_id}/{fname}"
+                data = fpath.read_bytes()
+                z.writestr(arcname, data)
+                manifest_files[arcname] = {"size": len(data), "sha256": _sha256_bytes(data)}
+        for f in sorted([*results.glob("moi_truong_*.json"), *results.glob("nhat_ky_*.txt"), *results.glob("stage2_audit.*")]):
+            data = f.read_bytes()
+            z.writestr(f.name, data)
+            manifest_files[f.name] = {"size": len(data), "sha256": _sha256_bytes(data)}
+        manifest = {"locked_commit": LOCKED_COMMIT, "n_runs": n_done, "files": manifest_files}
+        z.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
     print(f"ĐÃ ĐÓNG GÓI: {out} ({out.stat().st_size / 1e6:.0f} MB). Gửi file này qua kênh riêng của nhóm.")
 
 

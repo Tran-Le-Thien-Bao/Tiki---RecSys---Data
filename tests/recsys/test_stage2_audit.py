@@ -51,13 +51,18 @@ def _write_valid_run(
         pu_data.update(extra_user_cols)
     pu_df = pd.DataFrame(pu_data)
     put_df = pd.DataFrame({"user_hash": pu_data["user_hash"], "hit_unpop@10": [hit_val] * n_users})
+    # Căn chỉnh denom/hits/hit_rate nhất quán với macro_hit_val
+    denom = max(n_users, 100) if abs(round(macro_hit_val * n_users) / n_users - macro_hit_val) > 1e-9 else n_users
+    total_hits = macro_hit_val * denom * 2.0
+    h0 = int(total_hits // 2)
+    h1 = int(round(total_hits - h0))
     pth_df = pd.DataFrame({
         "product_id": [100, 101],
         "group": ["unpopular", "mid"],
         "in_train_fit": [True, True],
-        "denom": [n_users, n_users],
-        "hits@10": [1, 2],
-        "hit_rate@10": [macro_hit_val, macro_hit_val],
+        "denom": [denom, denom],
+        "hits@10": [h0, h1],
+        "hit_rate@10": [h0 / denom, h1 / denom],
     })
 
     if "per_user.parquet" not in skip:
@@ -75,13 +80,14 @@ def _write_valid_run(
         "device": exp_dev,
         "mitigation_params": esar_params(cfg.mitigation),
         "git_commit": commit,
+        "t_val": 1_700_000_000,
         "n_eval_users": n_users,
         "n_fake_profiles": n_fake,
         "metrics": {
             "ndcg@10": ndcg_val,
             "recall@10": ndcg_val,
             "hit@10": hit_val,
-            "macro_hit@10": macro_hit_val,
+            "macro_hit@10": float((h0 + h1) / (2.0 * denom)),
         },
     }
     if summary_overrides:
@@ -150,6 +156,20 @@ def test_audit_passes_on_valid_runs(tmp_path: Path) -> None:
     ("wrong_fake_profiles", "fake_profiles_mismatch"),
     ("forbidden_col", "forbidden_columns"),
     ("extra_run", "extra_run"),
+    ("corrupt_per_user_targets", "parquet_read_error"),
+    ("empty_file", "empty_file"),
+    ("missing_run_id", "run_id_mismatch"),
+    ("forged_config", "config_mismatch"),
+    ("invalid_t_val", "invalid_t_val"),
+    ("duplicate_user_hash", "duplicate_user_hash"),
+    ("duplicate_target_id", "duplicate_target_id"),
+    ("target_rate_mismatch", "target_rate_mismatch"),
+    ("hit_mismatch", "hit_mismatch"),
+    ("user_targets_mismatch", "user_targets_mismatch"),
+    ("nan_in_per_target", "invalid_target_stats"),
+    ("nan_in_per_user", "non_finite_per_user"),
+    ("extra_file_in_run", "extra_file"),
+    ("extra_file_top", "extra_file"),
 ])
 def test_audit_catches_every_error_type(tmp_path: Path, case: str, expected_code: str) -> None:
     """Mỗi loại lỗi chặn đều bị phát hiện đúng mã lỗi."""
@@ -201,6 +221,59 @@ def test_audit_catches_every_error_type(tmp_path: Path, case: str, expected_code
     elif case == "extra_run":
         extra = RunConfig(stage="stage2", model="als", seed=9, eval_split="test")
         _write_valid_run(tmp_path, extra)
+    elif case == "corrupt_per_user_targets":
+        (tmp_path / "stage2" / c_mf.run_id / "per_user_targets.parquet").write_bytes(b"not-a-parquet")
+    elif case == "empty_file":
+        (tmp_path / "stage2" / c_mf.run_id / "per_user_targets.parquet").write_bytes(b"")
+    elif case == "missing_run_id":
+        p = tmp_path / "stage2" / c_mf.run_id / "summary.json"
+        s = json.loads(p.read_text(encoding="utf-8"))
+        s.pop("run_id")
+        p.write_text(json.dumps(s), encoding="utf-8")
+    elif case == "forged_config":
+        bad_cfg = {**c_mf.to_dict(), "seed": 99}
+        _write_valid_run(tmp_path, c_mf, summary_overrides={"config": bad_cfg})
+    elif case == "invalid_t_val":
+        _write_valid_run(tmp_path, c_mf, summary_overrides={"t_val": 0})
+    elif case == "duplicate_user_hash":
+        p = tmp_path / "stage2" / c_mf.run_id / "per_user.parquet"
+        df = pd.read_parquet(p)
+        df.loc[1, "user_hash"] = df.loc[0, "user_hash"]
+        df.to_parquet(p, index=False)
+    elif case == "duplicate_target_id":
+        p = tmp_path / "stage2" / c_mf.run_id / "per_target_hits.parquet"
+        df = pd.read_parquet(p)
+        df.loc[1, "product_id"] = df.loc[0, "product_id"]
+        df.to_parquet(p, index=False)
+    elif case == "target_rate_mismatch":
+        p = tmp_path / "stage2" / c_mf.run_id / "per_target_hits.parquet"
+        df = pd.read_parquet(p)
+        df.loc[0, "hit_rate@10"] = 0.99
+        df.to_parquet(p, index=False)
+    elif case == "hit_mismatch":
+        p = tmp_path / "stage2" / c_mf.run_id / "per_user.parquet"
+        df = pd.read_parquet(p)
+        df["hit@10"] = 0.0
+        df.to_parquet(p, index=False)
+    elif case == "user_targets_mismatch":
+        p = tmp_path / "stage2" / c_mf.run_id / "per_user_targets.parquet"
+        df = pd.read_parquet(p)
+        df.loc[0, "user_hash"] = "h_other"
+        df.to_parquet(p, index=False)
+    elif case == "nan_in_per_target":
+        p = tmp_path / "stage2" / c_mf.run_id / "per_target_hits.parquet"
+        df = pd.read_parquet(p)
+        df.loc[0, "hit_rate@10"] = float("nan")
+        df.to_parquet(p, index=False)
+    elif case == "nan_in_per_user":
+        p = tmp_path / "stage2" / c_mf.run_id / "per_user.parquet"
+        df = pd.read_parquet(p)
+        df.loc[0, "ndcg@10"] = float("nan")
+        df.to_parquet(p, index=False)
+    elif case == "extra_file_in_run":
+        (tmp_path / "stage2" / c_mf.run_id / "stray.txt").write_text("junk", encoding="utf-8")
+    elif case == "extra_file_top":
+        (tmp_path / "stage2" / "stray_top.txt").write_text("junk", encoding="utf-8")
 
     rep = stage2_audit.audit_stage2(
         root=tmp_path, eval_split="test", expected_commit=LOCKED_COMMIT,
@@ -212,13 +285,13 @@ def test_audit_catches_every_error_type(tmp_path: Path, case: str, expected_code
 
 def test_compare_run_dirs_reports_exact_max_diffs(tmp_path: Path) -> None:
     cfg = RunConfig(stage="stage2", model="popular", seed=0, eval_split="test")
-    dir_a = _write_valid_run(tmp_path / "a", cfg, ndcg_val=0.25, hit_val=0.10, macro_hit_val=0.15)
-    dir_b = _write_valid_run(tmp_path / "b", cfg, ndcg_val=0.25, hit_val=0.10, macro_hit_val=0.15)
+    dir_a = _write_valid_run(tmp_path / "a", cfg, n_users=100, ndcg_val=0.25, hit_val=0.10, macro_hit_val=0.15)
+    dir_b = _write_valid_run(tmp_path / "b", cfg, n_users=100, ndcg_val=0.25, hit_val=0.10, macro_hit_val=0.15)
 
     same = stage2_audit.compare_run_dirs(dir_a, dir_b)
     assert same["max_overall_diff"] == pytest.approx(0.0, abs=1e-12)
 
-    dir_c = _write_valid_run(tmp_path / "c", cfg, ndcg_val=0.26, hit_val=0.10, macro_hit_val=0.18)
+    dir_c = _write_valid_run(tmp_path / "c", cfg, n_users=100, ndcg_val=0.26, hit_val=0.10, macro_hit_val=0.18)
     # Đảo thứ tự dòng per_user ở dir_c để bảo đảm so theo khóa user_hash
     pu_c = pd.read_parquet(dir_c / "per_user.parquet").iloc[::-1].reset_index(drop=True)
     pu_c.to_parquet(dir_c / "per_user.parquet", index=False)
@@ -228,7 +301,8 @@ def test_compare_run_dirs_reports_exact_max_diffs(tmp_path: Path) -> None:
     assert diff["summary_metrics_max_diff"]["macro_hit@10"] == pytest.approx(0.03, abs=1e-9)
     assert diff["per_user_max_diff"]["ndcg@10"] == pytest.approx(0.01, abs=1e-9)
     assert diff["per_target_max_diff"]["hit_rate@10"] == pytest.approx(0.03, abs=1e-9)
-    assert diff["max_overall_diff"] == pytest.approx(0.03, abs=1e-9)
+    assert diff["per_target_max_diff"]["hits@10"] == pytest.approx(3.0, abs=1e-9)
+    assert diff["max_overall_diff"] == pytest.approx(3.0, abs=1e-9)
 
     # Lệch tập khóa user_hash phải báo ValueError
     dir_d = _write_valid_run(tmp_path / "d", cfg, n_users=8)
@@ -268,3 +342,27 @@ def test_cli_exit_code_nonzero_on_errors_and_writes_outputs(tmp_path: Path) -> N
     parsed = json.loads(out_json.read_text(encoding="utf-8"))
     assert parsed["passed"] is False
     assert "KHÔNG ĐẠT" in out_md.read_text(encoding="utf-8")
+
+
+def test_audit_requires_expected_commit_and_official_300_cli(tmp_path: Path) -> None:
+    """expected_commit=None bị từ chối fail-closed; CLI mặc định dùng LOCKED_COMMIT và ghi ở root/stage2_audit.*."""
+    cfgs = _sample_configs()
+    for c in cfgs:
+        _write_valid_run(tmp_path, c)
+
+    rep = stage2_audit.audit_stage2(
+        root=tmp_path, eval_split="test", expected_commit=None,
+        expected_configs=cfgs, n_real_users=N_REAL_USERS,
+    )
+    assert rep["passed"] is False
+    assert "missing_expected_commit" in rep["error_counts"]
+
+    code = stage2_audit.main(["--root", str(tmp_path), "--official-300"])
+    assert code == 1
+    out_json = tmp_path / "stage2_audit.json"
+    out_md = tmp_path / "stage2_audit.md"
+    assert out_json.exists() and out_md.exists()
+    assert not (tmp_path / "stage2" / "stage2_audit.json").exists()
+    parsed = json.loads(out_json.read_text(encoding="utf-8"))
+    assert parsed["expected_commit"] == stage2_audit.LOCKED_COMMIT
+    assert parsed["n_expected_runs"] == 300

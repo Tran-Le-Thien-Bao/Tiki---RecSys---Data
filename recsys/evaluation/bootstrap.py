@@ -19,7 +19,9 @@ class CI:
 
     @property
     def distinguishable(self) -> bool:
-        """Khoảng không chứa 0 → phân biệt được với 0."""
+        """Khoảng không chứa 0 → phân biệt được với 0. Trả False nếu rỗng hoặc không hữu hạn."""
+        if self.n <= 0 or not (np.isfinite(self.mean) and np.isfinite(self.lo) and np.isfinite(self.hi)):
+            return False
         return not (self.lo <= 0.0 <= self.hi)
 
     def to_dict(self) -> dict:

@@ -28,12 +28,23 @@ GROUPS: tuple[tuple[str, int, float], ...] = (("1–2", 1, 2), ("từ 3 trở l�
 
 
 def _ndcg_by_user(root: Path, model: str, mitigation: str | None, split: str, seeds: Sequence[int],
-                  star: str, k: int) -> pd.Series:
-    """NDCG@10 từng người, trung bình qua các seed; báo lỗi nếu lệch tập người giữa các seed."""
+                  star: str, k: int, *, expected_commit: str | None = None) -> pd.Series:
+    """NDCG@10 từng người, trung bình qua các seed; báo lỗi nếu lệch tập người, có NaN hoặc lệch commit."""
     cols = []
     for s in seeds:
         cfg = RunConfig(stage="stage2", model=model, star=star, k=k, seed=int(s), mitigation=mitigation, eval_split=split)
-        df = pd.read_parquet(root / "stage2" / cfg.run_id / "per_user.parquet", columns=["user_hash", "ndcg@10"])
+        run_dir = root / "stage2" / cfg.run_id
+        if expected_commit is not None:
+            sp = run_dir / "summary.json"
+            if not sp.exists():
+                raise FileNotFoundError(f"Thiếu summary.json trong {run_dir}")
+            actual = json.loads(sp.read_text(encoding="utf-8")).get("git_commit")
+            if actual != expected_commit:
+                raise ValueError(f"Lệch git_commit ở {cfg.run_id}: kỳ vọng {expected_commit!r}, thực tế {actual!r}")
+        df = pd.read_parquet(run_dir / "per_user.parquet", columns=["user_hash", "ndcg@10"])
+        vals = df["ndcg@10"].to_numpy(dtype=float)
+        if len(vals) == 0 or not np.isfinite(vals).all():
+            raise ValueError(f"per_user.parquet của {cfg.run_id} có ndcg@10 rỗng hoặc NaN/Inf")
         cols.append(df.set_index(df["user_hash"].astype(str))["ndcg@10"].astype(float))
     if any(set(c.index) != set(cols[0].index) or c.index.duplicated().any() for c in cols):
         raise ValueError(f"Lệch tập người giữa các seed của {mitigation or 'none'}")
@@ -42,23 +53,31 @@ def _ndcg_by_user(root: Path, model: str, mitigation: str | None, split: str, se
 
 def subgroup_costs(root: Path, train_counts: pd.Series, mitigations: Sequence[str], *, model: str = "mf_bce",
                    split: str = "test", seeds: Sequence[int] = (0, 1, 2), star: str = "all", k: int = 0,
+                   expected_commit: str | None = None,
                    n_boot: int = config.N_BOOTSTRAP) -> list[dict[str, Any]]:
     """Chi phí C_d = NDCG(M0) − NDCG(d) theo nhóm; `train_counts` có chỉ mục là mã băm người dùng."""
-    base = _ndcg_by_user(root, model, None, split, seeds, star, k)
+    base = _ndcg_by_user(root, model, None, split, seeds, star, k, expected_commit=expected_commit)
     counts = train_counts.reindex(base.index)
     if counts.isna().any():
         raise ValueError(f"{int(counts.isna().sum())} người đánh giá không có trong train gốc")
     rows: list[dict[str, Any]] = []
     for mit in mitigations:
-        d = _ndcg_by_user(root, model, mit, split, seeds, star, k)
+        d = _ndcg_by_user(root, model, mit, split, seeds, star, k, expected_commit=expected_commit)
         if set(d.index) != set(base.index):
             raise ValueError(f"Lệch tập người giữa M0 và {mit}")
         d = d.reindex(base.index)
         for name, lo, hi in GROUPS:
             m = ((counts >= lo) & (counts <= hi)).to_numpy()
             ci = paired_bootstrap(d.to_numpy()[m], base.to_numpy()[m], n_boot=n_boot)
-            rows.append({"mitigation": mit, "group": name, "n_users": int(m.sum()),
-                         "ndcg_m0": float(np.mean(base.to_numpy()[m])) if m.any() else None, "cost": ci.to_dict()})
+            rows.append({
+                "mitigation": mit,
+                "group": name,
+                "n_users": int(m.sum()),
+                "ndcg_m0": float(np.mean(base.to_numpy()[m])) if m.any() else None,
+                "cost": ci.to_dict(),
+                "exploratory": True,
+                "note": "nhóm rỗng" if not m.any() else "thăm dò, chưa hiệu chỉnh đa so sánh",
+            })
     return rows
 
 
@@ -80,12 +99,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--eval-split", choices=("val", "test"), default="test")
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     p.add_argument("--mitigations", nargs="+", default=["filter", "random_drop", "trust", "esar_v1", "rce", "tce"])
+    p.add_argument("--expected-commit", default=None)
     a = p.parse_args(argv)
     train = pd.read_parquet(config.SPLITS_DIR / "all_0core" / "train.parquet", columns=["user_id"])
     n = train["user_id"].value_counts()
     counts = pd.Series(n.to_numpy(), index=[hash_user(u) for u in n.index])
-    rows = subgroup_costs(a.root, counts, a.mitigations, split=a.eval_split, seeds=a.seeds)
+    rows = subgroup_costs(
+        a.root, counts, a.mitigations, split=a.eval_split, seeds=a.seeds, expected_commit=a.expected_commit,
+    )
     out = a.root / "stage2"
+    out.mkdir(parents=True, exist_ok=True)
     (out / "stage2b_subgroup.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
     (out / "stage2b_subgroup.md").write_text(render(rows, a.eval_split), encoding="utf-8")
     return 0

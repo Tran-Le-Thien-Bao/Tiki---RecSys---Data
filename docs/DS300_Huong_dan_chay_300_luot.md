@@ -33,7 +33,7 @@ Bạn chạy đúng danh sách đã khóa trong [DS300_Khoa_Stage2.md](DS300_Kho
 Mở PowerShell ở nơi muốn đặt thư mục:
 
 ```powershell
-git clone -b feat/B45-diagnostics https://github.com/Tran-Le-Thien-Bao/Tiki---RecSys---Data.git tiki-stage2
+git clone https://github.com/Tran-Le-Thien-Bao/Tiki---RecSys---Data.git tiki-stage2
 cd tiki-stage2
 python -m venv .venv
 .venv\Scripts\Activate.ps1
@@ -128,7 +128,7 @@ Nếu máy bạn đang chạy dở một seed mà muốn chuyển seed đó sang
 ```python
 from google.colab import drive; drive.mount('/content/drive')
 %cd /content
-!git clone -b feat/B45-diagnostics https://github.com/Tran-Le-Thien-Bao/Tiki---RecSys---Data.git tiki-stage2
+!git clone https://github.com/Tran-Le-Thien-Bao/Tiki---RecSys---Data.git tiki-stage2
 %cd tiki-stage2
 !pip install -q torch==2.8.0 --index-url https://download.pytorch.org/whl/cu126
 !pip install -q "numpy>=1.26,<2" pandas scipy pyarrow scikit-learn implicit threadpoolctl
@@ -163,3 +163,17 @@ python scripts/stage2_chay_chinh_thuc.py gop đường_dẫn_file_zip
 | `không đứng ở commit khóa` hoặc `đã bị sửa` | Báo Thiên Bảo, không tự sửa |
 | `Máy hoặc thư viện khác lần chạy trước` | Quay lại đúng máy và môi trường ban đầu |
 | PowerShell chặn `Activate.ps1` | Chạy `Set-ExecutionPolicy -Scope Process Bypass` trong cửa sổ đó rồi thử lại |
+
+## 8. Lệnh kiểm toán và tổng hợp sau khi nhận đủ 300 lượt
+
+Sau khi giải nén `stage2_ket_qua_300_luot.zip` vào `results/` của repo chính (trên nhánh `main` đã có bản vá tooling), chạy lần lượt:
+
+```powershell
+python scripts/stage2_audit.py --root results --official-300
+python -m recsys.experiments.stage2_report --root results --official --expected-commit f64702be47a78904669279d9865187b28a1b2c16
+python -m recsys.experiments.stage2b_report --root results --eval-split test --seeds 0 1 2 --attacks observed bandwagon --levels 0.01 0.03 0.05 --mitigations filter random_drop trust esar_v1 rce tce --expected-commit f64702be47a78904669279d9865187b28a1b2c16
+python -m recsys.experiments.stage2b_report --root results --eval-split test --seeds 0 1 2 --attacks mech_random --levels 0.01 0.03 0.05 --mitigations filter trust esar_v1 esar_v2 esar_m5 esar_m6 --name stage2m --expected-commit f64702be47a78904669279d9865187b28a1b2c16
+python scripts/stage2_subgroup.py --root results --eval-split test --seeds 0 1 2 --mitigations filter random_drop trust esar_v1 rce tce --expected-commit f64702be47a78904669279d9865187b28a1b2c16
+```
+
+Mọi lệnh trên đều **fail-closed** (mã thoát khác 0 nếu thiếu lượt, lệch commit hoặc có `NaN`). Riêng `stage2_audit.json`/`.md` được ghi trực tiếp tại `results/stage2_audit.*`.
