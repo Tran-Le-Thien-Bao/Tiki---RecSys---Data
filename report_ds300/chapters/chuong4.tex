@@ -133,8 +133,8 @@ Nhóm gán nhãn thủ công trên mẫu phân tầng các \emph{bản ghi đán
 
 Ba nhận xét rút ra từ Bảng~\ref{tab:b1_e1}:
 \begin{itemize}
-    \item Tỷ lệ nghi nhiễu trên mẫu của cả ba cờ quy tắc đều thấp: \texttt{dup\_content} đạt $0/100$ ($0,000$) do chủ yếu bắt trúng những lời khen ngắn, phổ biến được nhiều khách hàng viết giống nhau; \texttt{promo} đạt $13/100$ ($0,130$); riêng \texttt{burst} có $70/100$ dòng có trường bình luận hoàn toàn rỗng (\texttt{content = ""}, chỉ có tiêu đề mặc định theo mức sao) nên người gán nhãn không đủ căn cứ phân loại và để trống, chỉ còn $30$ dòng có bình luận gán nhãn được với $1/30$ nhãn nghi nhiễu ($0,033$, KTC Wilson $95\%$ là $[0,6\%;\; 16,7\%]$). Việc chỉ gán nhãn được trên tập con có bình luận văn bản có thể tạo sai lệch chọn mẫu đối với ước lượng $\lambda_{\text{burst}}$.
-    \item Ở góc độ thời gian, có $64/230$ nhãn hợp lệ ($27,83\%$) gắn với đánh giá đăng từ $t_{\text{val}}$ trở đi (số nhãn hợp lệ trước $t_{\text{val}}$ tương ứng là $66$, $79$ và $21$, với tỷ lệ nhãn $1$ trước mốc là $0,000$; $0,127$ và $0,048$). Để tuân thủ nguyên tắc không điều chỉnh tham số hồi tố, bộ hệ số $\lambda = (0,000;\; 0,130;\; 0,033)$ được giữ nguyên cho toàn bộ Giai đoạn~2. Như phân định tại Bảng~\ref{tab:phu-thuoc-lambda}, hạn chế thời gian này chỉ liên quan đến nhóm biện pháp dùng $\lambda_k$ (M2--M6), không tác động tới M0, M1, \texttt{random\_drop}, R-CE hay T-CE.
+    \item Tỷ lệ nghi nhiễu trên mẫu của cả ba cờ quy tắc đều thấp: \texttt{dup\_content} đạt $0/100$ ($0,000$) do chủ yếu bắt trúng những lời khen ngắn, phổ biến được nhiều khách hàng viết giống nhau; \texttt{promo} đạt $13/100$ ($0,130$); riêng \texttt{burst} có $70/100$ dòng có trường bình luận hoàn toàn rỗng (\texttt{content = ""}, chỉ có tiêu đề ngắn trùng với tiêu đề phổ biến nhất ở cùng mức sao) nên người gán nhãn không đủ căn cứ phân loại và để trống, chỉ còn $30$ dòng có bình luận gán nhãn được với $1/30$ nhãn nghi nhiễu ($0,033$, KTC Wilson $95\%$ là $[0,6\%;\; 16,7\%]$). Việc chỉ gán nhãn được trên tập con có bình luận văn bản có thể tạo sai lệch chọn mẫu đối với ước lượng $\lambda_{\text{burst}}$.
+    \item Ở góc độ thời gian, có $64/230$ nhãn hợp lệ ($27,83\%$) gắn với đánh giá đăng từ $t_{\text{val}}$ trở đi (số nhãn hợp lệ trước $t_{\text{val}}$ tương ứng là $66$, $79$ và $21$, với tỷ lệ nhãn $1$ trước mốc là $0,000$; $0,127$ và $0,048$). Để tuân thủ nguyên tắc không điều chỉnh tham số hồi tố, bộ hệ số $\lambda = (0,000;\; 0,130;\; 0,033)$ được giữ nguyên cho toàn bộ Giai đoạn~2. Như phân định tại Bảng~\ref{tab:phu-thuoc-lambda}, hạn chế thời gian này chỉ tác động trực tiếp đến trọng số của M2--M6; M0, M1, \texttt{random\_drop}, R-CE và T-CE không dùng $\lambda_k$. Phép chẩn đoán B4.5 cũng dùng $\lambda_k$ nên có thể chịu ảnh hưởng gián tiếp.
     \item Trong toàn bộ bước chẩn đoán B4.5 và huấn luyện Giai đoạn~2, trạng thái kích hoạt của ba cờ luôn được tính chặt trên cửa sổ \texttt{created\_at} $< t_{\text{val}}$ qua hàm \texttt{train\_window}, tách biệt rò rỉ đặc trưng tương tác với giới hạn thời gian của tham số $\lambda_k$.
 \end{itemize}
 
@@ -160,9 +160,9 @@ Trên toàn kỳ dữ liệu ($347.901$ cặp), số cặp kích hoạt từng c
  & ALS     & $0,0176$ & $0,0167$ & $-0,92\;[-2,50;\; +0,58]$ & $0,342\;[0,337;\; 0,348]$ \\
 \midrule
 \multirow{3}{*}{\texttt{all\_2core}}
- & Popular & $0,0089$ & $0,0084$ & $-0,53\;[-1,16;\; +0,07]$ & $0,818$ \\
- & ItemKNN & $0,0328$ & $0,0323$ & $-0,45\;[-1,47;\; +0,58]$ & $0,874$ \\
- & ALS     & $0,0290$ & $0,0281$ & $-0,84\;[-3,00;\; +1,36]$ & $0,451$ \\
+ & Popular & $0,0089$ & $0,0084$ & $-0,53\;[-1,16;\; +0,07]$ & $0,818\;[0,817;\; 0,819]$ \\
+ & ItemKNN & $0,0328$ & $0,0323$ & $-0,45\;[-1,47;\; +0,58]$ & $0,874\;[0,869;\; 0,880]$ \\
+ & ALS     & $0,0290$ & $0,0281$ & $-0,84\;[-3,00;\; +1,36]$ & $0,451\;[0,445;\; 0,457]$ \\
 \bottomrule
 \end{tabular}%
 }
@@ -177,9 +177,11 @@ Trên toàn kỳ dữ liệu ($347.901$ cặp), số cặp kích hoạt từng c
 
 Hai kiểm tra đối chứng bổ sung giúp giải thích Bảng~\ref{tab:pilot_rq3}:
 \begin{enumerate}
-    \item \textbf{Phân tách nhiễu theo seed của ALS:} Dù Jaccard@10 của ALS giảm xuống $0,342$ trên \texttt{all\_0core} và $0,451$ trên \texttt{all\_2core}, khi chỉ đổi seed từ $0$ sang $1$ trên cùng dữ liệu gốc không lọc, Jaccard@10 của ALS đã là $0,362$ (\texttt{all\_0core}) và $0,409$ (\texttt{all\_2core}), kèm $\Delta$NDCG@10 $= -3,33\;[-5,80;\; -1,01]\times 10^{-3}$ trên \texttt{all\_2core}. Như vậy, độ nhạy lớn về thứ hạng của ALS chủ yếu bắt nguồn từ sự bất ổn nội tại theo khởi tạo ngẫu nhiên; về mặt NDCG@10 trước/sau lọc, khoảng tin cậy 95\% của ALS đều chứa $0$, tức \emph{chưa thấy khác biệt rõ}.
+    \item \textbf{Phân tách nhiễu theo seed của ALS:} Dù Jaccard@10 của ALS giảm xuống $0,342$ trên \texttt{all\_0core} và $0,451$ trên \texttt{all\_2core}, khi chỉ đổi seed từ $0$ sang $1$ trên cùng dữ liệu gốc không lọc, Jaccard@10 của ALS đã là $0,362$ (\texttt{all\_0core}) và $0,409$ (\texttt{all\_2core}), kèm $\Delta$NDCG@10 $= -3,33\;[-5,80;\; -1,01]\times 10^{-3}$ trên \texttt{all\_2core}. Như vậy, mức thay đổi danh sách của ALS khi lọc gần với mức thay đổi khi chỉ đổi seed. Một giả thuyết là phần lớn thay đổi này đến từ khởi tạo ngẫu nhiên, nhưng phép đối chứng chỉ dùng một cặp seed nên chưa tách được hai nguồn. Về mặt NDCG@10 trước/sau lọc, khoảng tin cậy 95\% của ALS đều chứa $0$, tức \emph{chưa thấy khác biệt rõ}.
     \item \textbf{Người dùng mất lịch sử huấn luyện.} Trên \texttt{all\_0core}, việc lọc cứng làm $968$ người dùng mất toàn bộ lịch sử huấn luyện, trong đó có $25$ người xuất hiện ở tập xác thực. Khi loại riêng $25$ người này ra khỏi phép tính đối chứng cho ItemKNN, mô hình vẫn có $\Delta$NDCG@10 $= -0,75\;[-1,45;\; -0,12]\times 10^{-3}$ (Jaccard@10 $= 0,896$), cho thấy mức giảm NDCG@10 của ItemKNN không chỉ do nhóm mất hết lịch sử gây ra. Về mức độ trùng lặp danh sách Top-10 trước và sau lọc, trung bình, Popular giữ $9,04/10$ và ItemKNN giữ $9,34/10$ sản phẩm chung.
 \end{enumerate}
+
+\textbf{Phân tích hậu nghiệm về cách loại lịch sử.} Pilot chỉ loại những sản phẩm còn trong lịch sử sau khi lọc, nên một sản phẩm vừa bị lọc có thể được gợi ý lại cho chính người dùng đó. Các lượt chính thức ở Giai đoạn~2 loại theo lịch sử huấn luyện gốc nên không có hạn chế này. Sau khi đã có kết quả, nhóm đo lại Pilot và chỉ đổi cách loại lịch sử (\path{scripts/pilot_history_check.py}, kết quả lưu tại \path{results/pilot/pilot_history_check.json}). Với mỗi mô hình, hiện tượng gợi ý lại xảy ra ở nhiều nhất $11$ trong $6.447$ người dùng trên \texttt{all\_0core} và $13$ trong $3.206$ người dùng trên \texttt{all\_2core}. Khi loại theo lịch sử gốc, $\Delta$NDCG@10 của ItemKNN là $-0,76\;[-1,44;\; -0,18] \times 10^{-3}$ trên \texttt{all\_0core} và $-0,33\;[-1,34;\; +0,67] \times 10^{-3}$ trên \texttt{all\_2core}. Với Popular và ALS, ước lượng thay đổi dưới $0,03 \times 10^{-3}$. Vị trí của cả sáu KTC so với $0$ không đổi. Bảng~\ref{tab:pilot_rq3} giữ nguyên kết quả Pilot ban đầu.
 
 Dựa trên bằng chứng rõ rệt trên Popular ($\Delta\text{NDCG@10} = -0,87\;[-1,26;\; -0,50]\times 10^{-3}$) và ItemKNN ($\Delta\text{NDCG@10} = -0,82\;[-1,51;\; -0,23]\times 10^{-3}$) ở \texttt{all\_0core}, nhóm quyết định \textbf{giữ câu hỏi RQ3} và mở rộng kiểm chứng chính thức kèm đối chứng loại ngẫu nhiên (\texttt{random\_drop}) trong Giai đoạn 2b.
 
@@ -433,7 +435,7 @@ Popular & $0,00$ / $0,00$ & $0,00$ / $0,00$ & $0,00$ / $0,00$ & $0,00$ / $0,00$ 
 \ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
 \end{table}
 
-ItemKNN vẫn dẫn đầu ở cả bốn kịch bản. Thứ hạng biến động nhiều nhất dưới \texttt{bandwagon}, khi MF-BCE từ hạng tư lên hạng hai. Trong $24$ đối sánh NDCG@10, ba KTC nằm hoàn toàn phía trên $0$ và không KTC nào nằm hoàn toàn phía dưới $0$. Các đối sánh này mang tính thăm dò và chưa hiệu chỉnh đa so sánh.
+ItemKNN vẫn dẫn đầu ở cả bốn kịch bản. Thứ hạng biến động nhiều nhất dưới \texttt{bandwagon}, khi MF-BCE từ hạng tư lên hạng hai. Trong $24$ đối sánh NDCG@10, ba KTC nằm hoàn toàn phía trên $0$ và không KTC nào nằm hoàn toàn phía dưới $0$. Các đối sánh này mang tính thăm dò và chưa hiệu chỉnh đa so sánh. Bảng~\ref{tab:app-t4-ktc} ở Phụ lục~\ref{app:phan-tich-bo-sung} ghi đủ $24$ KTC.
 \begin{table}[htbp]
 \centering
 \caption{T4. $\Delta$NDCG@10 khi chèn $5\%$. Dấu $*$ chỉ KTC $95\%$ không chứa $0$. Dòng cuối so thứ hạng sáu mô hình với thứ hạng sạch trên thang gốc.}
@@ -624,7 +626,7 @@ Trong $36$ đối sánh, năm KTC nằm hoàn toàn dưới $0$ và không KTC n
 
 \subsection{Thí nghiệm cơ chế 2m trên hồ sơ có tín hiệu}
 
-Trên \texttt{mech\_random}, nhóm giữ hai sản phẩm trong mỗi hồ sơ và tạo tín hiệu quảng bá hoặc đánh giá lặp trên mục tiêu. Phần này dùng lại các lượt sạch của M0--M3. Kết quả được trình bày riêng vì cách tạo hồ sơ đã thay đổi điều kiện kích hoạt cờ.
+Trên \texttt{mech\_random}, nhóm giữ hai sản phẩm trong mỗi hồ sơ và tạo tín hiệu quảng bá hoặc đánh giá lặp trên mục tiêu. Phần này dùng lại các lượt sạch của M0--M3. Kết quả được trình bày riêng vì cách tạo hồ sơ đã thay đổi điều kiện kích hoạt cờ. KTC của chi phí sạch $C$ nằm ở Bảng~\ref{tab:app-2m-chi-phi}, Phụ lục~\ref{app:phan-tich-bo-sung}.
 \begin{table}[htbp]
 \centering
 \caption{T7a. Chi phí sạch $C$, mức đẩy hạng $L$ và lợi ích $B$ [KTC $95\%$] trên kịch bản cơ chế, cùng thang nhân $1.000$.}
@@ -647,7 +649,7 @@ M6 & $-0,0728$ & $1,222$ & $0,010\;[-0,035;\, 0,055]$ & $8,762$ & $-0,185\;[-0,2
 \ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
 \end{table}
 
-M1 đưa mức đẩy hạng về gần $0$ ở cả ba mức vì mọi cặp mục tiêu chèn đều được dựng để bật cờ. Bốn biện pháp trọng số M2, M4, M5 và M6 cho kết quả ngược lại: ở mức $3\%$ và $5\%$, cả tám KTC của $B$ nằm dưới $0$ và cả ba seed đều âm. Tại $5\%$, $B$ là $-0,270\;[-0,481;\, -0,045]$ với M2, $-0,310\;[-0,491;\, -0,125]$ với M4, $-0,280\;[-0,461;\, -0,095]$ với M5 và $-0,295\;[-0,471;\, -0,115]$ với M6. Như vậy, ở hai mức này, bốn biện pháp kém hơn việc không phòng thủ về mức đẩy hạng. Độ lớn chỉ khoảng $0,02$--$0,03$ điểm phần trăm, chưa tới $3\%$ mức đẩy hạng của M0. Với M3, KTC của $B$ chứa $0$ ở cả ba mức; ở mức $1\%$, M2, M4, M5 và M6 cũng vậy. Các so sánh với M0 ở đây mang tính thăm dò.
+M1 đưa mức đẩy hạng về gần $0$ ở cả ba mức vì mọi cặp mục tiêu chèn đều được dựng để bật cờ. Bốn biện pháp trọng số M2, M4, M5 và M6 cho kết quả ngược lại: ở mức $3\%$ và $5\%$, cả tám KTC của $B$ nằm dưới $0$ và cả ba seed đều âm. Tại $5\%$, ước lượng $B$ nằm từ $-0,310$ (M4) đến $-0,270$ (M2); KTC của từng biện pháp ở Bảng~\ref{tab:stage2m_mech}. Như vậy, ở hai mức này, bốn biện pháp kém hơn việc không phòng thủ về mức đẩy hạng. Độ lớn chỉ khoảng $0,02$--$0,03$ điểm phần trăm, chưa tới $3\%$ mức đẩy hạng của M0. Với M3, KTC của $B$ chứa $0$ ở cả ba mức; ở mức $1\%$, M2, M4, M5 và M6 cũng vậy. Các so sánh với M0 ở đây mang tính thăm dò.
 
 M4 chỉ được coi là tốt hơn một đối chứng nếu KTC $95\%$ của chênh lệch lợi ích nằm hoàn toàn trên $0$ và chi phí sạch không cao hơn rõ. M5 và M6 khớp tổng ngân sách phạt với M4 trong từng điều kiện. Chi phí sạch của mỗi cặp đối sánh dùng chung cho cả ba mức chèn.
 \begin{table}[htbp]

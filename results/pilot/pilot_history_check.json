@@ -1,0 +1,238 @@
+{
+  "loai_phan_tich": "hậu nghiệm, không thay kết quả Pilot trong pilot_summary.json",
+  "eval_split": "val",
+  "seed": 0,
+  "t_val": 1699293264,
+  "configs": {
+    "all_0core": {
+      "n_users": 6447,
+      "train_pairs": 278320,
+      "train_pairs_removed": 2234,
+      "models": {
+        "popular": {
+          "loai_lich_su_sau_loc": {
+            "delta_ndcg@10": {
+              "mean": -0.0008733811008055144,
+              "lo": -0.0012593597846540657,
+              "hi": -0.0004983003778737461,
+              "n": 6447,
+              "distinguishable": true
+            },
+            "jaccard@10": {
+              "mean": 0.8260219693444448,
+              "lo": 0.825203406799498,
+              "hi": 0.8268962308050256,
+              "n": 6447,
+              "distinguishable": true
+            },
+            "users_with_seen_item_in_top10": 0
+          },
+          "loai_lich_su_goc": {
+            "delta_ndcg@10": {
+              "mean": -0.0008733811008055144,
+              "lo": -0.0012593597846540657,
+              "hi": -0.0004983003778737461,
+              "n": 6447,
+              "distinguishable": true
+            },
+            "jaccard@10": {
+              "mean": 0.8260219693444448,
+              "lo": 0.825203406799498,
+              "hi": 0.8268962308050256,
+              "n": 6447,
+              "distinguishable": true
+            },
+            "users_with_seen_item_in_top10": 0
+          }
+        },
+        "itemknn": {
+          "loai_lich_su_sau_loc": {
+            "delta_ndcg@10": {
+              "mean": -0.0008211297365938874,
+              "lo": -0.0015088164147731232,
+              "hi": -0.00022738454683626194,
+              "n": 6447,
+              "distinguishable": true
+            },
+            "jaccard@10": {
+              "mean": 0.8921894430461308,
+              "lo": 0.8885942495193577,
+              "hi": 0.895636275782191,
+              "n": 6447,
+              "distinguishable": true
+            },
+            "users_with_seen_item_in_top10": 10
+          },
+          "loai_lich_su_goc": {
+            "delta_ndcg@10": {
+              "mean": -0.0007626795818908992,
+              "lo": -0.0014403533859273512,
+              "hi": -0.00017911537866961312,
+              "n": 6447,
+              "distinguishable": true
+            },
+            "jaccard@10": {
+              "mean": 0.8923107249400565,
+              "lo": 0.8886826419626074,
+              "hi": 0.8957450943405154,
+              "n": 6447,
+              "distinguishable": true
+            },
+            "users_with_seen_item_in_top10": 0
+          }
+        },
+        "als": {
+          "loai_lich_su_sau_loc": {
+            "delta_ndcg@10": {
+              "mean": -0.0009164683530068085,
+              "lo": -0.0025039981149385542,
+              "hi": 0.0005807329870766375,
+              "n": 6447,
+              "distinguishable": false
+            },
+            "jaccard@10": {
+              "mean": 0.3424661828268085,
+              "lo": 0.33738196561788275,
+              "hi": 0.3476426733019367,
+              "n": 6447,
+              "distinguishable": true
+            },
+            "users_with_seen_item_in_top10": 11
+          },
+          "loai_lich_su_goc": {
+            "delta_ndcg@10": {
+              "mean": -0.0009159755658992565,
+              "lo": -0.002503948836227799,
+              "hi": 0.0005807453067543263,
+              "n": 6447,
+              "distinguishable": false
+            },
+            "jaccard@10": {
+              "mean": 0.3424661828268085,
+              "lo": 0.33738196561788275,
+              "hi": 0.3476426733019367,
+              "n": 6447,
+              "distinguishable": true
+            },
+            "users_with_seen_item_in_top10": 0
+          }
+        }
+      }
+    },
+    "all_2core": {
+      "n_users": 3206,
+      "train_pairs": 121541,
+      "train_pairs_removed": 1321,
+      "models": {
+        "popular": {
+          "loai_lich_su_sau_loc": {
+            "delta_ndcg@10": {
+              "mean": -0.0005274666171662223,
+              "lo": -0.0011592778381802943,
+              "hi": 6.539826470391151e-05,
+              "n": 3206,
+              "distinguishable": false
+            },
+            "jaccard@10": {
+              "mean": 0.8180095014156149,
+              "lo": 0.817196631607112,
+              "hi": 0.8188415114725159,
+              "n": 3206,
+              "distinguishable": true
+            },
+            "users_with_seen_item_in_top10": 3
+          },
+          "loai_lich_su_goc": {
+            "delta_ndcg@10": {
+              "mean": -0.0005257800800243621,
+              "lo": -0.0011575913010384341,
+              "hi": 6.632205725782659e-05,
+              "n": 3206,
+              "distinguishable": false
+            },
+            "jaccard@10": {
+              "mean": 0.8180967504111609,
+              "lo": 0.8173311404752455,
+              "hi": 0.8189190721941814,
+              "n": 3206,
+              "distinguishable": true
+            },
+            "users_with_seen_item_in_top10": 0
+          }
+        },
+        "itemknn": {
+          "loai_lich_su_sau_loc": {
+            "delta_ndcg@10": {
+              "mean": -0.0004512380104340942,
+              "lo": -0.0014671942785559307,
+              "hi": 0.0005816685794471271,
+              "n": 3206,
+              "distinguishable": false
+            },
+            "jaccard@10": {
+              "mean": 0.8740038618251681,
+              "lo": 0.8689308756306118,
+              "hi": 0.8795877175295712,
+              "n": 3206,
+              "distinguishable": true
+            },
+            "users_with_seen_item_in_top10": 11
+          },
+          "loai_lich_su_goc": {
+            "delta_ndcg@10": {
+              "mean": -0.0003320130617606793,
+              "lo": -0.0013441827622011284,
+              "hi": 0.0006711798694041587,
+              "n": 3206,
+              "distinguishable": false
+            },
+            "jaccard@10": {
+              "mean": 0.8741456674098933,
+              "lo": 0.8690930846801093,
+              "hi": 0.8796736189542997,
+              "n": 3206,
+              "distinguishable": true
+            },
+            "users_with_seen_item_in_top10": 0
+          }
+        },
+        "als": {
+          "loai_lich_su_sau_loc": {
+            "delta_ndcg@10": {
+              "mean": -0.0008370250297838947,
+              "lo": -0.002998620739718748,
+              "hi": 0.0013638980551958354,
+              "n": 3206,
+              "distinguishable": false
+            },
+            "jaccard@10": {
+              "mean": 0.45137630371489484,
+              "lo": 0.44513825833921045,
+              "hi": 0.45740868158649417,
+              "n": 3206,
+              "distinguishable": true
+            },
+            "users_with_seen_item_in_top10": 13
+          },
+          "loai_lich_su_goc": {
+            "delta_ndcg@10": {
+              "mean": -0.0008154019973676105,
+              "lo": -0.0029564899443484927,
+              "hi": 0.0013963191129462457,
+              "n": 3206,
+              "distinguishable": false
+            },
+            "jaccard@10": {
+              "mean": 0.4514060099205212,
+              "lo": 0.4451668705270759,
+              "hi": 0.4574391304472612,
+              "n": 3206,
+              "distinguishable": true
+            },
+            "users_with_seen_item_in_top10": 0
+          }
+        }
+      }
+    }
+  }
+}
