@@ -56,7 +56,8 @@ _MIT_LABELS: dict[str, str] = {
     "esar_m6": "M6 (Nội suy cố định)",
 }
 
-_PALETTE: tuple[str, ...] = ("#14213D", "#0F7C8C", "#F2A65A")
+# Sáu màu cho sáu biện pháp ở H7, không lặp lại; phân biệt được cả khi mù màu đỏ-lục.
+_PALETTE: tuple[str, ...] = ("#257DE0", "#A33B00", "#00B894", "#4F33B8", "#F2A600", "#C64BB0")
 _MARKERS: tuple[str, ...] = ("o", "s", "^", "D", "v", "P", "X", "*")
 
 
@@ -751,9 +752,12 @@ def plot_h7(report: dict[str, Any], out_path: Path) -> bool:
                 color = _PALETTE[idx % len(_PALETTE)]
                 marker = _MARKERS[idx % len(_MARKERS)]
                 label = _MIT_LABELS.get(mit, mit)
+                # M2 và M3 gần như trùng vị trí: M2 vẽ rỗng và to hơn để vẫn thấy cả hai
+                hollow = mit == "trust"
                 ax.errorbar(
                     x, y, xerr=xerr, yerr=yerr, fmt=marker, color=color,
-                    ecolor=color, elinewidth=1.4, capsize=3.5, markersize=7, label=label,
+                    ecolor=color, elinewidth=1.4, capsize=3.5, label=label,
+                    markersize=12 if hollow else 7, markerfacecolor="none" if hollow else color,
                 )
 
             ax.set_title(f"{atk} (mức {lvl * 100:.0f}%)", color="#14213D", fontweight="bold")

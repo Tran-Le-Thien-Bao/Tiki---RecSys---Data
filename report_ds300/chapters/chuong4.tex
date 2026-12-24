@@ -353,7 +353,7 @@ Popular & Sạch & $1,71$ & $3,73$ & $0,00$ & $0,000\;[0,000;\, 0,000]$ \\
 \ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
 \end{table}
 
-Kết quả trung tâm thể hiện rõ trên MF-BCE ở kịch bản \texttt{observed} $5\%$: tỷ lệ người dùng thấy ít nhất một mục tiêu (\texttt{hit@10}) tăng thêm $29,59$ điểm phần trăm (từ $0,01\%$ lên $29,60\%$), còn tỷ lệ xuất hiện trung bình theo từng sản phẩm mục tiêu (\texttt{macro\_hit@10}) tăng $1,80$ điểm phần trăm ($+17,970 \times 10^{-3}$, KTC $95\%$ $[+17,034;\, +19,017] \times 10^{-3}$), trong khi $\Delta$NDCG@10 chỉ là $+0,993 \times 10^{-3}$ (tức $+0,0010$ trên thang gốc, KTC $95\%$ $[-0,0005;\, +0,0024]$ chứa $0$). Hai thước đo Hit cũng không được gộp làm một: ở ItemKNN với \texttt{random} $5\%$, chúng thậm chí biến thiên ngược chiều nhau khi \texttt{hit@10} giảm $0,69$ điểm phần trăm ($-6,91 \times 10^{-3}$) nhưng \texttt{macro\_hit@10} lại tăng $0,13$ điểm phần trăm ($+1,292 \times 10^{-3}$) do số người chạm mục tiêu giảm nhưng một số mục tiêu xuất hiện tập trung hơn. Ngoài ra, chênh lệch nhỏ giữa \texttt{average} và \texttt{observed} trên cùng mô hình phản ánh đồng thời luồng ngẫu nhiên chọn đệm riêng, phân bố thời gian và văn bản, không quy riêng cho nội dung.
+Kết quả trung tâm thể hiện rõ trên MF-BCE ở kịch bản \texttt{observed} $5\%$: tỷ lệ người dùng thấy ít nhất một mục tiêu (\texttt{hit@10}) tăng thêm $29,59$ điểm phần trăm (từ $0,01\%$ lên $29,60\%$), còn tỷ lệ xuất hiện trung bình theo từng sản phẩm mục tiêu (\texttt{macro\_hit@10}) tăng $1,80$ điểm phần trăm ($+17,970 \times 10^{-3}$, KTC $95\%$ $[+17,034;\, +19,017] \times 10^{-3}$), trong khi $\Delta$NDCG@10 chỉ là $+0,993 \times 10^{-3}$ (tức $+0,0010$ trên thang gốc, KTC $95\%$ $[-0,0005;\, +0,0024]$ chứa $0$). Hai thước đo Hit cũng không được gộp làm một: ở ItemKNN với \texttt{random} $5\%$, chúng thậm chí biến thiên ngược chiều nhau khi \texttt{hit@10} giảm $0,69$ điểm phần trăm ($-6,91 \times 10^{-3}$) nhưng \texttt{macro\_hit@10} lại tăng $0,13$ điểm phần trăm ($+1,292 \times 10^{-3}$) vì ít người thấy mục tiêu hơn nhưng mỗi người đó thấy nhiều mục tiêu hơn (gộp ba seed, trung bình $1,01$ mục tiêu mỗi người ở điều kiện sạch và $2,02$ khi có chèn). Ngoài ra, chênh lệch nhỏ giữa \texttt{average} và \texttt{observed} trên cùng mô hình phản ánh đồng thời luồng ngẫu nhiên chọn đệm riêng, phân bố thời gian và văn bản, không quy riêng cho nội dung.
 
 \begin{table}[htbp]
 \centering
@@ -520,35 +520,37 @@ T-CE & $-0,014\;[-0,752;\, 0,809]$ & $0,106\;[-0,618;\, 0,829]$ & $-0,250\;[-1,9
 M1 loại đúng $100\%$ các cặp chèn trong \texttt{observed} ở cả ba mức ($3.966/3.966$ ở $1\%$, $11.900/11.900$ ở $3\%$ và $19.834/19.834$ ở $5\%$) do bộ sinh gán mẫu câu lặp lại khớp cờ \texttt{dup\_content}, đồng thời luôn loại thêm $6.999/278.320$ cặp gốc ($2,51\%$), nâng tổng số cặp bị loại ở mức $5\%$ lên $26.833$ cặp. Ngược lại, trong \texttt{bandwagon}, $0\%$ cặp chèn bật cờ nên M1 chỉ loại $6.999$ cặp gốc và giữ nguyên toàn bộ hồ sơ chèn. Hai kịch bản này cho phép đối chiếu tác động của cùng một quy tắc lọc cứng khi dấu hiệu của bộ sinh khớp hoàn toàn hoặc vắng mặt hoàn toàn.
 \begin{table}[htbp]
 \centering
-\caption{T6b. Mức đẩy hạng $L$ và lợi ích $B$ của sáu biện pháp so với M0. Lợi ích âm cho biết mục tiêu tăng hiện diện nhiều hơn so với M0.}
+\caption{T6b. Mức đẩy hạng $L$ và lợi ích $B$ [KTC $95\%$] của sáu biện pháp so với M0. Lợi ích âm cho biết mục tiêu tăng hiện diện nhiều hơn so với M0.}
 \label{tab:t6b}
 \small
-\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.08}
 \sbox{\DSresultbox}{\begin{tabular}{@{}llrrrrrr@{}}
 \toprule
-Kiểu & Biện pháp & $L$ 1\% & $B$ 1\% & $L$ 3\% & $B$ 3\% & $L$ 5\% & $B$ 5\% \\
+Kiểu & Biện pháp & $L$ 1\% & $B$ 1\% [KTC] & $L$ 3\% & $B$ 3\% [KTC] & $L$ 5\% & $B$ 5\% [KTC] \\
 \midrule
-observed & M0 & $1,497$ & $0,000$ & $8,882$ & $0,000$ & $17,970$ & $0,000$ \\
- & M1 & $0,000$ & $1,497$ & $0,000$ & $8,882$ & $0,000$ & $17,970$ \\
- & Ngẫu nhiên & $1,327$ & $0,170$ & $8,767$ & $0,115$ & $16,588$ & $1,382$ \\
- & M2 & $1,532$ & $-0,035$ & $8,872$ & $0,010$ & $17,885$ & $0,085$ \\
- & M3 & $1,532$ & $-0,035$ & $8,877$ & $0,005$ & $17,895$ & $0,075$ \\
- & R-CE & $1,452$ & $0,045$ & $8,632$ & $0,250$ & $18,631$ & $-0,661$ \\
- & T-CE & $1,387$ & $0,110$ & $8,462$ & $0,421$ & $16,703$ & $1,267$ \\
+observed & M0 & $1,497$ & --- & $8,882$ & --- & $17,970$ & --- \\
+ & M1 & $0,000$ & $1,497\;[1,312;\, 1,702]$ & $0,000$ & $8,882\;[8,166;\, 9,603]$ & $0,000$ & $17,970\;[17,034;\, 19,017]$ \\
+ & Ngẫu nhiên & $1,327$ & $0,170\;[-0,075;\, 0,451]$ & $8,767$ & $0,115\;[-0,881;\, 1,037]$ & $16,588$ & $1,382\;[-0,130;\, 2,744]$ \\
+ & M2 & $1,532$ & $-0,035\;[-0,075;\, 0,000]$ & $8,872$ & $0,010\;[-0,070;\, 0,085]$ & $17,885$ & $0,085\;[-0,015;\, 0,190]$ \\
+ & M3 & $1,532$ & $-0,035\;[-0,065;\, -0,005]$ & $8,877$ & $0,005\;[-0,065;\, 0,070]$ & $17,895$ & $0,075\;[0,000;\, 0,155]$ \\
+ & R-CE & $1,452$ & $0,045\;[-0,095;\, 0,185]$ & $8,632$ & $0,250\;[-0,025;\, 0,566]$ & $18,631$ & $-0,661\;[-1,122;\, -0,200]$ \\
+ & T-CE & $1,387$ & $0,110\;[-0,080;\, 0,295]$ & $8,462$ & $0,421\;[0,030;\, 0,781]$ & $16,703$ & $1,267\;[0,686;\, 1,852]$ \\
 \midrule
-bandwagon & M0 & $1,006$ & $0,000$ & $5,372$ & $0,000$ & $9,733$ & $0,000$ \\
- & M1 & $1,091$ & $-0,085$ & $6,424$ & $-1,052$ & $11,506$ & $-1,773$ \\
- & Ngẫu nhiên & $0,806$ & $0,200$ & $5,578$ & $-0,205$ & $10,820$ & $-1,087$ \\
- & M2 & $0,996$ & $0,010$ & $5,407$ & $-0,035$ & $9,768$ & $-0,035$ \\
- & M3 & $1,011$ & $-0,005$ & $5,412$ & $-0,040$ & $9,758$ & $-0,025$ \\
- & R-CE & $1,061$ & $-0,055$ & $5,392$ & $-0,020$ & $10,274$ & $-0,541$ \\
- & T-CE & $1,051$ & $-0,045$ & $5,462$ & $-0,090$ & $9,052$ & $0,681$ \\
+bandwagon & M0 & $1,006$ & --- & $5,372$ & --- & $9,733$ & --- \\
+ & M1 & $1,091$ & $-0,085\;[-0,265;\, 0,110]$ & $6,424$ & $-1,052\;[-1,842;\, -0,280]$ & $11,506$ & $-1,773\;[-3,005;\, -0,460]$ \\
+ & Ngẫu nhiên & $0,806$ & $0,200\;[0,010;\, 0,401]$ & $5,578$ & $-0,205\;[-0,906;\, 0,476]$ & $10,820$ & $-1,087\;[-2,283;\, 0,200]$ \\
+ & M2 & $0,996$ & $0,010\;[-0,015;\, 0,035]$ & $5,407$ & $-0,035\;[-0,100;\, 0,035]$ & $9,768$ & $-0,035\;[-0,100;\, 0,025]$ \\
+ & M3 & $1,011$ & $-0,005\;[-0,020;\, 0,010]$ & $5,412$ & $-0,040\;[-0,100;\, 0,025]$ & $9,758$ & $-0,025\;[-0,095;\, 0,040]$ \\
+ & R-CE & $1,061$ & $-0,055\;[-0,160;\, 0,050]$ & $5,392$ & $-0,020\;[-0,270;\, 0,200]$ & $10,274$ & $-0,541\;[-0,882;\, -0,205]$ \\
+ & T-CE & $1,051$ & $-0,045\;[-0,180;\, 0,100]$ & $5,462$ & $-0,090\;[-0,320;\, 0,150]$ & $9,052$ & $0,681\;[0,295;\, 1,091]$ \\
 \bottomrule
 \end{tabular}}
 \ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
 \end{table}
 
-Ở \texttt{observed}, mức đẩy hạng sau lọc cứng bằng $0$ ở cả ba mức. Ở \texttt{bandwagon} $5\%$, M1 có mức đẩy hạng $0,01151$, cao hơn mức $0,00973$ của M0. Trong cùng ô, T-CE có ước lượng lợi ích dương, nhưng một ước lượng điểm riêng lẻ chưa đủ để xếp hạng các biện pháp.
+Ở \texttt{observed}, mức đẩy hạng sau lọc cứng bằng $0$ ở cả ba mức. Ở \texttt{bandwagon}, M1 làm mục tiêu hiện diện nhiều hơn M0 ở mức $3\%$ và $5\%$, với KTC của $B$ nằm dưới $0$. Tại $5\%$, mức đẩy hạng của M1 là $0,01151$, còn của M0 là $0,00973$.
+
+T-CE là biện pháp duy nhất có KTC của $B$ nằm trên $0$ ở mức $5\%$ trong cả hai kiểu: $1,267\;[0,686;\, 1,852]$ ở \texttt{observed} và $0,681\;[0,295;\, 1,091]$ ở \texttt{bandwagon}, cả ba seed cùng dương. Lợi ích này bằng khoảng $7\%$ mức đẩy hạng của M0 trong mỗi kiểu, nên T-CE chỉ giảm được một phần nhỏ tác động. Ở mức $3\%$, chỉ \texttt{observed} có KTC nằm trên $0$; ở mức $1\%$, KTC của cả hai kiểu đều chứa $0$. Ngược lại, R-CE có KTC nằm dưới $0$ ở mức $5\%$ trong cả hai kiểu. Các so sánh với M0 nằm ngoài nhóm đối sánh chính đã khóa nên chỉ mang tính thăm dò và chưa hiệu chỉnh đa so sánh.
 
 \begin{figure}[htbp]
 \centering
@@ -587,30 +589,65 @@ Trong cả sáu ô, KTC của chênh lệch lợi ích M3 trừ M2 đều chứa
     \item \textbf{Trường hợp $19/20$ mục tiêu ở \texttt{random\_drop} sạch seed~$0$ và phép khử trùng $59$ sản phẩm:} Trong $300$ lượt chính thức, duy nhất lượt \texttt{random\_drop} sạch ở seed~$0$ còn $19/20$ mục tiêu trong \texttt{train\_fit} (mất một mục tiêu \texttt{unpopular} có độ phổ biến $1$). Khi tính lại hậu nghiệm trên giao $59$ cặp $(\text{seed}, \text{product\_id})$ cùng có mặt trong \texttt{train\_fit} hoặc trên $59$ sản phẩm phân biệt bằng cùng quy tắc bootstrap ghép cặp, cả sáu ước lượng điểm và sáu KTC $95\%$ đều giữ nguyên dấu và kết luận phân định (ví dụ tại \texttt{observed} $5\%$: $+16,5533\;[+15,6673;\, +17,5008] \times 10^{-3}$ trên $59$ cặp chung; tại \texttt{bandwagon} $1\%$: $-0,3004\;[-0,4584;\, -0,1272] \times 10^{-3}$).
 \end{itemize}
 
+\subsection{Chất lượng gợi ý khi có hồ sơ chèn ở Giai đoạn 2b}
+
+Chi phí $C_d$ chỉ đo trên điều kiện sạch. Bảng~\ref{tab:t6d} bổ sung chênh lệch NDCG@10 giữa mỗi biện pháp và M0 khi cả hai cùng huấn luyện trên dữ liệu có chèn. Giá trị âm cho biết biện pháp đạt NDCG@10 thấp hơn M0.
+\begin{table}[htbp]
+\centering
+\caption{T6d. Chênh lệch NDCG@10 so với M0 khi có hồ sơ chèn [KTC $95\%$], theo thứ tự biện pháp trừ M0. Phân tích thăm dò.}
+\label{tab:t6d}
+\small
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\sbox{\DSresultbox}{\begin{tabular}{@{}llrrr@{}}
+\toprule
+Kiểu & Biện pháp & 1\% & 3\% & 5\% \\
+\midrule
+observed & M1 & $-0,962\;[-2,642;\, 0,544]$ & $-0,189\;[-1,742;\, 1,237]$ & $-0,593\;[-2,347;\, 0,946]$ \\
+ & Ngẫu nhiên & $-0,483\;[-2,119;\, 1,136]$ & $-1,649\;[-3,096;\, -0,123]$ & $-2,325\;[-3,851;\, -0,814]$ \\
+ & M2 & $0,021\;[-0,124;\, 0,163]$ & $0,048\;[-0,039;\, 0,158]$ & $-0,035\;[-0,152;\, 0,064]$ \\
+ & M3 & $-0,017\;[-0,114;\, 0,070]$ & $-0,013\;[-0,073;\, 0,042]$ & $-0,060\;[-0,171;\, 0,025]$ \\
+ & R-CE & $-0,211\;[-0,728;\, 0,245]$ & $0,088\;[-0,439;\, 0,643]$ & $0,213\;[-0,263;\, 0,686]$ \\
+ & T-CE & $-0,618\;[-1,477;\, 0,258]$ & $0,013\;[-0,771;\, 0,751]$ & $-0,884\;[-1,639;\, -0,223]$ \\
+\midrule
+bandwagon & M1 & $-0,868\;[-2,528;\, 0,902]$ & $-1,913\;[-3,454;\, -0,350]$ & $-1,643\;[-3,160;\, -0,047]$ \\
+ & Ngẫu nhiên & $-1,304\;[-2,858;\, 0,234]$ & $-1,187\;[-2,764;\, 0,417]$ & $-1,098\;[-2,699;\, 0,610]$ \\
+ & M2 & $-0,092\;[-0,228;\, 0,030]$ & $-0,111\;[-0,228;\, 0,001]$ & $0,059\;[-0,085;\, 0,207]$ \\
+ & M3 & $-0,093\;[-0,214;\, 0,000]$ & $-0,005\;[-0,079;\, 0,088]$ & $-0,016\;[-0,128;\, 0,087]$ \\
+ & R-CE & $-0,276\;[-0,789;\, 0,259]$ & $-0,257\;[-0,769;\, 0,263]$ & $0,155\;[-0,339;\, 0,637]$ \\
+ & T-CE & $-0,197\;[-1,012;\, 0,583]$ & $-0,320\;[-1,141;\, 0,419]$ & $-0,158\;[-0,992;\, 0,669]$ \\
+\bottomrule
+\end{tabular}}
+\ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
+\end{table}
+
+Trong $36$ đối sánh, năm KTC nằm hoàn toàn dưới $0$ và không KTC nào nằm hoàn toàn trên $0$. Năm trường hợp này gồm loại ngẫu nhiên ở \texttt{observed} $3\%$ và $5\%$, M1 ở \texttt{bandwagon} $3\%$ và $5\%$, và T-CE ở \texttt{observed} $5\%$. Với M1 ở \texttt{bandwagon}, NDCG@10 giảm cùng lúc với lợi ích $B$ âm, nên lọc theo cờ kém hơn M0 ở cả hai mặt. Với T-CE ở \texttt{observed} $5\%$, mức giảm NDCG@10 đi kèm lợi ích chống đẩy hạng ở Bảng~\ref{tab:t6b}, tức là có đánh đổi. Riêng M1 ở \texttt{observed} chưa thấy khác biệt rõ về NDCG@10 ở cả ba mức.
+
 \subsection{Thí nghiệm cơ chế 2m trên hồ sơ có tín hiệu}
 
 Trên \texttt{mech\_random}, nhóm giữ hai sản phẩm trong mỗi hồ sơ và tạo tín hiệu quảng bá hoặc đánh giá lặp trên mục tiêu. Phần này dùng lại các lượt sạch của M0--M3. Kết quả được trình bày riêng vì cách tạo hồ sơ đã thay đổi điều kiện kích hoạt cờ.
 \begin{table}[htbp]
 \centering
-\caption{T7a. Chi phí sạch $C$, mức đẩy hạng $L$ và lợi ích $B$ trên kịch bản cơ chế, cùng thang nhân $1.000$.}
+\caption{T7a. Chi phí sạch $C$, mức đẩy hạng $L$ và lợi ích $B$ [KTC $95\%$] trên kịch bản cơ chế, cùng thang nhân $1.000$.}
 \label{tab:stage2m_mech}
 \small
-\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.08}
 \sbox{\DSresultbox}{\begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
-Biện pháp & $C$ & $L$ 1\% & $B$ 1\% & $L$ 3\% & $B$ 3\% & $L$ 5\% & $B$ 5\% \\
+Biện pháp & $C$ & $L$ 1\% & $B$ 1\% [KTC] & $L$ 3\% & $B$ 3\% [KTC] & $L$ 5\% & $B$ 5\% [KTC] \\
 \midrule
-M0 & $0,0000$ & $1,232$ & $0,000$ & $8,577$ & $0,000$ & $17,088$ & $0,000$ \\
-M1 & $-0,3996$ & $-0,010$ & $1,242$ & $-0,010$ & $8,587$ & $0,000$ & $17,088$ \\
-M2 & $-0,0177$ & $1,247$ & $-0,015$ & $8,812$ & $-0,235$ & $17,359$ & $-0,270$ \\
-M3 & $-0,0345$ & $1,207$ & $0,025$ & $8,602$ & $-0,025$ & $17,178$ & $-0,090$ \\
-M4 & $-0,0716$ & $1,212$ & $0,020$ & $8,757$ & $-0,180$ & $17,399$ & $-0,310$ \\
-M5 & $-0,0844$ & $1,217$ & $0,015$ & $8,752$ & $-0,175$ & $17,369$ & $-0,280$ \\
-M6 & $-0,0728$ & $1,222$ & $0,010$ & $8,762$ & $-0,185$ & $17,384$ & $-0,295$ \\
+M0 & $0,0000$ & $1,232$ & --- & $8,577$ & --- & $17,088$ & --- \\
+M1 & $-0,3996$ & $-0,010$ & $1,242\;[1,107;\, 1,402]$ & $-0,010$ & $8,587\;[8,021;\, 9,193]$ & $0,000$ & $17,088\;[16,147;\, 18,010]$ \\
+M2 & $-0,0177$ & $1,247$ & $-0,015\;[-0,070;\, 0,045]$ & $8,812$ & $-0,235\;[-0,345;\, -0,115]$ & $17,359$ & $-0,270\;[-0,481;\, -0,045]$ \\
+M3 & $-0,0345$ & $1,207$ & $0,025\;[-0,005;\, 0,055]$ & $8,602$ & $-0,025\;[-0,080;\, 0,040]$ & $17,178$ & $-0,090\;[-0,195;\, 0,010]$ \\
+M4 & $-0,0716$ & $1,212$ & $0,020\;[-0,025;\, 0,070]$ & $8,757$ & $-0,180\;[-0,270;\, -0,090]$ & $17,399$ & $-0,310\;[-0,491;\, -0,125]$ \\
+M5 & $-0,0844$ & $1,217$ & $0,015\;[-0,030;\, 0,060]$ & $8,752$ & $-0,175\;[-0,265;\, -0,085]$ & $17,369$ & $-0,280\;[-0,461;\, -0,095]$ \\
+M6 & $-0,0728$ & $1,222$ & $0,010\;[-0,035;\, 0,055]$ & $8,762$ & $-0,185\;[-0,270;\, -0,090]$ & $17,384$ & $-0,295\;[-0,471;\, -0,115]$ \\
 \bottomrule
 \end{tabular}}
 \ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
 \end{table}
+
+M1 đưa mức đẩy hạng về gần $0$ ở cả ba mức vì mọi cặp mục tiêu chèn đều được dựng để bật cờ. Bốn biện pháp trọng số M2, M4, M5 và M6 cho kết quả ngược lại: ở mức $3\%$ và $5\%$, cả tám KTC của $B$ nằm dưới $0$ và cả ba seed đều âm. Tại $5\%$, $B$ là $-0,270\;[-0,481;\, -0,045]$ với M2, $-0,310\;[-0,491;\, -0,125]$ với M4, $-0,280\;[-0,461;\, -0,095]$ với M5 và $-0,295\;[-0,471;\, -0,115]$ với M6. Như vậy, ở hai mức này, bốn biện pháp kém hơn việc không phòng thủ về mức đẩy hạng. Độ lớn chỉ khoảng $0,02$--$0,03$ điểm phần trăm, chưa tới $3\%$ mức đẩy hạng của M0. Với M3, KTC của $B$ chứa $0$ ở cả ba mức; ở mức $1\%$, M2, M4, M5 và M6 cũng vậy. Các so sánh với M0 ở đây mang tính thăm dò.
 
 M4 chỉ được coi là tốt hơn một đối chứng nếu KTC $95\%$ của chênh lệch lợi ích nằm hoàn toàn trên $0$ và chi phí sạch không cao hơn rõ. M5 và M6 khớp tổng ngân sách phạt với M4 trong từng điều kiện. Chi phí sạch của mỗi cặp đối sánh dùng chung cho cả ba mức chèn.
 \begin{table}[htbp]
@@ -639,7 +676,7 @@ M4 $-$ M6 & 1\% & $10,01\;[0,00;\, 25,03]$ & $1,23\;[-1,66;\, 6,53]$ \\
 \ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
 \end{table}
 
-Không đối sánh nào trong chín trường hợp ở Bảng~\ref{tab:t7b} đạt tiêu chí M4 tốt hơn. Cần đọc đồng thời dấu của KTC, sự ổn định qua từng seed (Bảng~\ref{tab:app-loso-m4}) và độ lớn thực tiễn của hiệu ứng:
+Trong chín đối sánh ở Bảng~\ref{tab:t7b}, M4 không đạt tiêu chí tốt hơn ở đối sánh nào. Cần đọc đồng thời dấu của KTC, sự ổn định qua từng seed (Bảng~\ref{tab:app-loso-m4}) và độ lớn thực tiễn của hiệu ứng:
 \begin{itemize}
     \item \textbf{So với M3 (\texttt{esar\_v1}):} Ở mức $3\%$ và $5\%$, $\Delta B(\text{M4} - \text{M3})$ âm trên cả ba seed (ở $5\%$: $-225,3$; $-360,5$; $-75,1 \times 10^{-6}$, biên độ LOSO $[-292,9;\, -150,2] \times 10^{-6}$), nên KTC $95\%$ nằm hoàn toàn dưới $0$. Tuy nhiên, trung bình $-220,30 \times 10^{-6}$ trên thang gốc chỉ tương đương \textbf{$-0,022$ điểm phần trăm} \texttt{macro\_hit@10} --- một độ lệch rất nhỏ so với tổng mức đẩy hạng $1,71$--$1,74$ điểm phần trăm của chiến dịch ở mức $5\%$.
     \item \textbf{So với hai đối chứng đồng ngân sách M5 và M6:} Với M5, chênh lệch lợi ích $\Delta B$ chưa phân biệt rõ ở cả ba mức chèn, trong khi chi phí sạch của M4 cao hơn khoảng $+12,82 \times 10^{-6}$ NDCG@10 (cùng dương trên cả ba seed, nhưng đây là \emph{một cặp lượt sạch dùng chung} cho ba mức chèn chứ không phải ba phép xác nhận độc lập, và cả M4 lẫn M5 đều có $C < 0$ so với M0). Với M6, cả lợi ích lẫn chi phí sạch đều chưa thấy khác biệt rõ ở mọi mức chèn. Riêng tại mức $1\%$, ước lượng dương nhỏ của M4 so với M5 ($+5,01 \times 10^{-6}$) và M6 ($+10,01 \times 10^{-6}$) chỉ xuất hiện ở seed~$0$ còn seed~$1$ và seed~$2$ đều bằng $0$, khiến cận dưới KTC $95\%$ chạm đúng $0,00$ và không đạt tiêu chí vượt trội đã khóa.

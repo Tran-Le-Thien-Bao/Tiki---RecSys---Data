@@ -109,12 +109,12 @@ Bảng~\ref{tab:app-loso-m4} trình bày chi tiết theo từng seed, biên đ�
   }
 \end{table}
 
-Ba điểm nổi bật từ Bảng~\ref{tab:app-loso-m4}: (1) ở M4 $-$ M3 mức $3\%$ và $5\%$, cả ba seed, mọi trung bình LOSO và toàn bộ dải LOPO đều mang dấu âm nhất quán, nhưng biên độ tuyệt đối rất nhỏ (ở $5\%$: trung bình $-220{,}30 \times 10^{-6}$, tức $-0{,}022$ điểm phần trăm \texttt{macro\_hit@10}); (2) ở M4 $-$ M5 và M4 $-$ M6 mức $1\%$, chênh lệch dương hoàn toàn đến từ một hoặc hai lượt trúng tại riêng seed~$0$ trong khi seed~$1$ và seed~$2$ bằng $0{,}0$, lý giải vì sao cận dưới KTC $95\%$ chạm đúng $0{,}00$ và không đạt tiêu chí vượt trội; (3) chi phí sạch $\Delta C(\text{M4} - \text{M5}) = +12{,}82 \times 10^{-6}$ dương trên cả ba seed, nhưng đây là cùng một cặp lượt sạch dùng chung cho ba mức chèn chứ không phải ba phép kiểm chứng độc lập.
+Bảng~\ref{tab:app-loso-m4} cho thấy hai điểm: (1) ở M4 $-$ M3 mức $3\%$ và $5\%$, cả ba seed, mọi trung bình LOSO và toàn bộ dải LOPO đều âm, nhưng độ lớn rất nhỏ (ở $5\%$: $-0{,}022$ điểm phần trăm \texttt{macro\_hit@10}); (2) ở M4 $-$ M5 và M4 $-$ M6 mức $1\%$, chênh lệch dương chỉ đến từ một hoặc hai lượt trúng ở seed~$0$, nên cận dưới KTC $95\%$ chạm đúng $0{,}00$ và không đạt tiêu chí vượt trội.
 
 \section{Kiểm toán chi tiết mẫu nhãn B1 và độ đồng thuận chéo}
 \label{sec:app-b1-kappa}
 
-Bảng~\ref{tab:app-b1-kappa} tổng hợp thống kê kiểm toán trực tiếp từ hai tệp nhãn lưu nội bộ (chỉ xuất số đếm tổng hợp, không trích xuất định danh hay văn bản gốc): phân bố nhãn hợp lệ và thiếu nhãn theo từng cờ, tỷ lệ nhãn $1$ tách riêng trước và từ mốc $t_{\text{val}}$ trở đi, cùng ma trận nhầm lẫn $2 \times 2$ giữa hai người gán nhãn trên mẫu chéo $90$ dòng.
+Bảng~\ref{tab:app-b1-kappa} tổng hợp số đếm từ hai tệp nhãn lưu nội bộ, không trích định danh hay văn bản gốc: nhãn hợp lệ và thiếu theo từng cờ, tỷ lệ nhãn $1$ trước và từ mốc $t_{\text{val}}$, cùng ma trận $2 \times 2$ giữa hai người gán nhãn.
 
 \begin{table}[htbp]
   \centering
@@ -138,7 +138,7 @@ Bảng~\ref{tab:app-b1-kappa} tổng hợp thống kê kiểm toán trực tiế
   }
 \end{table}
 
-Trên $n = 68$ dòng chéo đủ hai nhãn, tỷ lệ đồng thuận quan sát được là $p_o = (58 + 5)/68 = 63/68 \approx 0{,}9265$ ($92{,}6\%$), xác suất đồng thuận ngẫu nhiên theo biên là $p_e = \frac{60 \times 61 + 8 \times 7}{68^2} = \frac{3.716}{4.624} \approx 0{,}8036$, cho hệ số chính xác $\hat{\kappa} = \frac{p_o - p_e}{1 - p_e} = \frac{142}{227} \approx 0{,}6256$ (làm tròn $0{,}626$). Sai số chuẩn tiệm cận Fleiss là $\text{SE}(\hat{\kappa}) = 0{,}1534$, tương ứng KTC $95\%$ Wald $[0{,}325;\; 0{,}926]$; KTC $95\%$ bootstrap phân vị ($10.000$ lần lấy mẫu lại trên $68$ cặp nhãn, seed $12345$) là $[0{,}235;\; 0{,}892]$. Cả $5$ ca đồng thuận dương ($n_{11}=5$) đều thuộc cờ \texttt{promo}, còn $22/30$ dòng chéo của \texttt{burst} bị thiếu nhãn ở cả hai người gán nhãn do bình luận rỗng. Ngoài ra, nếu tính riêng tỷ lệ nhãn $1$ trước $t_{\text{val}}$ ($0{,}000$; $0{,}127$; $0{,}048$), các giá trị gần với bộ $\lambda_k$ toàn mẫu đã khóa ($0{,}000$; $0{,}130$; $0{,}033$), song mẫu hữu hạn ở \texttt{burst} vẫn có phương sai lớn; nhóm giữ nguyên bộ hệ số đã khóa theo đúng nguyên tắc không chỉnh tham số hồi tố.
+Trên $n = 68$ dòng chéo đủ hai nhãn, tỷ lệ đồng thuận quan sát được là $p_o = (58 + 5)/68 = 63/68 \approx 0{,}9265$ ($92{,}6\%$), xác suất đồng thuận ngẫu nhiên theo biên là $p_e = \frac{60 \times 61 + 8 \times 7}{68^2} = \frac{3.716}{4.624} \approx 0{,}8036$, cho hệ số chính xác $\hat{\kappa} = \frac{p_o - p_e}{1 - p_e} = \frac{142}{227} \approx 0{,}6256$ (làm tròn $0{,}626$). Sai số chuẩn tiệm cận Fleiss là $\text{SE}(\hat{\kappa}) = 0{,}1534$, tương ứng KTC $95\%$ Wald $[0{,}325;\; 0{,}926]$; KTC $95\%$ bootstrap phân vị ($10.000$ lần lấy mẫu lại trên $68$ cặp nhãn, seed $12345$) là $[0{,}235;\; 0{,}892]$. Cả $5$ ca đồng thuận dương đều thuộc cờ \texttt{promo}; $22/30$ dòng chéo của \texttt{burst} thiếu nhãn do bình luận rỗng.
 
 \par\endgroup
 \chapter{Hồ sơ truy vết mã nguồn và hướng dẫn tái lập thực nghiệm}
@@ -192,7 +192,7 @@ Bảng~\ref{tab:app-nguon-bang-hinh} liệt kê tệp nguồn tổng hợp và m
     \addlinespace[2pt]
     Bảng~\ref{tab:stage2a_t1}--\ref{tab:t5}; Hình~\ref{fig:h6_stage2a} & \path{results/stage2/stage2a_summary.json}, \path{stage2a_tables.md} & \path{recsys/experiments/stage2_report.py} ($102$ lượt duy nhất: $90$ lượt 2a $+ 12$ lượt M0 bổ sung) \\
     \addlinespace[2pt]
-    Bảng~\ref{tab:stage2b_main}--\ref{tab:t6c}; Hình~\ref{fig:h7_stage2b} & \path{results/stage2/stage2b_summary.json}, \path{stage2b_subgroup.json} & \path{recsys/experiments/stage2b_report.py} ($147$ lượt đọc từ danh sách chính; phân nhóm dùng \path{train.parquet}) \\
+    Bảng~\ref{tab:stage2b_main}--\ref{tab:t6d}; Hình~\ref{fig:h7_stage2b} & \path{results/stage2/stage2b_summary.json}, \path{stage2b_subgroup.json} & \path{recsys/experiments/stage2b_report.py} ($147$ lượt đọc từ danh sách chính; phân nhóm dùng \path{train.parquet}) \\
     \addlinespace[2pt]
     Bảng~\ref{tab:stage2m_mech}, \ref{tab:t7b} & \path{results/stage2/stage2m_summary.json}, \path{stage2m_tables.md} & \path{recsys/experiments/stage2b_report.py} (\texttt{-{}-mode mechanism}; $84$ lượt đọc: $72$ lượt 2m $+ 12$ lượt sạch M0--M3) \\
     \addlinespace[2pt]
