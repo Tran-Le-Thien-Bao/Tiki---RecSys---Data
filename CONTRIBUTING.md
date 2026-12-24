@@ -5,7 +5,7 @@
 ## Cài đặt
 
 ```powershell
-git clone <repo>; cd tiki-recsys
+git clone <repo>; cd Tiki---RecSys---Data
 py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt -r requirements-recsys.txt
