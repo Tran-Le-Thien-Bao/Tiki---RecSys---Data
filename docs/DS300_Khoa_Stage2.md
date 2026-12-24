@@ -67,14 +67,14 @@ python -m recsys.experiments.stage2 --part 2m --seeds 0 1 2 --eval-split test --
 
 *Sửa ngày 23/12/2026, trước khi có lượt test chính thức nào: Thiên Bảo quyết định giao người khác chạy. Chỉ đổi máy và người chạy; mã, danh sách lượt, tham số và luật đọc kết quả giữ nguyên.*
 
-- **Người chạy:** ___ · **GPU:** RTX 3050, có thể thêm Colab T4 (ghi seed nào chạy ở đâu: ___) · **CPU:** ___ (điền trước khi chạy). Cách chạy: [DS300_Huong_dan_chay_300_luot.md](DS300_Huong_dan_chay_300_luot.md).
+- **Người chạy:** Trần Nguyễn Nhật Bảo · **GPU:** RTX 4050, có thể thêm Colab T4 (ghi seed nào chạy ở đâu: ___) · **CPU:** intel core i5 13450HX (điền trước khi chạy). Cách chạy: [DS300_Huong_dan_chay_300_luot.md](DS300_Huong_dan_chay_300_luot.md).
 - `bpr` và `mf_bce` chạy trên GPU; `popular`, `itemknn`, `als`, `lightfm` chạy trên CPU. Trong mỗi nhóm, **một seed chạy trọn trên một loại máy**. Nếu dùng hai máy thì chia theo seed, không chia theo biện pháp hay kiểu tấn công. Lý do: mọi so sánh chính đều ghép cặp trong cùng seed, nên khác biệt giữa hai máy không lẫn vào chênh lệch giữa các biện pháp.
 - Một lượt đối chiếu trên validation (`mf_bce` sạch, seed 0) cho NDCG và Recall ở K = 10, 20 trùng nhau giữa T4 và RTX 3050 tới mức làm tròn của file T4. Mới có một lượt nên không coi là bảo đảm cho mọi lượt.
 - `fit_s` trong kết quả **không dùng để so tốc độ giữa các mô hình**, vì các lượt có thể chạy song song.
 
 **Thứ tự:**
 1. Chạy từ bản `git clone` ở commit khóa.
-2. Lượt kiểm 36 cấu hình trên **validation** (sạch và `observed` 5% × 6 mô hình × 3 seed), chạy trên máy của Thiên Bảo (RTX 3050 Laptop, i5-12450HX). Chỉ kiểm đường chạy, không chọn lại gì. Máy chạy chính thức kiểm thêm 2 lượt validation trước khi mở test.
+2. Lượt kiểm 36 cấu hình trên **validation** (sạch và `observed` 5% × 6 mô hình × 3 seed), chạy trên máy của Nhật Bảo (RTX 4050 Laptop, i5-13450HX). Chỉ kiểm đường chạy, không chọn lại gì. Máy chạy chính thức kiểm thêm 2 lượt validation trước khi mở test.
 3. Commit bản khóa này.
 4. Chạy toàn bộ danh sách **một lần** trên test. Chạy lại chỉ khi lượt bị lỗi, ghi rõ lý do.
 
