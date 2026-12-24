@@ -1,5 +1,7 @@
 # Lộ trình dự án
 
+> Tài liệu dừng ở ngày 14/12/2026. Tình trạng hiện tại xem `docs/DO_AN.md` mục 1.
+
 **Cập nhật:** 14/12/2026 · Mỗi khi xong một bước, cập nhật bảng ở mục 1 và sơ đồ ở mục 2.
 **Đặc tả kỹ thuật:** `docs/DO_AN.md` mục 4 · **Giao việc B1:** `docs/Giao việc B1 - An Bình, Phúc Bảo - Gán nhãn tay.md`
 

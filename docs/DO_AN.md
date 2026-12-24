@@ -14,27 +14,26 @@
 | Popular, ItemKNN, ALS, BPR, MF-BCE, LightFM | Xong (đã chốt siêu tham số trên val `all_2core`) | `recsys/models/`, `recsys/config.py` |
 | Bộ gắn cờ 3 dấu hiệu | Xong; từ khóa, ngưỡng và λ **đã chốt** | `recsys/mitigation/flags.py`, `recsys/config.py` |
 | Pilot → quyết định **giữ RQ3** | Xong | `recsys/experiments/pilot.py`, `results/pilot/` |
-| Hình cho báo cáo (h1–h5) | Xong | `results/figures/` |
+| Hình cho báo cáo (h1–h7) | Xong | `results/figures/`, `results/stage2/` |
 | Gán nhãn tay → λ | Xong: λ dup_content 0 · promo 0,13 · burst 0,033; kappa 0,626 (68 dòng) | `data/labels/` (chỉ trên máy) |
-| Báo cáo giữa kỳ | **Đang viết** | mục 2 bên dưới |
+| Báo cáo cuối kỳ DS300 | Đã có bản đầy đủ | `report_ds300/main.pdf` |
 | Big data IE212 (PySpark ETL, Spark ALS, runner, benchmark, Spark AI) | Đã có kết quả thật trên Kaggle (6 JSON + 5 hình `bd1–bd5`; còn Phần C speedup) | `bigdata/`, `results/bigdata/` |
-| Giai đoạn 1–2, tấn công, T-CE/R-CE | Đang làm (B3 đã xong 72/144 lần của 3 mô hình nền) | mục 5 (`docs/Lộ trình dự án.md`) |
+| Giai đoạn 1 | Xong 144 lượt, chọn `all_0core` | `results/stage1/` |
+| Giai đoạn 2: tấn công và các biện pháp giảm nhẹ | Xong 300 lượt chính thức ở commit khóa `f64702b`, kiểm toán đạt | `docs/DS300_Khoa_Stage2.md`, `results/stage2/`, `results/stage2_audit.md` |
 
-Code và kết quả nằm trên nhánh `main`. `pytest -q` phải ra **106 passed, 3 skipped** trên máy chưa cài PySpark (tăng thêm 8 test sau khi gộp PR #3 `feat/B5-trust`).
+Code và kết quả nằm trên nhánh `main`. `pytest -q` phải ra **347 passed, 6 skipped** trên máy không có PySpark, `transformers` và GPU CUDA.
 
 ### Chuẩn bị máy (ai cần chạy code)
+Cài đặt theo `README.md` ở thư mục gốc. Lấy `data/raw/*.jsonl` qua kênh riêng của nhóm (không qua GitHub), rồi chạy:
 ```powershell
-git clone <repo>; cd <repo>
-py -3.9 -m venv .venv; .venv\Scripts\Activate.ps1
-pip install -r requirements.txt -r requirements-recsys.txt matplotlib
-# lấy data/raw/*.jsonl từ Thiên Bảo qua kênh riêng (không qua GitHub)
 python -m recsys.prep.build_interactions --star all pos45 --k 0 2 3 5   # ~20 giây
-pytest -q
 ```
 
 ---
 
 ## 2. Phân công báo cáo giữa kỳ
+
+> Phân công cũ, giữ lại để tra cứu. Phân công báo cáo cuối kỳ: [DS300_Giao_viec_Bao_cao_Buoc4.md](DS300_Giao_viec_Bao_cao_Buoc4.md).
 
 **Thiên Bảo không viết, chỉ duyệt cuối và nộp.** Mỗi người viết đúng phần của mình, mở PR vào nhánh `main`.
 
@@ -45,7 +44,7 @@ pytest -q
 | **2.4–2.6** Tấn công shilling · rò rỉ dữ liệu và khử nhiễu · nghiên cứu liên quan (Shrestha 2021) | **Nhật Bảo** |
 | **3.1–3.3** Nguồn và định dạng dữ liệu · làm sạch và đặc điểm · chia dữ liệu | **An Bình** |
 | **3.4–3.7** Pipeline · bộ gắn cờ và trọng số tin cậy · thiết kế tấn công và biện pháp · nguyên tắc chống đánh giá vòng tròn | **Phú Cường** |
-| [**4. Kết quả thực nghiệm** (pilot và Cohen’s Kappa)](DS300_Chuong_4.md) | **Phúc Bảo** |
+| [**4. Kết quả thực nghiệm** (pilot và Cohen’s Kappa)](archive/DS300_Chuong_4.md) | **Phúc Bảo** |
 | **5. Kết luận** (đạt được, hạn chế, kế hoạch) | **Phúc Bảo** |
 | **Tài liệu tham khảo** (gom và thống nhất kiểu trích dẫn) | **Nhật Bảo** |
 | Gán nhãn 300 review | **An Bình** |
@@ -182,7 +181,7 @@ Train bị bỏ: 2.234 / 278.320 cặp (0-core); 1.321 / 121.541 (2-core).
 
 **Diễn giải sơ bộ.** Sau khi lọc 0,80% số cặp huấn luyện ở 0-core và 1,09% ở 2-core, **7–10% sản phẩm trong top 10** thay đổi ở hai mô hình tất định. Popular và ItemKNN lần lượt giữ lại trung bình 9,04 và 9,34 sản phẩm ở 0-core, 9,00 và 9,24 ở 2-core. Không dùng 1 − Jaccard để tính tỷ lệ sản phẩm thay đổi.
 
-Trong mẫu nhãn tay, chỉ 0/100 đánh giá mang cờ `dup_content` và 13/100 đánh giá mang cờ `promo` được xác định là rác. NDCG@10 giảm nhẹ sau lọc **khớp với giả thuyết** mô hình mất tương tác hữu ích. Pilot chưa đo trực tiếp nguyên nhân. Xem [Chương 4](DS300_Chuong_4.md) để biết cách diễn giải các khoảng tin cậy và kết quả gán nhãn chéo.
+Trong mẫu nhãn tay, chỉ 0/100 đánh giá mang cờ `dup_content` và 13/100 đánh giá mang cờ `promo` được xác định là rác. NDCG@10 giảm nhẹ sau lọc **khớp với giả thuyết** mô hình mất tương tác hữu ích. Pilot chưa đo trực tiếp nguyên nhân. Xem [Chương 4](archive/DS300_Chuong_4.md) để biết cách diễn giải các khoảng tin cậy và kết quả gán nhãn chéo.
 
 ### 3.4 Bảng so sánh với Shrestha và cs. 2021
 | Khía cạnh | Shrestha và cs. 2021 | Đồ án |
@@ -215,7 +214,7 @@ Sản phẩm chung cho 2 môn: IE212 (PySpark, `bigdata/`), DS300 (`recsys/`). M
 - **RQ4:** lọc cứng, trọng số tin cậy, T-CE/R-CE phục hồi được bao nhiêu (trên cùng nền MF-BCE)?
 
 ### 4.2 Dữ liệu
-Dữ liệu thô dùng chung qua `tiki_data_raw.zip` hoặc Drive; không sửa `data/raw/`. `reviews_anonymized.jsonl`: `review_id, user_id, product_id, rating, title, content, thank_count, created_at (unix giây), is_verified_purchase`. `products.jsonl`: `product_id, sku, name, category, brand_name, price, original_price, discount_rate, rating_average, review_count, all_time_quantity_sold, short_description, specifications, thumbnail_url, crawled_at`. Số liệu kiểm ở mục 3.1; prep tự đối chiếu với `config.EXPECTED*` và dừng nếu lệch.
+Dữ liệu thô không có trong repo, thành viên nhóm nhận qua kênh riêng; không sửa `data/raw/`. `reviews_anonymized.jsonl`: `review_id, user_id, product_id, rating, title, content, thank_count, created_at (unix giây), is_verified_purchase`. `products.jsonl`: `product_id, sku, name, category, brand_name, price, original_price, discount_rate, rating_average, review_count, all_time_quantity_sold, short_description, specifications, thumbnail_url, crawled_at`. Số liệu kiểm ở mục 3.1; prep tự đối chiếu với `config.EXPECTED*` và dừng nếu lệch.
 Nội dung dài > 20 ký tự lặp ≥ 5 lần: 202 nội dung / 1.823 review khi chỉ strip; 228 / 2.200 theo chuẩn hóa của cờ `dup_content` (lowercase, gộp khoảng trắng).
 
 ### 4.3 Quy tắc bắt buộc
@@ -242,20 +241,20 @@ results/ {pilot,stage1,stage2,bigdata,figures}/
 |---|---|---|---|
 | Popular | đếm tương tác | tổng w | xong |
 | ItemKNN | cosine giữa cột, k láng giềng | R có trọng số trước khi tính cosine | xong |
-| ALS | `implicit` | c = 1 + α·w | xong |
+| ALS | `implicit` | c = α·w ở ô có tương tác, 1 ở ô còn lại | xong |
 | BPR | torch (`recsys/models/bpr.py`) | nhân w vào loss cặp (u,i,j), i dương | xong |
 | MF-BCE | torch (`recsys/models/mf_bce.py`), BCE, 4 âm / 1 dương | nhân w vào số hạng dương | xong |
 | LightFM | torch theo Kula 2015 (`recsys/models/lightfm_model.py`), đặc trưng sản phẩm | không dùng w | xong |
 
 **4.5.3 Đánh giá.** Ground truth = sản phẩm user tương tác trong val/test; gợi ý loại sản phẩm đã có trong train. Metric theo từng user rồi lấy trung bình: Recall@K, NDCG@K (K = 10, 20), coverage, Jaccard@10; tấn công: hit ratio@K, prediction shift (so cùng mô hình, cùng seed trên dữ liệu sạch). RQ1–RQ4 trên user warm; Popular và LightFM báo thêm cold. Bootstrap 1.000 lần trên vectơ metric theo user, CI 95% percentile; bootstrap cặp khi so hai phiên bản; khoảng chứa 0 → "không phân biệt được". Mỗi lần chạy lưu `results/<stage>/<run_id>/per_user.parquet` (user đã băm) và `summary.json`.
 
-**4.5.4 Bộ gắn cờ (chỉ 3 dấu hiệu).** `dup_content`: nội dung chuẩn hóa > 20 ký tự, xuất hiện ≥ 5 lần. `promo`: từ khóa trong `PROMO_KEYWORDS` hoặc có SĐT trước khi scrub. `burst`: cùng user ≥ 2 review cùng sản phẩm, hoặc ≥ N sản phẩm trong T phút (N = 5, T = 60, **tạm**). Không dùng "chưa xác thực mua", "luôn 5 sao không nội dung", "lệch cảm xúc".
+**4.5.4 Bộ gắn cờ (chỉ 3 dấu hiệu).** `dup_content`: nội dung chuẩn hóa > 20 ký tự, xuất hiện ≥ 5 lần. `promo`: từ khóa trong `PROMO_KEYWORDS` hoặc có SĐT trước khi scrub. `burst`: cùng user ≥ 2 review cùng sản phẩm, hoặc ≥ N sản phẩm trong T phút (N = 5, T = 60, đã chốt). Không dùng "chưa xác thực mua", "luôn 5 sao không nội dung", "lệch cảm xúc".
 
 **4.5.5 Trọng số tin cậy.** w_ui = max(ε, 1 − min(1, Σ_k λ_k · s_k(u,i))), ε = 0,05; λ_k = precision của dấu hiệu k trên nhãn tay, cố định trước thí nghiệm, không chỉnh theo metric gợi ý.
 
 **4.5.6 Khử nhiễu.** T-CE (bỏ tỉ lệ ε(t) mẫu dương có loss lớn nhất, ε(t) tăng dần đến mức tối đa) và R-CE (trọng số loss mẫu dương = điểm dự đoán^β) theo Wang và cs. 2021, cài trên MF-BCE; siêu tham số đối chiếu mã gốc DenoisingRec.
 
-**4.5.7 Tấn công (đẩy sản phẩm).** Kiểu: `random`, `average`, `bandwagon`, `observed` (bắt chước nhóm săn sale: cùng nội dung, đăng dồn dập). Mức: hồ sơ giả = 1%, 3%, 5% số user train; mỗi hồ sơ = sản phẩm mục tiêu + filler (số filler = trung vị tương tác/user train). Mục tiêu mỗi seed: 10 sản phẩm ít phổ biến + 10 phổ biến trung bình. Thời điểm giả trong khoảng train; `user_id` âm, `is_fake = True`; 5 seed.
+**4.5.7 Tấn công (đẩy sản phẩm).** Kiểu: `random`, `average`, `bandwagon`, `observed` (bắt chước nhóm săn sale: cùng nội dung, đăng dồn dập). Mức: hồ sơ giả = 1%, 3%, 5% số user train; mỗi hồ sơ = sản phẩm mục tiêu + filler (số filler = trung vị tương tác/user train). Mục tiêu mỗi seed: 10 sản phẩm ít phổ biến + 10 phổ biến trung bình. Thời điểm giả trong khoảng train; `user_id` âm, `is_fake = True`; 3 seed (0, 1, 2).
 
 ### 4.6 Kế hoạch thí nghiệm
 | Bước | Nội dung | Lần huấn luyện |
@@ -265,13 +264,13 @@ results/ {pilot,stage1,stage2,bigdata,figures}/
 | 2a | 6 mô hình × (sạch + 4 kiểu × 3 mức) × 5 seed | 390 |
 | 2b | MF-BCE × {lọc cứng, trọng số, T-CE, R-CE} × 12 × 5 | 240 |
 | 2c | trọng số tin cậy trên ALS, BPR, ItemKNN × 12 × 5 | 180 |
-Thiếu thời gian: giai đoạn 2 giảm từ 5 xuống 3 seed.
+Bảng trên là kế hoạch ban đầu. Bản chính thức của giai đoạn 2 dùng 3 seed, tổng 300 lượt; danh sách ở [DS300_Khoa_Stage2.md](DS300_Khoa_Stage2.md) mục 3.
 
 ### 4.7 Quy ước code
 Python có type hint, docstring tiếng Việt ngắn, `pathlib`, `logging` (không `print` dữ liệu cá nhân); hàm thuần, chỉ phụ thuộc `config.py`; test trong `tests/recsys/` và `tests/bigdata/` chạy `pytest -q` (không thêm `__init__.py` vào thư mục test con); quy trình PR trong `CONTRIBUTING.md`.
 
 ### 4.8 Công thức
-- ALS (Hu và cs. 2008): min Σ c_ui (p_ui − x_uᵀy_i)² + λ(‖x‖² + ‖y‖²), p_ui = 1 nếu có tương tác, c_ui = 1 + α·r_ui.
+- ALS (Hu và cs. 2008): min Σ c_ui (p_ui − x_uᵀy_i)² + λ(‖x‖² + ‖y‖²), p_ui = 1 nếu có tương tác, c_ui = 1 + α·r_ui. Thư viện `implicit` mà đồ án dùng đặt c_ui = α·w_ui ở ô có tương tác và 1 ở ô còn lại.
 - BPR (Rendle và cs. 2009): max Σ ln σ(ŷ_ui − ŷ_uj) − λ‖Θ‖², i đã tương tác, j chưa.
 - BCE: ℓ = −[y·log σ(ŷ) + (1 − y)·log(1 − σ(ŷ))].
 - ItemKNN: sim(i, j) = cos(R·i, R·j); điểm(u, i) = Σ_j r_uj · sim_k(j, i).
@@ -282,7 +281,7 @@ Python có type hint, docstring tiếng Việt ngắn, `pathlib`, `logging` (kh�
 
 ## 5. Lộ trình và việc tiếp theo
 
-Kế hoạch chi tiết các bước tiếp theo (B0–B8: dọn nền, gán nhãn tay chốt λ, cài 3 mô hình còn thiếu, giai đoạn 1–2, tấn công, 3 biện pháp, big data IE212 và báo cáo cuối kỳ), sơ đồ phụ thuộc và các quyết định đang chờ được theo dõi tại: **[docs/Lộ trình dự án.md](L%E1%BB%99%20tr%C3%ACnh%20d%E1%BB%B1%20%C3%A1n.md)**.
+Kế hoạch ban đầu, cập nhật lần cuối 14/12/2026 (B0–B8: dọn nền, gán nhãn tay chốt λ, cài 3 mô hình còn thiếu, giai đoạn 1–2, tấn công, 3 biện pháp, big data IE212 và báo cáo cuối kỳ), sơ đồ phụ thuộc và các quyết định, được lưu tại: **[docs/Lộ trình dự án.md](L%E1%BB%99%20tr%C3%ACnh%20d%E1%BB%B1%20%C3%A1n.md)**.
 
 ---
 
