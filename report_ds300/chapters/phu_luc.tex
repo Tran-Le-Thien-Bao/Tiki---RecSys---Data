@@ -42,7 +42,7 @@ Vì các khoảng tin cậy bootstrap ở Bảng~\ref{tab:t6c} lấy mẫu lại
 
 Kiểm tra trường \path{n_targets_in_train_fit} trên toàn bộ $300$ lượt chạy chính thức xác nhận $299/300$ lượt giữ đủ $20/20$ sản phẩm mục tiêu trong tập huấn luyện sau lọc; duy nhất lượt \path{mf_bce__all_0core__s0__test__random_drop} (điều kiện sạch, seed~$0$) còn $19/20$ mục tiêu do phép loại ngẫu nhiên $6.999$ cặp rút trúng tương tác huấn luyện duy nhất của một sản phẩm mục tiêu nhóm \texttt{unpopular} (độ phổ biến gốc bằng $1$, mẫu số đánh giá $3.329$ người dùng, số lượt trúng bằng $0$).
 
-Để kiểm tra xem kết luận đối sánh M1 với \texttt{random\_drop} có bị chi phối bởi sự vắng mặt của mục tiêu này hoặc bởi sự lặp lại sản phẩm giữa các seed hay không, nhóm thực hiện hai phép kiểm tra hậu nghiệm độc lập bằng cùng hàm \path{paired_bootstrap} ($B = 1.000$, seed bootstrap $12345$):
+Để kiểm tra xem kết luận đối sánh M1 với \texttt{random\_drop} có bị chi phối bởi sự vắng mặt của mục tiêu này hoặc bởi sự lặp lại sản phẩm giữa các seed hay không, nhóm thực hiện hai phép kiểm tra hậu nghiệm riêng biệt trên cùng dữ liệu, bằng cùng hàm \path{paired_bootstrap} ($B = 1.000$, seed bootstrap $12345$):
 \begin{enumerate}
   \item \textbf{Giao $59$ cặp $(\text{seed}, \text{product\_id})$ cùng hiện diện trong \texttt{train\_fit}:} Ở mỗi seed, chỉ giữ các mục tiêu có \texttt{in\_train\_fit = True} đồng thời trong cả bốn lượt (M1 sạch, M1 có chèn, \texttt{random\_drop} sạch, \texttt{random\_drop} có chèn), rồi gộp đều $59$ cặp còn lại ($19$ cặp ở seed~$0$, $20$ cặp ở seed~$1$, $20$ cặp ở seed~$2$).
   \item \textbf{Khử trùng $59$ sản phẩm mục tiêu phân biệt:} Trong $60$ cặp $(\text{seed}, \text{product\_id})$ gốc có $59$ mã sản phẩm phân biệt ($29$ \texttt{unpopular}, $30$ \texttt{mid}) do một sản phẩm \texttt{unpopular} khác xuất hiện ở cả seed~$0$ và seed~$1$. Phép kiểm tra giữ lần xuất hiện đầu tiên để mỗi sản phẩm phân biệt đóng góp đúng một quan sát ghép cặp.
@@ -110,6 +110,56 @@ Bảng~\ref{tab:app-loso-m4} trình bày chi tiết theo từng seed, biên đ�
 \end{table}
 
 Bảng~\ref{tab:app-loso-m4} cho thấy hai điểm: (1) ở M4 $-$ M3 mức $3\%$ và $5\%$, cả ba seed, mọi trung bình LOSO và toàn bộ dải LOPO đều âm, nhưng độ lớn rất nhỏ (ở $5\%$: $-0{,}022$ điểm phần trăm \texttt{macro\_hit@10}); (2) ở M4 $-$ M5 và M4 $-$ M6 mức $1\%$, chênh lệch dương chỉ đến từ một hoặc hai lượt trúng ở seed~$0$, nên cận dưới KTC $95\%$ chạm đúng $0{,}00$ và không đạt tiêu chí vượt trội.
+
+\section{Khoảng tin cậy đầy đủ cho Bảng T4 và chi phí sạch ở phần 2m}
+\label{sec:app-ktc-day-du}
+
+Hai bảng dưới đây bổ sung khoảng tin cậy $95\%$ mà Chương~4 lược bớt để bảng dễ đọc. Các giá trị được trích nguyên từ tệp tổng hợp chính thức, không phải phân tích mới. Bảng~\ref{tab:app-t4-ktc} ứng với Bảng~\ref{tab:t4}. Bảng~\ref{tab:app-2m-chi-phi} ứng với cột $C$ của Bảng~\ref{tab:stage2m_mech}.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Khoảng tin cậy đầy đủ của $\Delta$NDCG@10 khi chèn 5\%]{$\Delta$NDCG@10 khi chèn $5\%$ [KTC $95\%$], thang nhân $1.000$. Dấu $*$ chỉ KTC không chứa $0$.}
+  \label{tab:app-t4-ktc}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.12}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    \textbf{Mô hình} & \textbf{\texttt{random}} & \textbf{\texttt{average}} & \textbf{\texttt{bandwagon}} & \textbf{\texttt{observed}} \\
+    \midrule
+    ItemKNN & $2{,}006\;[1{,}197;\; 2{,}855]$$^{*}$ & $-0{,}032\;[-0{,}311;\; 0{,}234]$ & $-0{,}062\;[-0{,}394;\; 0{,}269]$ & $0{,}006\;[-0{,}252;\; 0{,}255]$ \\
+    BPR & $0{,}032\;[-1{,}707;\; 1{,}642]$ & $-0{,}216\;[-1{,}971;\; 1{,}403]$ & $-0{,}465\;[-2{,}033;\; 1{,}143]$ & $-0{,}568\;[-2{,}080;\; 0{,}980]$ \\
+    LightFM & $-1{,}470\;[-3{,}189;\; 0{,}131]$ & $-0{,}669\;[-2{,}332;\; 0{,}901]$ & $-1{,}152\;[-2{,}916;\; 0{,}422]$ & $0{,}165\;[-1{,}812;\; 1{,}990]$ \\
+    MF-BCE & $0{,}522\;[-1{,}039;\; 2{,}153]$ & $0{,}542\;[-1{,}042;\; 1{,}922]$ & $1{,}731\;[0{,}158;\; 3{,}443]$$^{*}$ & $0{,}993\;[-0{,}495;\; 2{,}398]$ \\
+    ALS & $0{,}234\;[-0{,}540;\; 1{,}124]$ & $0{,}217\;[-0{,}463;\; 1{,}095]$ & $0{,}147\;[-0{,}979;\; 1{,}531]$ & $0{,}250\;[-0{,}549;\; 1{,}124]$ \\
+    Popular & $0{,}078\;[-0{,}001;\; 0{,}196]$ & $-0{,}010\;[-0{,}059;\; 0{,}026]$ & $0{,}303\;[0{,}052;\; 0{,}560]$$^{*}$ & $-0{,}029\;[-0{,}257;\; 0{,}160]$ \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Khoảng tin cậy của chi phí sạch trong phần 2m]{Chi phí sạch $C$ của các biện pháp trong phần 2m, thang nhân $1.000$. Giá trị âm nghĩa là NDCG@10 sạch cao hơn M0.}
+  \label{tab:app-2m-chi-phi}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    \textbf{Biện pháp} & \textbf{$C$} & \textbf{KTC $95\%$} \\
+    \midrule
+    M1 & $-0{,}3996$ & $[-1{,}8181;\; 1{,}2000]$ \\
+    M2 & $-0{,}0177$ & $[-0{,}1526;\; 0{,}1201]$ \\
+    M3 & $-0{,}0345$ & $[-0{,}0969;\; 0{,}0206]$ \\
+    M4 & $-0{,}0716$ & $[-0{,}1596;\; -0{,}0002]$ \\
+    M5 & $-0{,}0844$ & $[-0{,}1714;\; -0{,}0144]$ \\
+    M6 & $-0{,}0728$ & $[-0{,}1593;\; -0{,}0031]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Trong $24$ đối sánh của Bảng~\ref{tab:app-t4-ktc}, $21$ KTC chứa $0$, tức chưa thấy khác biệt rõ. Ở Bảng~\ref{tab:app-2m-chi-phi}, KTC của M4, M5 và M6 nằm dưới $0$ nhưng độ lớn rất nhỏ (ước lượng dưới $0{,}1 \times 10^{-3}$ NDCG@10), và cận trên của M4 gần sát $0$.
 
 \section{Kiểm toán chi tiết mẫu nhãn B1 và độ đồng thuận chéo}
 \label{sec:app-b1-kappa}
@@ -180,6 +230,8 @@ Bảng~\ref{tab:app-nguon-bang-hinh} liệt kê tệp nguồn tổng hợp và m
     \midrule
     Bảng~\ref{tab:tong-quan-du-lieu}, \ref{tab:chia-du-lieu}; Hình~\ref{fig:h1-sao}--\ref{fig:h4-kcore} & \path{results/prep_summary.json} & \path{recsys/prep/build_interactions.py}, \path{split.py}, \path{kcore.py}, \path{recsys/notebooks/figures.py} \\
     \addlinespace[2pt]
+    Mục~\ref{sec:nguon-du-lieu}, \ref{sec:bo-gan-co} (độ phủ thu thập, tiêu đề đánh giá rỗng) & \path{results/crawl_coverage.json} & \path{scripts/crawl_coverage.py} (đọc dữ liệu thô, chỉ xuất số tổng hợp) \\
+    \addlinespace[2pt]
     Bảng~\ref{tab:stage1_selection}, \ref{tab:stage1_all0core} & \path{results/stage1/stage1_summary.json}, \path{b2_bang.md} & $144$ lượt validation; bootstrap $1.000$ lần trên $6.447$ người dùng warm (\texttt{all\_0core}) \\
     \addlinespace[2pt]
     Bảng~\ref{tab:d2_denoise}, \ref{tab:hybrid_timing} & \path{results/stage2/d2_tuning_summary.json}, \path{timing_check_hybrid_val.json} & Chọn tham số R-CE/T-CE trên validation sạch seed~$0$; đo thời gian thăm dò \\
@@ -188,13 +240,17 @@ Bảng~\ref{tab:app-nguon-bang-hinh} liệt kê tệp nguồn tổng hợp và m
     \addlinespace[2pt]
     Bảng~\ref{tab:pilot_rq3}; Hình~\ref{fig:h5_pilot} & \path{results/pilot/pilot_summary.json} & \path{recsys/experiments/pilot.py} (cờ toàn kỳ trên validation, trước khóa \path{train_window}) \\
     \addlinespace[2pt]
+    Mục~\ref{sec:pilot_rq3} (đo lại hậu nghiệm) & \path{results/pilot/pilot_history_check.json} & \path{scripts/pilot_history_check.py} (loại theo lịch sử huấn luyện gốc) \\
+    \addlinespace[2pt]
     Bảng~\ref{tab:b45_branch1}--\ref{tab:b45_branch2} & \path{results/b45/all_0core/b45_tables.json}, \path{b45_mechanism.json} & \path{recsys/experiments/b45_tables.py} (cửa sổ $< t_{\text{val}}$, không huấn luyện mô hình) \\
     \addlinespace[2pt]
     Bảng~\ref{tab:stage2a_t1}--\ref{tab:t5}; Hình~\ref{fig:h6_stage2a} & \path{results/stage2/stage2a_summary.json}, \path{stage2a_tables.md} & \path{recsys/experiments/stage2_report.py} ($102$ lượt duy nhất: $90$ lượt 2a $+ 12$ lượt M0 bổ sung) \\
     \addlinespace[2pt]
     Bảng~\ref{tab:stage2b_main}--\ref{tab:t6d}; Hình~\ref{fig:h7_stage2b} & \path{results/stage2/stage2b_summary.json}, \path{stage2b_subgroup.json} & \path{recsys/experiments/stage2b_report.py} ($147$ lượt đọc từ danh sách chính; phân nhóm dùng \path{train.parquet}) \\
     \addlinespace[2pt]
-    Bảng~\ref{tab:stage2m_mech}, \ref{tab:t7b} & \path{results/stage2/stage2m_summary.json}, \path{stage2m_tables.md} & \path{recsys/experiments/stage2b_report.py} (\texttt{-{}-mode mechanism}; $84$ lượt đọc: $72$ lượt 2m $+ 12$ lượt sạch M0--M3) \\
+    Bảng~\ref{tab:stage2m_mech}, \ref{tab:t7b} & \path{results/stage2/stage2m_summary.json}, \path{stage2m_tables.md} & \path{recsys/experiments/stage2b_report.py} (\texttt{-{}-attacks mech\_random}, \texttt{-{}-name stage2m}; lệnh đầy đủ ở Mục~\ref{sec:app-pham-vi-tai-lap}; $84$ lượt đọc: $72$ lượt 2m $+ 12$ lượt sạch M0--M3) \\
+    \addlinespace[2pt]
+    Bảng~\ref{tab:app-t4-ktc}, \ref{tab:app-2m-chi-phi} & \path{results/stage2/stage2a_summary.json}, \path{stage2m_summary.json} & Trích \path{T3_delta_ndcg10} và \path{clean_cost} \\
     \addlinespace[2pt]
     Bảng~\ref{tab:app-loso-m1}--\ref{tab:app-loso-m4} & $300$ tệp \path{results/stage2/*/summary.json} & Trích \path{per_seed}, \path{per_target_hits} và \path{paired_bootstrap} ($B=1.000$, seed $12345$) \\
     \bottomrule
@@ -207,7 +263,21 @@ Bảng~\ref{tab:app-nguon-bang-hinh} liệt kê tệp nguồn tổng hợp và m
 Để đảm bảo minh bạch khả năng tái lập mà không vi phạm nguyên tắc bảo vệ quyền riêng tư, cần phân biệt hai mức kiểm chứng:
 \begin{enumerate}
   \item \textbf{Mức 1 --- Kiểm chứng trực tiếp từ kho Git công khai:} Kho Git lưu đầy đủ mã nguồn tiền xử lý, mô hình, bộ sinh tấn công, công cụ kiểm toán, $300$ tệp \path{results/stage2/<run_id>/summary.json} và toàn bộ tệp JSON/Markdown tổng hợp. Chỉ từ kho Git công khai, người đọc độc lập có thể đối chiếu mã commit \texttt{f64702b}, kiểm tra đủ $300$ cấu hình, tính lại trung bình ba seed, độ nhạy LOSO, LOPO, kiểm tra số mục tiêu \path{n_targets_in_train_fit} và tái lập chính xác bảng phân tích hậu nghiệm $59$ cặp mục tiêu cùng có mặt cũng như $59$ sản phẩm phân biệt từ mảng \path{per_target_hits} trong \path{summary.json}.
-  \item \textbf{Mức 2 --- Tái lập bootstrap cấp người dùng, kiểm toán toàn phần và huấn luyện lại:} Theo quy định bảo mật, kho Git không lưu dữ liệu JSONL thô, các bảng Parquet tương tác (\path{data/clean/}, \path{data/splits/}), hai tệp CSV nhãn thủ công có chứa văn bản bình luận và các bảng Parquet cấp người dùng của từng lượt (\path{per_user.parquet}, \path{per_user_targets.parquet}, \path{per_target_hits.parquet}). Do đó, để chạy lại lệnh kiểm toán đầy đủ \texttt{python} \path{scripts/stage2_audit.py} \texttt{-{}-results-dir} \path{results/stage2} \texttt{-{}-official-300}, tính lại khoảng tin cậy bootstrap ghép cặp trên $3.329$ \path{user_hash}, hoặc xuất lại bảng phân nhóm độ dài lịch sử \path{stage2b_subgroup.json} (vốn cần đọc thêm \path{data/splits/all_0core/train.parquet} để phân tách $2.208$ người dùng có $1$--$2$ tương tác và $1.121$ người dùng có $\ge 3$ tương tác), cần giải nén gói dữ liệu đã ẩn danh lưu trữ nội bộ của nhóm vào đúng cây thư mục trước khi chạy lệnh tổng hợp.
+  \item \textbf{Mức 2 --- Tái lập bootstrap cấp người dùng, kiểm toán toàn phần và huấn luyện lại:} Theo quy định bảo mật, phiên bản hiện tại của kho Git không lưu dữ liệu JSONL thô, các bảng Parquet tương tác (\path{data/processed/}, \path{data/splits/}), hai tệp CSV nhãn thủ công có chứa văn bản bình luận và các bảng Parquet cấp người dùng của từng lượt (\path{per_user.parquet}, \path{per_user_targets.parquet}, \path{per_target_hits.parquet}). Do đó, để chạy lại hai lệnh ở cuối mục này, tính lại khoảng tin cậy bootstrap ghép cặp trên $3.329$ \path{user_hash}, hoặc xuất lại bảng phân nhóm độ dài lịch sử \path{stage2b_subgroup.json} (vốn cần đọc thêm \path{data/splits/all_0core/train.parquet} để phân tách $2.208$ người dùng có $1$--$2$ tương tác và $1.121$ người dùng có $\ge 3$ tương tác), cần giải nén gói dữ liệu đã thay mã người dùng, lưu trữ nội bộ của nhóm, vào đúng cây thư mục trước khi chạy lệnh tổng hợp.
 \end{enumerate}
+
+Hai lệnh dưới đây chạy từ thư mục gốc của kho mã, sau khi đã giải nén gói dữ liệu nội bộ vào \path{results/}. Lệnh dài được viết trên nhiều dòng theo cú pháp Bash, với dấu gạch chéo ngược ở cuối dòng; trong PowerShell, thay dấu này bằng dấu backtick. Lệnh kiểm toán đủ $300$ lượt:
+\begin{lstlisting}
+python scripts/stage2_audit.py --root results --official-300
+\end{lstlisting}
+Lệnh tổng hợp phần 2m:
+\begin{lstlisting}
+python -m recsys.experiments.stage2b_report --root results \
+  --eval-split test --seeds 0 1 2 --attacks mech_random \
+  --levels 0.01 0.03 0.05 \
+  --mitigations filter trust esar_v1 esar_v2 esar_m5 esar_m6 \
+  --name stage2m \
+  --expected-commit f64702be47a78904669279d9865187b28a1b2c16
+\end{lstlisting}
 
 \par\endgroup

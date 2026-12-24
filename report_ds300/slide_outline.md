@@ -53,7 +53,7 @@
 - Hình `h5_pilot.png` + bảng rút gọn `all_0core` (6.447 người dùng *warm*):
   - Popular: $\Delta\text{NDCG@10} = -0,87\;[-1,26; -0,50]\times 10^{-3}$, Jaccard `0,826` (giữ `9,04/10` SP).
   - ItemKNN: $\Delta\text{NDCG@10} = -0,82\;[-1,51; -0,23]\times 10^{-3}$, Jaccard `0,892` (giữ `9,34/10` SP; khi loại 25 người mất sạch lịch sử vẫn có $\Delta = -0,75\;[-1,45; -0,12]\times 10^{-3}$).
-  - ALS: KTC chứa 0 (*chưa thấy khác biệt rõ*); Jaccard thấp chủ yếu do nhiễu seed (`0,362`).
+  - ALS: KTC chứa 0 (*chưa thấy khác biệt rõ*); Jaccard khi lọc (`0,342`) gần với khi chỉ đổi seed (`0,362`), nên *giả thuyết* là phần lớn do khởi tạo ngẫu nhiên.
 - Quyết định: giữ RQ3 và kiểm chứng kèm `random_drop` ở Giai đoạn 2b (lưu ý pilot tính cờ toàn kỳ).
 
 ## Slide 9 — Phép kiểm tra tín hiệu B4.5: Nhánh 1 (gốc) và Nhánh 2 (cơ chế)
