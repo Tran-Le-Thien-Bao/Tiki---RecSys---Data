@@ -1,0 +1,182 @@
+[
+  {
+    "mitigation": "filter",
+    "group": "1–2",
+    "n_users": 2208,
+    "ndcg_m0": 0.00933107711465523,
+    "cost": {
+      "mean": -0.0008458088195922041,
+      "lo": -0.0025370288199075873,
+      "hi": 0.0008725417984082346,
+      "n": 2208,
+      "distinguishable": false
+    },
+    "exploratory": true,
+    "note": "thăm dò, chưa hiệu chỉnh đa so sánh"
+  },
+  {
+    "mitigation": "filter",
+    "group": "từ 3 trở lên",
+    "n_users": 1121,
+    "ndcg_m0": 0.013954415489358154,
+    "cost": {
+      "mean": 0.00047927592237821497,
+      "lo": -0.0022471816085833326,
+      "hi": 0.003354632817579964,
+      "n": 1121,
+      "distinguishable": false
+    },
+    "exploratory": true,
+    "note": "thăm dò, chưa hiệu chỉnh đa so sánh"
+  },
+  {
+    "mitigation": "random_drop",
+    "group": "1–2",
+    "n_users": 2208,
+    "ndcg_m0": 0.00933107711465523,
+    "cost": {
+      "mean": -0.0002667223285390295,
+      "lo": -0.002147303774879905,
+      "hi": 0.0016517541892212687,
+      "n": 2208,
+      "distinguishable": false
+    },
+    "exploratory": true,
+    "note": "thăm dò, chưa hiệu chỉnh đa so sánh"
+  },
+  {
+    "mitigation": "random_drop",
+    "group": "từ 3 trở lên",
+    "n_users": 1121,
+    "ndcg_m0": 0.013954415489358154,
+    "cost": {
+      "mean": -0.0011995562529875023,
+      "lo": -0.004758539538377961,
+      "hi": 0.0026093517505897897,
+      "n": 1121,
+      "distinguishable": false
+    },
+    "exploratory": true,
+    "note": "thăm dò, chưa hiệu chỉnh đa so sánh"
+  },
+  {
+    "mitigation": "trust",
+    "group": "1–2",
+    "n_users": 2208,
+    "ndcg_m0": 0.00933107711465523,
+    "cost": {
+      "mean": 3.832168686931236e-05,
+      "lo": -0.00014356180774741987,
+      "hi": 0.0002386426191722862,
+      "n": 2208,
+      "distinguishable": false
+    },
+    "exploratory": true,
+    "note": "thăm dò, chưa hiệu chỉnh đa so sánh"
+  },
+  {
+    "mitigation": "trust",
+    "group": "từ 3 trở lên",
+    "n_users": 1121,
+    "ndcg_m0": 0.013954415489358154,
+    "cost": {
+      "mean": -0.0001280577020808724,
+      "lo": -0.0002847573002251538,
+      "hi": -2.782452063679325e-06,
+      "n": 1121,
+      "distinguishable": true
+    },
+    "exploratory": true,
+    "note": "thăm dò, chưa hiệu chỉnh đa so sánh"
+  },
+  {
+    "mitigation": "esar_v1",
+    "group": "1–2",
+    "n_users": 2208,
+    "ndcg_m0": 0.00933107711465523,
+    "cost": {
+      "mean": 2.4588427480405748e-05,
+      "lo": -1.5129264712229259e-05,
+      "hi": 7.475710822677162e-05,
+      "n": 2208,
+      "distinguishable": false
+    },
+    "exploratory": true,
+    "note": "thăm dò, chưa hiệu chỉnh đa so sánh"
+  },
+  {
+    "mitigation": "esar_v1",
+    "group": "từ 3 trở lên",
+    "n_users": 1121,
+    "ndcg_m0": 0.013954415489358154,
+    "cost": {
+      "mean": -0.00015092696881793946,
+      "lo": -0.0003139431085254098,
+      "hi": -1.9982386180022733e-05,
+      "n": 1121,
+      "distinguishable": true
+    },
+    "exploratory": true,
+    "note": "thăm dò, chưa hiệu chỉnh đa so sánh"
+  },
+  {
+    "mitigation": "rce",
+    "group": "1–2",
+    "n_users": 2208,
+    "ndcg_m0": 0.00933107711465523,
+    "cost": {
+      "mean": -0.000343690005047207,
+      "lo": -0.0009398955599198548,
+      "hi": 0.0002263787285532941,
+      "n": 2208,
+      "distinguishable": false
+    },
+    "exploratory": true,
+    "note": "thăm dò, chưa hiệu chỉnh đa so sánh"
+  },
+  {
+    "mitigation": "rce",
+    "group": "từ 3 trở lên",
+    "n_users": 1121,
+    "ndcg_m0": 0.013954415489358154,
+    "cost": {
+      "mean": -0.00011797458094316133,
+      "lo": -0.0010858288573815879,
+      "hi": 0.0008132913549703393,
+      "n": 1121,
+      "distinguishable": false
+    },
+    "exploratory": true,
+    "note": "thăm dò, chưa hiệu chỉnh đa so sánh"
+  },
+  {
+    "mitigation": "tce",
+    "group": "1–2",
+    "n_users": 2208,
+    "ndcg_m0": 0.00933107711465523,
+    "cost": {
+      "mean": 0.0001058140692960526,
+      "lo": -0.0006176878993274911,
+      "hi": 0.0008287624384742538,
+      "n": 2208,
+      "distinguishable": false
+    },
+    "exploratory": true,
+    "note": "thăm dò, chưa hiệu chỉnh đa so sánh"
+  },
+  {
+    "mitigation": "tce",
+    "group": "từ 3 trở lên",
+    "n_users": 1121,
+    "ndcg_m0": 0.013954415489358154,
+    "cost": {
+      "mean": -0.0002498946639939386,
+      "lo": -0.0019420092508730326,
+      "hi": 0.0015565827191664806,
+      "n": 1121,
+      "distinguishable": false
+    },
+    "exploratory": true,
+    "note": "thăm dò, chưa hiệu chỉnh đa so sánh"
+  }
+]

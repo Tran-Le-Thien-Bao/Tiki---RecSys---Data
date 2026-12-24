@@ -1,22 +1,25 @@
 \chapter{Kết quả thực nghiệm}
 \label{chap:ketqua}
+\begingroup\setlength{\emergencystretch}{2em}
 
-Chương này trình bày đầy đủ các kết quả thực nghiệm theo đúng tiến trình của giao thức đã khóa: từ việc chọn bản dữ liệu ở Giai đoạn 1, chọn tham số khử nhiễu và đo thời gian chạy, kiểm định nhãn thủ công kèm kiểm toán thời gian, thí nghiệm thăm dò (pilot) cho RQ3, đến phép kiểm tra tín hiệu B4.5 (cả Nhánh 1 gốc và Nhánh 2 cơ chế \texttt{mechanism\_n2}). Các bảng và biểu đồ của Giai đoạn 2a (RQ1, RQ2), Giai đoạn 2b (RQ4) và phần thử cơ chế 2m được giữ dưới dạng khung chuẩn, chỉ điền sau khi hoàn tất toàn bộ $300$ lượt chạy chính thức trên tập kiểm tra từ mã khóa \texttt{f64702b}, không sử dụng 36 lượt thăm dò cũ.
+Chương này trình bày cách chọn dữ liệu và tham số trên tập xác thực, kết quả kiểm định nhãn và hai phép kiểm tra trước huấn luyện. Phần sau phân tích $300$ lượt trên tập kiểm tra để trả lời bốn câu hỏi nghiên cứu. Nhóm tách kết quả của các kịch bản gốc khỏi thí nghiệm được thiết kế riêng để kiểm tra cơ chế ESAR.
 
 \section{Giai đoạn 1: Chọn bản dữ liệu và chuẩn hóa tham số}
 \label{sec:stage1}
 
 \subsection{Chọn bản dữ liệu từ 144 lượt chạy Giai đoạn 1}
 
-Giai đoạn 1 chạy đủ $144$ lượt đánh giá trên tập xác thực ($8$ biến thể dữ liệu $\times 6$ mô hình $\times 3$ seed $0, 1, 2$), trong đó mỗi lượt đều lưu đầy đủ tham số hiệu lực sau khi áp mặc định và bảng chỉ số từng người dùng (\texttt{per\_user.parquet}). Quy tắc chọn đã khóa trước khi nhìn kết quả gồm hai bước: (1) loại mọi biến thể có ít hơn $500$ người dùng ấm trên tập test (\texttt{test\_warm} $< 500$); (2) chọn biến thể có trung vị nửa bề rộng tương đối của khoảng tin cậy 95\% NDCG@10 (\texttt{median rel\_halfwidth}) nhỏ nhất, với ngưỡng hòa $10\%$ ưu tiên biến thể có số người dùng ấm trên tập test lớn hơn để tăng lực thống kê.
+Giai đoạn 1 chạy đủ $144$ lượt đánh giá trên tập xác thực ($8$ biến thể dữ liệu $\times 6$ mô hình $\times 3$ seed $0, 1, 2$), trong đó mỗi lượt đều lưu đầy đủ tham số hiệu lực sau khi áp mặc định và bảng chỉ số từng người dùng (\texttt{per\_user.parquet}). Quy tắc chọn đã khóa trước khi nhìn kết quả gồm hai bước: (1) loại mọi biến thể có ít hơn $500$ người dùng \emph{warm} trên tập kiểm tra (\texttt{test\_warm} $< 500$); (2) chọn biến thể có trung vị nửa bề rộng tương đối của khoảng tin cậy 95\% NDCG@10 (\texttt{median rel\_halfwidth}) trên tập xác thực nhỏ nhất, nếu chênh nhau trong ngưỡng $10\%$ thì ưu tiên biến thể có số người dùng \emph{warm} trên tập kiểm tra lớn hơn để giảm nguy cơ thiếu lực thống kê. Cần lưu ý rằng ở Giai đoạn~1, thông tin từ tập kiểm tra chỉ là \emph{quy mô quần thể người dùng warm} từ thống kê chia tập, hoàn toàn không huấn luyện, chấm điểm hay đọc bất kỳ chỉ số hiệu năng mô hình nào trên tập kiểm tra.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Tổng hợp kết quả chọn bản dữ liệu Giai đoạn 1 (144 lượt chạy trên tập xác thực, 3 seed)}
 \label{tab:stage1_selection}
+\small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrrr}
 \toprule
-\textbf{Biến thể dữ liệu} & \textbf{Người dùng ấm (test)} & \textbf{Trung vị rel\_halfwidth} & \textbf{Trạng thái} \\
+\textbf{Biến thể dữ liệu} & \textbf{\emph{Warm} (kiểm tra)} & \textbf{Trung vị rel\_halfwidth} & \textbf{Trạng thái} \\
 \midrule
 \texttt{all\_0core}   & $3.329$ & $0,1072$ & \textbf{Được chọn} \\
 \texttt{pos45\_0core} & $3.198$ & $0,1153$ & Đạt (trong ngưỡng $10\%$) \\
@@ -24,19 +27,19 @@ Giai đoạn 1 chạy đủ $144$ lượt đánh giá trên tập xác thực ($
 \texttt{all\_2core}   & $1.700$ & $0,1213$ & Đạt \\
 \texttt{pos45\_3core} & $933$   & $0,1399$ & Đạt \\
 \texttt{all\_3core}   & $980$   & $0,1427$ & Đạt \\
-\texttt{all\_5core}   & $338$   & ---      & Loại ($< 500$ người ấm) \\
-\texttt{pos45\_5core} & $324$   & ---      & Loại ($< 500$ người ấm) \\
+\texttt{all\_5core}   & $338$   & ---      & Loại (dưới $500$) \\
+\texttt{pos45\_5core} & $324$   & ---      & Loại (dưới $500$) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Như thể hiện trong Bảng~\ref{tab:stage1_selection}, hai bản 5-core (\texttt{all\_5core} với $338$ người ấm và \texttt{pos45\_5core} với $324$ người ấm trên tập test) bị loại ngay ở cổng lọc lực thống kê, phù hợp với cảnh báo của Gusak và Frolov~\cite{gusak2026fivecore} về việc lọc lõi quá gắt làm co hẹp nghiêm trọng mẫu đánh giá theo thời gian. Trong 6 biến thể đạt chuẩn, \texttt{all\_0core} vừa đạt trung vị nửa bề rộng tương đối nhỏ nhất ($0,1072$, so với $0,1153$ của \texttt{pos45\_0core}), vừa giữ được nhiều người dùng ấm nhất trên tập test ($3.329$ người) và tập xác thực ($6.447$ người). Do đó, bản \texttt{all\_0core} được khóa làm dữ liệu chuẩn cho toàn bộ Giai đoạn 2.
+Theo Bảng~\ref{tab:stage1_selection}, hai bản 5-core (\texttt{all\_5core} với $338$ người dùng \emph{warm} và \texttt{pos45\_5core} với $324$ người dùng \emph{warm} trên tập kiểm tra) không đạt yêu cầu về cỡ mẫu; quan sát này phù hợp với lưu ý của Gusak và Frolov~\cite{gusak2026fivecore} rằng lựa chọn lọc lõi và chia thời gian làm thay đổi quần thể được đánh giá. Trong 6 biến thể đạt chuẩn, \texttt{all\_0core} vừa đạt trung vị nửa bề rộng tương đối nhỏ nhất ($0,1072$, so với $0,1153$ của \texttt{pos45\_0core}), vừa giữ được nhiều người dùng \emph{warm} nhất trên tập kiểm tra ($3.329$ người) và tập xác thực ($6.447$ người). Do đó, bản \texttt{all\_0core} được khóa làm dữ liệu chuẩn cho toàn bộ Giai đoạn 2.
 
-Bảng~\ref{tab:stage1_all0core} báo cáo kết quả NDCG@10 nền của cả 6 mô hình trên tập xác thực của \texttt{all\_0core} (trung bình 3 seed cùng khoảng tin cậy 95\% bootstrap trên $6.447$ người dùng ấm). Lưu ý rằng Giai đoạn 1 được thực hiện trên CPU với bộ lấy mẫu âm bản ban đầu; trong Giai đoạn 2, mô hình nền M0 được huấn luyện lại từ đầu cùng bộ lấy mẫu âm vector hóa và cấu hình thiết bị thống nhất, nên báo cáo không so sánh trực tiếp số tuyệt đối giữa Giai đoạn 1 và Giai đoạn 2.
+Bảng~\ref{tab:stage1_all0core} báo cáo kết quả NDCG@10 nền của cả 6 mô hình trên tập xác thực của \texttt{all\_0core} (trung bình 3 seed cùng khoảng tin cậy 95\% bootstrap trên $6.447$ người dùng \emph{warm}). Lưu ý rằng Giai đoạn 1 được thực hiện trên CPU với bộ lấy mẫu âm bản ban đầu; trong Giai đoạn 2, mô hình nền M0 được huấn luyện lại từ đầu cùng bộ lấy mẫu âm vector hóa và cấu hình thiết bị thống nhất, nên báo cáo không so sánh trực tiếp số tuyệt đối giữa Giai đoạn 1 và Giai đoạn 2.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
-\caption{Hiệu năng nền NDCG@10 của 6 mô hình trên tập xác thực \texttt{all\_0core} (Giai đoạn 1, $6.447$ người dùng ấm, 3 seed)}
+\caption{Hiệu năng nền NDCG@10 của 6 mô hình trên tập xác thực \texttt{all\_0core} (Giai đoạn 1, $6.447$ người dùng \emph{warm}, 3 seed)}
 \label{tab:stage1_all0core}
 \begin{tabular}{lcc}
 \toprule
@@ -52,13 +55,13 @@ Popular & $0,0024$ & $[0,0017;\; 0,0032]$ \\
 \end{tabular}
 \end{table}
 
-ItemKNN dẫn đầu trên tập xác thực sạch ($0,0247$), cao hơn đáng kể so với nhóm mô hình phân rã ma trận (BPR $0,0187$, ALS $0,0177$, MF-BCE $0,0175$, LightFM $0,0169$) và vượt xa đường cơ sở Popular ($0,0024$), phản ánh đặc trưng thưa cao của dữ liệu đánh giá Tiki và phù hợp với nhận xét của Ferrari Dacrema và cộng sự~\cite{ferraridacrema2019progress}.
+ItemKNN dẫn đầu trên tập xác thực sạch ($0,0247$), cao hơn so với nhóm mô hình phân rã ma trận (BPR $0,0187$, ALS $0,0177$, MF-BCE $0,0175$, LightFM $0,0169$) và cao hơn nhiều so với đường cơ sở Popular ($0,0024$), phản ánh đặc điểm rất thưa của dữ liệu đánh giá Tiki và phù hợp với nhận xét của Ferrari Dacrema và cộng sự~\cite{ferraridacrema2019progress}.
 
 \subsection{Chọn tham số khử nhiễu (R-CE, T-CE) và cấu hình thiết bị}
 
 Trước khi khóa danh sách lượt chạy Giai đoạn 2, tham số của hai biện pháp khử nhiễu theo hàm mất mát (R-CE và T-CE~\cite{wang2021denoising}) được chọn duy nhất trên tập xác thực \emph{sạch} của \texttt{all\_0core} (seed 0, GPU Google Colab Tesla T4; tệp \texttt{results/stage2/d2\_tuning\_summary.json}), không sử dụng dữ liệu bị tấn công hay tập kiểm tra. Kết quả được tổng hợp trong Bảng~\ref{tab:d2_denoise}.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Chọn tham số khử nhiễu R-CE và T-CE cho MF-BCE trên tập xác thực sạch \texttt{all\_0core} (seed 0, GPU Tesla T4)}
 \label{tab:d2_denoise}
@@ -82,13 +85,13 @@ M0 (\texttt{none}) & Đường cơ sở không khử nhiễu & $0,01617$ & $0,02
 \end{tabular}
 \end{table}
 
-Với R-CE, $\beta = 0,5$ giữ chất lượng sạch gần sát M0 (NDCG@10 $= 0,01600$, Recall@10 $= 0,02669$ so với $0,01617$ và $0,02740$), trong khi $\beta \ge 1,0$ làm giảm mạnh NDCG@10 xuống $0,00262$--$0,00432$ do đè trọng số quá mạnh trên dữ liệu thưa. Với T-CE, $\text{drop\_rate} = 0,1$ đạt NDCG@10 và Recall@10 cao nhất trong ba mức ($0,01496$ và $0,02630$). Hai cấu hình này được khóa vào \texttt{RCE\_PARAMS} và \texttt{TCE\_PARAMS} trong \texttt{recsys/config.py}.
+Với R-CE, $\beta = 0,5$ giữ chất lượng trên dữ liệu sạch gần bằng M0 (NDCG@10 $= 0,01600$, Recall@10 $= 0,02669$ so với $0,01617$ và $0,02740$), trong khi $\beta \ge 1,0$ làm giảm mạnh NDCG@10 xuống $0,00262$--$0,00432$ do hạ trọng số quá mạnh trên dữ liệu thưa. Với T-CE, $\text{drop\_rate} = 0,1$ đạt NDCG@10 và Recall@10 cao nhất trong ba mức ($0,01496$ và $0,02630$). Hai cấu hình này được khóa vào \texttt{RCE\_PARAMS} và \texttt{TCE\_PARAMS} trong \texttt{recsys/config.py}.
 
-Về chi phí tính toán, ở phép đo thăm dò ban đầu trên Google Colab CPU 2 nhân Intel Xeon 2,20~GHz (\texttt{results/stage1/b3\_thoi\_gian.json}), một lượt MF-BCE sạch trên \texttt{all\_0core} tốn $1.703,6$~giây ($\approx 28,4$~phút). Sau khi bổ sung hỗ trợ GPU và đo thử trên tập xác thực ở cùng điều kiện tấn công \texttt{random} mức $5\%$ (seed 0, \texttt{results/stage2/timing\_check\_hybrid\_val.json}), hai mô hình PyTorch đạt tốc độ cao hơn đáng kể trên GPU so với CPU (Bảng~\ref{tab:hybrid_timing}): MF-BCE giảm từ $819,83$~giây (Ryzen 7 7435HS) xuống $87,98$~giây (Colab Tesla T4, nhanh hơn khoảng $9,3$ lần giữa hai máy khác nhau), còn BPR giảm từ $989,13$~giây xuống $88,83$~giây.
+Về chi phí tính toán, ở phép đo thăm dò ban đầu trên Google Colab CPU 2 nhân Intel Xeon 2,20~GHz (\texttt{results/stage1/b3\_thoi\_gian.json}), một lượt MF-BCE trên dữ liệu sạch trên \texttt{all\_0core} mất $1.703,6$~giây ($\approx 28,4$~phút). Sau khi bổ sung hỗ trợ GPU và đo thử trên tập xác thực ở cùng điều kiện tấn công \texttt{random} mức $5\%$ (seed 0, \path{results/stage2/timing_check_hybrid_val.json}), hai mô hình PyTorch chạy nhanh hơn nhiều trên GPU so với CPU (Bảng~\ref{tab:hybrid_timing}): MF-BCE giảm từ $819,83$~giây (Ryzen 7 7435HS) xuống $87,98$~giây (Colab Tesla T4, nhanh hơn khoảng $9,3$ lần giữa hai máy khác nhau), còn BPR giảm từ $989,13$~giây xuống $88,83$~giây.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
-\caption{Phép đo thời gian thăm dò một lượt trên \texttt{all\_0core} (tập xác thực, \texttt{random} 5\%, seed 0; hai máy khác nhau)}
+\caption[Thời gian chạy thăm dò một lượt trên tập xác thực \texttt{all\_0core}]{Phép đo thời gian thăm dò một lượt trên \texttt{all\_0core} (tập xác thực, \texttt{random} 5\%, seed 0; hai máy khác nhau)}
 \label{tab:hybrid_timing}
 \begin{tabular}{llrr}
 \toprule
@@ -104,20 +107,20 @@ MF-BCE  & GPU & $819,83$ & $87,98$ \\
 \end{tabular}
 \end{table}
 
-Để đảm bảo tính nhất quán phần cứng cho toàn bộ $300$ lượt chạy chính thức theo bản khóa (\texttt{docs/DS300\_Khoa\_Stage2.md} mục 4), toàn bộ lượt \texttt{bpr} và \texttt{mf\_bce} chạy trên GPU và bốn mô hình \texttt{popular}, \texttt{itemknn}, \texttt{als}, \texttt{lightfm} chạy trên CPU của \textbf{[máy chạy chính thức: GPU, CPU]}; mỗi nhóm chạy trọn trên một máy, không trộn kết quả giữa hai máy khác nhau trong cùng nhóm. Cấu hình RTX 3050 Laptop / CPU Intel i5-12450HX chỉ dùng cho lượt kiểm 36 cấu hình trên tập xác thực (kiểm đường chạy, không chọn lại tham số). Do các lượt có thể chạy song song và thiết bị khác nhau giữa hai nhóm mô hình, chỉ số \texttt{fit\_s} trong tệp kết quả không được dùng để so sánh tốc độ giữa các mô hình.
+Ở mỗi seed, nhóm chạy $80$ lượt BPR và MF-BCE trên GPU NVIDIA GeForce RTX 4050 Laptop cùng $20$ lượt Popular, ItemKNN, ALS và LightFM trên CPU Intel Core i5-13450HX. Cả ba seed đều dùng cấu hình này. Nhóm không xếp hạng tốc độ các mô hình bằng thời gian huấn luyện vì thiết bị khác nhau và các lượt có thể chạy song song.
 
-\section{Kiểm định nhãn thủ công (B1) và kiểm toán thời gian (E1)}
+\section{Kiểm định nhãn thủ công (B1) và kiểm tra thời gian (E1)}
 \label{sec:b1_e1}
 
-Nhóm gán nhãn thủ công độc lập trên mẫu các cặp bị gắn cờ để ước lượng độ chính xác $\lambda_k$ của từng quy tắc phát hiện trước khi chạy tấn công. Độ đồng thuận giữa hai người gán nhãn trên tập kiểm tra chéo $90$ mẫu đạt $63/68$ cặp hợp lệ ($92,6\%$), với hệ số Cohen's $\kappa = 0,626 > 0,60$, đạt yêu cầu độ tin cậy liên người gán. Sau khi chốt nhãn, nhóm thực hiện bước kiểm toán thời gian (E1) nhằm đếm tỷ lệ mẫu gán nhãn có mốc thời gian từ $t_{\text{val}}$ trở đi. Kết quả cả hai bước được tổng hợp ở Bảng~\ref{tab:b1_e1}.
+Nhóm gán nhãn thủ công trên mẫu phân tầng các \emph{bản ghi đánh giá} bị gắn cờ (300 dòng, mỗi cờ 100 đánh giá; khác với đơn vị giảm nhẹ ở Giai đoạn~2 là cặp người dùng--sản phẩm) nhằm ước lượng tỷ lệ nghi nhiễu $\lambda_k$ của từng quy tắc trước khi chạy thực nghiệm tấn công. Trong $90$ dòng gán chéo độc lập, có $68$ dòng đủ hai nhãn hợp lệ; hai người gán nhãn đồng thuận trên $63$ dòng ($92,6\%$; ma trận $2 \times 2$ gồm $n_{00}=58$, $n_{01}=3$, $n_{10}=2$, $n_{11}=5$), với ước lượng điểm Cohen's $\kappa = 0,626$ (KTC $95\%$ Wald $[0,325;\; 0,926]$; KTC $95\%$ bootstrap phân vị $[0,235;\; 0,892]$, chi tiết tại Bảng~\ref{tab:app-b1-kappa}). Ước lượng điểm vượt mốc tham chiếu $0,60$ mà nhóm đặt ra trong đề cương, song kích thước mẫu hữu hạn, phân bố lệch mạnh về nhãn $0$ và việc thiếu $22/90$ nhãn chéo ở cờ \texttt{burst} hạn chế khả năng suy rộng mức đồng thuận này và không dùng để xác nhận độ đúng thực tế của nhãn~\cite{mchugh2012interrater}. Sau khi chốt nhãn, nhóm thực hiện bước kiểm tra thời gian (E1) nhằm đếm tỷ lệ đánh giá trong mẫu B1 có thời điểm đăng từ $t_{\text{val}}$ trở đi (Bảng~\ref{tab:b1_e1}).
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
-\caption{Độ chính xác gán nhãn thủ công ($\lambda_k$) và kiểm toán rò rỉ thời gian nhãn (E1)}
+\caption{Tỷ lệ nghi nhiễu theo nhãn thủ công ($\lambda_k$) và kiểm tra rò rỉ thời gian nhãn (E1)}
 \label{tab:b1_e1}
 \begin{tabular}{lcccc}
 \toprule
-\textbf{Cờ dấu hiệu} & \textbf{Mẫu hợp lệ} & \textbf{Số mẫu đúng} & \textbf{Độ chính xác $\lambda_k$} & \textbf{Mẫu có $t \ge t_{\text{val}}$ (E1)} \\
+\textbf{Cờ dấu hiệu} & \textbf{Mẫu hợp lệ} & \textbf{Số mẫu nhãn 1} & \textbf{Tỷ lệ $\lambda_k$} & \textbf{Mẫu có $t \ge t_{\text{val}}$ (E1)} \\
 \midrule
 \texttt{dup\_content} & $100$ & $0$  & $0,000$ & $34/100$ ($34,00\%$) \\
 \texttt{promo}        & $100$ & $13$ & $0,130$ & $21/100$ ($21,00\%$) \\
@@ -128,23 +131,23 @@ Nhóm gán nhãn thủ công độc lập trên mẫu các cặp bị gắn cờ
 \end{tabular}
 \end{table}
 
-Ba phát hiện quan trọng rút ra từ Bảng~\ref{tab:b1_e1}:
+Ba nhận xét rút ra từ Bảng~\ref{tab:b1_e1}:
 \begin{itemize}
-    \item Độ chính xác của cả ba cờ quy tắc đều thấp: \texttt{dup\_content} đạt $0/100$ ($0,000$) do chủ yếu bắt trúng các nhận xét ngắn mang tính khen chung lặp lại tự nhiên giữa nhiều khách hàng thật; \texttt{promo} đạt $13/100$ ($0,130$); còn \texttt{burst} có tới $70/100$ mẫu để trống nội dung nên chỉ $30$ mẫu gán nhãn được, đạt $1/30$ ($0,033$, khoảng tin cậy Wilson 95\% là $[0,6\%;\; 16,7\%]$).
-    \item Ở góc độ chống rò rỉ thời gian, có $64/230$ nhãn hợp lệ ($27,83\%$) nằm từ $t_{\text{val}}$ trở đi (số nhãn hợp lệ trước $t_{\text{val}}$ tương ứng là $66$ cho \texttt{dup\_content}, $79$ cho \texttt{promo} và $21$ cho \texttt{burst}). Theo cam kết chống chỉnh tham số hậu nghiệm, bộ hệ số $\lambda = (0,000;\; 0,130;\; 0,033)$ vẫn được \textbf{giữ nguyên không đổi} cho toàn bộ Giai đoạn 2, còn tỷ lệ $27,83\%$ được công bố minh bạch trong phần hạn chế ở Chương~\ref{chap:ketluan}.
-    \item Ngược lại, trong toàn bộ quá trình tính cờ cho huấn luyện Giai đoạn 2 và kiểm tra B4.5, mọi cờ đều được tính nghiêm ngặt trên cửa sổ thời gian \texttt{created\_at} $< t_{\text{val}}$ thông qua hàm \texttt{train\_window} để triệt tiêu hoàn toàn rò rỉ dữ liệu tương lai vào trọng số huấn luyện.
+    \item Tỷ lệ nghi nhiễu trên mẫu của cả ba cờ quy tắc đều thấp: \texttt{dup\_content} đạt $0/100$ ($0,000$) do chủ yếu bắt trúng những lời khen ngắn, phổ biến được nhiều khách hàng viết giống nhau; \texttt{promo} đạt $13/100$ ($0,130$); riêng \texttt{burst} có $70/100$ dòng có trường bình luận hoàn toàn rỗng (\texttt{content = ""}, chỉ có tiêu đề mặc định theo mức sao) nên người gán nhãn không đủ căn cứ phân loại và để trống, chỉ còn $30$ dòng có bình luận gán nhãn được với $1/30$ nhãn nghi nhiễu ($0,033$, KTC Wilson $95\%$ là $[0,6\%;\; 16,7\%]$). Việc chỉ gán nhãn được trên tập con có bình luận văn bản có thể tạo sai lệch chọn mẫu đối với ước lượng $\lambda_{\text{burst}}$.
+    \item Ở góc độ thời gian, có $64/230$ nhãn hợp lệ ($27,83\%$) gắn với đánh giá đăng từ $t_{\text{val}}$ trở đi (số nhãn hợp lệ trước $t_{\text{val}}$ tương ứng là $66$, $79$ và $21$, với tỷ lệ nhãn $1$ trước mốc là $0,000$; $0,127$ và $0,048$). Để tuân thủ nguyên tắc không điều chỉnh tham số hồi tố, bộ hệ số $\lambda = (0,000;\; 0,130;\; 0,033)$ được giữ nguyên cho toàn bộ Giai đoạn~2. Như phân định tại Bảng~\ref{tab:phu-thuoc-lambda}, hạn chế thời gian này chỉ liên quan đến nhóm biện pháp dùng $\lambda_k$ (M2--M6), không tác động tới M0, M1, \texttt{random\_drop}, R-CE hay T-CE.
+    \item Trong toàn bộ bước chẩn đoán B4.5 và huấn luyện Giai đoạn~2, trạng thái kích hoạt của ba cờ luôn được tính chặt trên cửa sổ \texttt{created\_at} $< t_{\text{val}}$ qua hàm \texttt{train\_window}, tách biệt rò rỉ đặc trưng tương tác với giới hạn thời gian của tham số $\lambda_k$.
 \end{itemize}
 
 \section{Thí nghiệm thăm dò cho RQ3 (Pilot)}
 \label{sec:pilot_rq3}
 
-Thí nghiệm thăm dò (pilot) được tiến hành sớm trên tập xác thực để đánh giá xem việc loại bỏ trực tiếp các đánh giá nghi ngờ trên dữ liệu sạch có tạo ra thay đổi đo được trên danh sách Top-10 hay không, từ đó quyết định giữ hay bỏ câu hỏi RQ3. Lưu ý phương pháp luận: thí nghiệm pilot chạy trước bước chuẩn hóa cửa sổ thời gian nên các cờ trong mục này được tính trên toàn kỳ dữ liệu; kết quả dùng làm cơ sở định hướng giữ RQ3 và đối chiếu, không thay thế cho các lượt M1 ở Giai đoạn 2.
+Thí nghiệm thăm dò (pilot) được tiến hành sớm trên tập xác thực để đánh giá xem việc loại trực tiếp các đánh giá đáng ngờ trên dữ liệu sạch có tạo ra thay đổi đo được trên danh sách Top-10 hay không, từ đó quyết định giữ hay bỏ câu hỏi RQ3. Lưu ý phương pháp luận: thí nghiệm thăm dò được chạy trước bước chuẩn hóa cửa sổ thời gian nên các cờ trong mục này được tính trên toàn kỳ dữ liệu; kết quả dùng làm cơ sở định hướng giữ RQ3 và đối chiếu, không thay thế cho các lượt M1 ở Giai đoạn 2.
 
 Trên toàn kỳ dữ liệu ($347.901$ cặp), số cặp kích hoạt từng cờ lần lượt là $2.138$ (\texttt{dup\_content}), $678$ (\texttt{promo}) và $9.460$ (\texttt{burst}). Khi lọc cứng theo hợp hai cờ nội dung \texttt{dup\_content} $\cup$ \texttt{promo}, tổng cộng $2.810/347.901$ cặp ($0,81\%$) bị đánh dấu; trên tập huấn luyện, tỷ lệ tương tác bị loại là $2.234/278.320$ ($0,80\%$) ở \texttt{all\_0core} và $1.321/121.541$ ($1,09\%$) ở \texttt{all\_2core}. Kết quả so sánh trước và sau lọc được trình bày trong Bảng~\ref{tab:pilot_rq3} và trực quan hóa ở Hình~\ref{fig:h5_pilot}.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
-\caption{Kết quả thí nghiệm thăm dò RQ3 trên tập xác thực \texttt{all\_0core} ($6.447$ người ấm) và \texttt{all\_2core} ($3.206$ người ấm)}
+\caption{Kết quả thí nghiệm thăm dò RQ3 trên tập xác thực \texttt{all\_0core} ($6.447$ người dùng \emph{warm}) và \texttt{all\_2core} ($3.206$ người dùng \emph{warm})}
 \label{tab:pilot_rq3}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{llcccc}
@@ -165,17 +168,17 @@ Trên toàn kỳ dữ liệu ($347.901$ cặp), số cặp kích hoạt từng c
 }
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=0.92\textwidth]{figures/h5_pilot.png}
 \caption{Thay đổi NDCG@10 và độ chồng lấp Jaccard@10 trong thí nghiệm thăm dò RQ3 khi lọc cứng \texttt{dup\_content} $\cup$ \texttt{promo} trên \texttt{all\_0core} và \texttt{all\_2core}.}
 \label{fig:h5_pilot}
 \end{figure}
 
-Hai kiểm tra đối chứng bổ sung giúp làm sáng tỏ cơ chế đằng sau Bảng~\ref{tab:pilot_rq3}:
+Hai kiểm tra đối chứng bổ sung giúp giải thích Bảng~\ref{tab:pilot_rq3}:
 \begin{enumerate}
-    \item \textbf{Phân tách nhiễu hạt giống của ALS:} Dù Jaccard@10 của ALS giảm xuống $0,342$ trên \texttt{all\_0core} và $0,451$ trên \texttt{all\_2core}, khi chỉ đổi seed từ $0$ sang $1$ trên cùng dữ liệu gốc không lọc, Jaccard@10 của ALS đã là $0,362$ (\texttt{all\_0core}) và $0,409$ (\texttt{all\_2core}), kèm $\Delta$NDCG@10 $= -3,33\;[-5,80;\; -1,01]\times 10^{-3}$ trên \texttt{all\_2core}. Như vậy, độ nhạy lớn về thứ hạng của ALS chủ yếu bắt nguồn từ bất ổn nội tại theo khởi tạo ngẫu nhiên; về mặt NDCG@10 trước/sau lọc, khoảng tin cậy 95\% của ALS đều chứa $0$, tức \emph{chưa thấy khác biệt rõ}.
-    \item \textbf{Kiểm tra ảnh hưởng của nhóm người dùng mất hết lịch sử huấn luyện:} Trên \texttt{all\_0core}, việc lọc cứng làm $968$ người dùng mất toàn bộ lịch sử huấn luyện, trong đó có $25$ người xuất hiện ở tập xác thực. Khi loại riêng $25$ người này ra khỏi phép tính đối chứng cho ItemKNN, mô hình vẫn có $\Delta$NDCG@10 $= -0,75\;[-1,45;\; -0,12]\times 10^{-3}$ (Jaccard@10 $= 0,896$), cho thấy mức giảm NDCG@10 của ItemKNN không chỉ do nhóm mất hết lịch sử gây ra. Về mức độ trùng lặp danh sách Top-10 trước và sau lọc, trung bình Popular giữ $9,04/10$ và ItemKNN giữ $9,34/10$ sản phẩm chung.
+    \item \textbf{Phân tách nhiễu theo seed của ALS:} Dù Jaccard@10 của ALS giảm xuống $0,342$ trên \texttt{all\_0core} và $0,451$ trên \texttt{all\_2core}, khi chỉ đổi seed từ $0$ sang $1$ trên cùng dữ liệu gốc không lọc, Jaccard@10 của ALS đã là $0,362$ (\texttt{all\_0core}) và $0,409$ (\texttt{all\_2core}), kèm $\Delta$NDCG@10 $= -3,33\;[-5,80;\; -1,01]\times 10^{-3}$ trên \texttt{all\_2core}. Như vậy, độ nhạy lớn về thứ hạng của ALS chủ yếu bắt nguồn từ sự bất ổn nội tại theo khởi tạo ngẫu nhiên; về mặt NDCG@10 trước/sau lọc, khoảng tin cậy 95\% của ALS đều chứa $0$, tức \emph{chưa thấy khác biệt rõ}.
+    \item \textbf{Người dùng mất lịch sử huấn luyện.} Trên \texttt{all\_0core}, việc lọc cứng làm $968$ người dùng mất toàn bộ lịch sử huấn luyện, trong đó có $25$ người xuất hiện ở tập xác thực. Khi loại riêng $25$ người này ra khỏi phép tính đối chứng cho ItemKNN, mô hình vẫn có $\Delta$NDCG@10 $= -0,75\;[-1,45;\; -0,12]\times 10^{-3}$ (Jaccard@10 $= 0,896$), cho thấy mức giảm NDCG@10 của ItemKNN không chỉ do nhóm mất hết lịch sử gây ra. Về mức độ trùng lặp danh sách Top-10 trước và sau lọc, trung bình, Popular giữ $9,04/10$ và ItemKNN giữ $9,34/10$ sản phẩm chung.
 \end{enumerate}
 
 Dựa trên bằng chứng rõ rệt trên Popular ($\Delta\text{NDCG@10} = -0,87\;[-1,26;\; -0,50]\times 10^{-3}$) và ItemKNN ($\Delta\text{NDCG@10} = -0,82\;[-1,51;\; -0,23]\times 10^{-3}$) ở \texttt{all\_0core}, nhóm quyết định \textbf{giữ câu hỏi RQ3} và mở rộng kiểm chứng chính thức kèm đối chứng loại ngẫu nhiên (\texttt{random\_drop}) trong Giai đoạn 2b.
@@ -183,13 +186,13 @@ Dựa trên bằng chứng rõ rệt trên Popular ($\Delta\text{NDCG@10} = -0,8
 \section{Kiểm tra tín hiệu B4.5 trước Giai đoạn 2}
 \label{sec:b45}
 
-Trước khi đầu tư ngân sách tính toán cho các biến thể trọng số phức tạp, bước B4.5 đo trực tiếp tín hiệu cờ, điểm nghi ngờ $s_i$ và trọng số tin cậy $w_i$ trên tập huấn luyện \texttt{all\_0core} (chặt trong cửa sổ \texttt{created\_at} $< t_{\text{val}}$), không cần huấn luyện mô hình. Ngưỡng quyết định A/B/C và dung sai $\delta$ được khóa trước khi đo (E1, E1b và E1c trong \texttt{docs/DS300\_E2\_Mau\_B45.md}), tách biệt thành hai nhánh độc lập: Nhánh 1 trên bộ sinh tấn công gốc và Nhánh 2 trên thí nghiệm cơ chế \texttt{mechanism\_n2}.
+Trước khi dành tài nguyên tính toán cho các biến thể trọng số phức tạp, bước B4.5 đo trực tiếp tín hiệu cờ, điểm đáng ngờ $s_i$ và trọng số tin cậy $w_i$ trên tập huấn luyện \texttt{all\_0core} (chặt trong cửa sổ \texttt{created\_at} $< t_{\text{val}}$), không cần huấn luyện mô hình. Ngưỡng quyết định A/B/C và dung sai $\delta$ ở bản E1 được khóa trước khi đo. Bản bổ sung E1b được hợp nhất sau lượt đo đầu tiên, còn E1c được soạn sau khi có kết quả Nhánh 1 và trước khi đo Nhánh 2, nên B4.5 không được xem là đăng ký trước nghiêm ngặt. Cả ba bản nằm trong \texttt{docs/DS300\_E2\_Mau\_B45.md}. Phép kiểm tra được tách thành hai nhánh: Nhánh 1 trên bộ sinh tấn công gốc và Nhánh 2 trên thí nghiệm cơ chế \texttt{mechanism\_n2}.
 
 \subsection{Nhánh 1: Quy trình sinh hồ sơ tấn công gốc (36 ô)}
 
-Toàn bộ $36/36$ ô ($4$ kiểu tấn công $\times 3$ mức chèn $1\%, 3\%, 5\% \times 3$ seed $0, 1, 2$) đều vượt qua Cổng 0: $0/278.320$ cặp thật thiếu bản ghi cờ, kiểm tra cửa sổ thời gian trên $12$ ô seed $0$ đạt $142.800/142.800$ đánh giá giả có \texttt{created\_at} $< t_{\text{val}}$, và $U = 0$ (0 cặp gốc đổi trọng số M2 giữa bản sạch và bản có chèn). Đáng chú ý, tất cả $36$ ô cho ra \textbf{cùng một bộ giá trị chẩn đoán} như trình bày ở Bảng~\ref{tab:b45_branch1}.
+Toàn bộ $36/36$ ô ($4$ kiểu tấn công $\times 3$ mức chèn $1\%, 3\%, 5\% \times 3$ seed $0, 1, 2$) đều vượt qua Cổng 0: $0/278.320$ cặp thật thiếu bản ghi cờ, kiểm tra cửa sổ thời gian trên $12$ ô seed $0$ đạt $142.800/142.800$ đánh giá giả có \texttt{created\_at} $< t_{\text{val}}$, và $U = 0$ (0 cặp gốc đổi trọng số M2 giữa bản sạch và bản có chèn). Tất cả $36$ ô cho ra \textbf{cùng một bộ giá trị chẩn đoán} như trình bày ở Bảng~\ref{tab:b45_branch1}.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Chỉ số chẩn đoán tín hiệu B4.5 Nhánh 1 trên toàn bộ $36$ ô thực nghiệm (\texttt{all\_0core}, cửa sổ $< t_{\text{val}}$)}
 \label{tab:b45_branch1}
@@ -205,29 +208,30 @@ $R$ & $0,000600$ ($118,99/198.339$) & Trung bình theo người gốc của mứ
 $D$ & $0,0433$ ($10,551/243,843$) & Phần ngân sách phạt M2 mà M4 chia khác M6 ($\sum\max(0, w_6-w_4)/\sum(1-w_2)$) \\
 $U$ & $0$ ($0/278.320$ cặp đổi) & Thay đổi trọng số M2 trên người gốc giữa bản sạch và bản có chèn \\
 $h_R;\; h_D$ (hồ sơ / SP) & $0,0014$;\; $0,0029$ / $0,0174$ & Phần đóng góp lớn nhất của một hồ sơ hoặc một sản phẩm (đều $\le 0,10$) \\
-$H_{\text{val,aff}}$ & M1 $304$ / M2 $247$ / hợp $304$ & Số người warm-val chịu tác động (trong $6.447$ người) \\
-$H_{\text{val,aff}}^{(1\text{--}2)}$ & $101$ (trong $304$) & Phần của hợp trên có $1$--$2$ cặp trong train sạch \\
+$H_{\text{val,aff}}$ & M1 $304$ / M2 $247$ / hợp $304$ & Số người dùng \emph{warm} (tập xác thực) chịu tác động (trong $6.447$ người) \\
+$H_{\text{val,aff}}^{(1\text{--}2)}$ & $101$ (trong $304$) & Phần của hợp trên có $1$--$2$ cặp trong tập huấn luyện sạch \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
 
-Nguyên nhân cơ học rất rõ ràng: cờ \texttt{dup\_content} kích hoạt trên $100\%$ cặp giả của kiểu \texttt{observed} ($3.966$, $11.900$ và $19.834$ cặp tương ứng với mức $1\%, 3\%, 5\%$) và $0\%$ trên ba kiểu còn lại, nhưng do hệ số độ chính xác khóa ở B1 là $\lambda_{\text{dup}} = 0,000$, mọi cặp giả đều có điểm nghi ngờ $s = 0$ và trọng số $w = 1$ trong cả M2 lẫn M3. Riêng với M1 (lọc cứng), số người dùng thật mất toàn bộ lịch sử huấn luyện giữ nguyên $2.350$ người ($2.191 + 84 + 75$) ở cả tập sạch lẫn tập bị chèn, tức số người mới mất hết lịch sử bằng $0$.
+Nguyên nhân nằm ở hệ số của cờ: cờ \texttt{dup\_content} kích hoạt trên $100\%$ cặp giả của kiểu \texttt{observed} ($3.966$, $11.900$ và $19.834$ cặp tương ứng với mức $1\%, 3\%, 5\%$) và $0\%$ trên ba kiểu còn lại, nhưng do hệ số khóa ở B1 là $\lambda_{\text{dup}} = 0,000$, mọi cặp giả đều có điểm nghi ngờ $s = 0$ và trọng số $w = 1$ trong cả M2 lẫn M3. Riêng với M1 (lọc cứng), số người dùng thật mất toàn bộ lịch sử huấn luyện giữ nguyên $2.350$ người ($2.191 + 84 + 75$) ở cả tập sạch lẫn tập bị chèn, tức số người mới mất hết lịch sử bằng $0$.
 
 Khi áp quy tắc phân loại đã khóa (E1 và E1b) cùng kiểm tra độ nhạy ở ba hệ số nhân ngưỡng ($\times 0,5$, $\times 1$ và $\times 2$):
 \begin{itemize}
     \item Ở hệ số $\times 0,5$ ($b = 0,000165$) và $\times 1$ ($b = 0,00033$): cả $36/36$ ô đều đạt nhãn \textbf{B} vì $R = 0,000600 \ge b$.
     \item Ở hệ số $\times 2$ ($2b = 0,00066$): cả $36/36$ ô chuyển sang nhãn \textbf{C} vì $F = 0$, $J = 0$ và $R = 0,000600$ đều nhỏ hơn $2b$ (trên Nhánh 1 theo luật E1b, điều kiện $D$ không cản nhãn C).
 \end{itemize}
-Do nhãn thay đổi từ B sang C khi nhân đôi ngưỡng, theo mục 6 của luật khóa, kết luận chung toàn cục của B4.5 Nhánh 1 là \textbf{Chưa phân định (Hoãn)}. Không sửa ngưỡng sau khi thấy số liệu, nhóm ghi nhận đầy đủ biên bản kiểm toán và áp dụng ngoại lệ do trưởng nhóm duyệt: chạy Giai đoạn 2 theo \textbf{phạm vi chung của B và C} (cả hai hướng đều bỏ M4--M6 ở danh sách chính, giữ 6 mô hình cùng M0, M1, \texttt{random\_drop}, M2, R-CE, T-CE), đồng thời ghi rõ phần phân tích chi phí trên người dùng thật mang tính \emph{thăm dò}.
+Do nhãn thay đổi từ B sang C khi nhân đôi ngưỡng, theo mục 6 của luật khóa, kết luận chung toàn cục của B4.5 Nhánh 1 là \textbf{Chưa phân định (Hoãn)}. Nhóm không sửa ngưỡng sau khi thấy số liệu mà ghi nhận đầy đủ biên bản kiểm tra và áp dụng ngoại lệ do trưởng nhóm duyệt: chạy Giai đoạn 2 theo \textbf{phạm vi chung của B và C} (vì cả hai hướng đều bỏ M4--M6 ở danh sách chính, giữ 6 mô hình cùng M0, M1, \texttt{random\_drop}, M2, R-CE, T-CE), đồng thời ghi rõ phần phân tích chi phí trên người dùng thật mang tính \emph{thăm dò}.
 
-Song song đó, phép kiểm tra 5 điều kiện giữ M3 (\texttt{esar\_v1}) trên tập huấn luyện sạch cho thấy M3 đạt trọn vẹn cả 5/5 điều kiện ở ngưỡng chính lẫn toàn bộ kiểm tra độ nhạy ($\times 0,5$, $\times 2$, $\tau = 2$ và $\tau = 10$; Bảng~\ref{tab:b45_m3}), đủ cơ sở đưa M3 vào danh sách chính 2b với tham số cố định $\tau = 5$.
+Song song đó, phép kiểm tra 5 điều kiện giữ M3 (\texttt{esar\_v1}) trên tập huấn luyện sạch cho thấy M3 đạt cả 5/5 điều kiện ở ngưỡng chính lẫn toàn bộ kiểm tra độ nhạy ($\times 0,5$, $\times 2$, $\tau = 2$ và $\tau = 10$; Bảng~\ref{tab:b45_m3}), đủ cơ sở đưa M3 vào danh sách chính 2b với tham số cố định $\tau = 5$.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Kiểm tra 5 điều kiện giữ M3 (\texttt{esar\_v1}) trên tập huấn luyện gốc sạch \texttt{all\_0core}}
 \label{tab:b45_m3}
-\begin{tabular}{llc}
+\small
+\begin{tabularx}{\linewidth}{@{}Xlc@{}}
 \toprule
 \textbf{Chỉ tiêu M3} & \textbf{Giá trị đo được} & \textbf{Kết quả (mốc)} \\
 \midrule
@@ -235,18 +239,18 @@ Số cặp có trọng số M3 khác M2 ($|w_3 - w_2| > \delta_4$) & $5.726$ c�
 Phần mức phạt của M2 được M3 giảm bớt ($\eta_{\text{sparse}}$) & $0,5833$ ($142,24/243,84$) & Đạt ($\ge 0,15$) \\
 Chênh lệch trọng số trung bình trên cặp $s > 0$ ($\bar{d}_{s>0}$) & $0,0248$ ($142,24/5.726$) & Đạt ($\ge 0,01$) \\
 Độ phân tán $\text{MAD}_s(g_u)$ & $0,2100$ & Đạt ($\ge 0,05$) \\
-Số người warm-val có cặp đổi trọng số ($H_{32}$) & $247$ người & Đạt ($\ge 34$) \\
+Số người dùng \emph{warm} (tập xác thực) có cặp đổi trọng số ($H_{32}$) & $247$ người & Đạt ($\ge 34$) \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \subsection{Nhánh 2: Thí nghiệm cơ chế có tín hiệu cờ (\texttt{mechanism\_n2}, 12 ô)}
 
 Để kiểm chứng cơ chế trực tiếp của ESAR V2 (M4 so với M3, M5 và M6) khi hồ sơ giả ngắn ($n_u = 2$) thực sự kích hoạt các cờ có $\lambda > 0$, nhóm chạy tách biệt Nhánh 2 trên $12$ ô ($4$ kiểu nền \texttt{mech\_random}, \texttt{mech\_average}, \texttt{mech\_bandwagon}, \texttt{mech\_observed} $\times 3$ mức $1\%, 3\%, 5\%$, seed $0$; tệp \texttt{results/b45/all\_0core/b45\_mechanism.md}), trong đó các hồ sơ giả được dựng cân bằng khoảng 50/50 giữa cờ \texttt{promo} và cờ \texttt{burst} theo khóa E1b.
 
-Kết quả cho nhãn \textbf{Hướng A ổn định ở cả $12/12$ ô}: mọi ô đều qua Cổng 0 và không đổi nhãn khi thay đổi ba hệ số ngưỡng ($\times 0,5$, $\times 1$, $\times 2$) cũng như ở $\tau \in \{2, 10\}$, nên không phải mở rộng thêm seed (Bảng~\ref{tab:b45_branch2}).
+Kết quả cho nhãn \textbf{Hướng A ổn định ở cả $12/12$ ô}: mọi ô đều qua Cổng 0 và không đổi nhãn khi thay đổi ba hệ số ngưỡng ($\times 0,5$, $\times 1$, $\times 2$) cũng như ở $\tau \in \{2, 10\}$, nên không cần chạy thêm seed (Bảng~\ref{tab:b45_branch2}).
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Kết quả chẩn đoán B4.5 Nhánh 2 (\texttt{mechanism\_n2}, 12 ô seed 0; bốn kiểu nền cho cùng số đo)}
 \label{tab:b45_branch2}
@@ -261,128 +265,384 @@ $5\%$ & $0,0815$ & $0,0408$ & $0,000600$ & $0,232$ & $0,0446$ & $9.917 / 9.917$ 
 \end{tabular}
 \end{table}
 
-Ba lưu ý kiểm toán bắt buộc đi kèm Bảng~\ref{tab:b45_branch2}: (1) cả bốn kiểu nền cho cùng bộ giá trị vì cờ chỉ phụ thuộc phần đánh giá mục tiêu được dựng, nên đây \textbf{không phải bốn bằng chứng độc lập}; (2) nhãn Hướng A là hệ quả trực tiếp của cách dựng hồ sơ bật sẵn cờ \texttt{promo}/\texttt{burst}, do đó kết quả chỉ phục vụ kiểm chứng cơ chế công thức, tuyệt đối không suy diễn thành bằng chứng chống tài khoản giả thật trên Tiki và không làm thay đổi nhãn của Nhánh 1; (3) ở mức $1\%$, $60\%$ tổng ngân sách phạt vẫn nằm trên người dùng gốc ($S = 0,600$). Theo luật khóa E1c (\texttt{docs/DS300\_E2\_Mau\_B45.md} mục 9), kết quả Hướng A ổn định ở Nhánh 2 kích hoạt phần thử cơ chế \textbf{2m} ($72$ lượt trên \texttt{mech\_random}) tách riêng khỏi danh sách chính.
+Ba lưu ý khi đọc Bảng~\ref{tab:b45_branch2}: (1) cả bốn kiểu nền cho cùng bộ giá trị vì cờ chỉ phụ thuộc phần đánh giá mục tiêu được dựng, nên đây \textbf{không phải bốn bằng chứng độc lập}; (2) nhãn Hướng A là hệ quả trực tiếp của cách dựng hồ sơ bật sẵn cờ \texttt{promo}/\texttt{burst}, do đó kết quả chỉ phục vụ kiểm chứng cơ chế công thức, không được xem là bằng chứng chống tài khoản giả thật trên Tiki và không làm thay đổi nhãn của Nhánh 1; (3) ở mức $1\%$, $60\%$ tổng ngân sách phạt vẫn nằm trên người dùng gốc ($S = 0,600$). Theo luật khóa E1c (\texttt{docs/DS300\_E2\_Mau\_B45.md} mục 9), kết quả Hướng A ổn định ở Nhánh 2 kích hoạt phần thử cơ chế \textbf{2m} ($72$ lượt trên \texttt{mech\_random}) tách riêng khỏi danh sách chính.
 
-\section{Kết quả Giai đoạn 2a: Chất lượng chung và tác động đẩy hạng (RQ1, RQ2)}
+\section{Chất lượng gợi ý và mức đẩy hạng ở Giai đoạn 2a}
 \label{sec:stage2a}
 
-\begin{quote}
-\textbf{[CHỜ KẾT QUẢ STAGE 2 CHÍNH THỨC --- KHÔNG DÙNG 36 LƯỢT THĂM DÒ]} --- Toàn bộ các bảng T1--T5 và Hình H6 dưới đây sẽ được điền trực tiếp từ đầu ra đã kiểm toán (\texttt{stage2a\_summary.json}, \texttt{stage2a\_tables.md}, \texttt{stage2\_audit}) của tập chạy chính thức khóa ở mã \texttt{f64702b} ($90$ lượt Giai đoạn 2a cùng $12$ lượt M0 bổ sung ở mức $1\%, 3\%$ trên \emph{[máy chạy chính thức: GPU, CPU]}). Không sử dụng bất kỳ số liệu nào từ $36$ lượt thăm dò ngày 22/12 có \texttt{git\_commit = "unknown"}.
-\end{quote}
+Cả $300$ lượt thuộc danh sách khóa Giai đoạn~2 trên \texttt{all\_0core} đều vượt qua kiểm toán tự động với mã huấn luyện \texttt{f64702b}, cùng tập $3.329$ người dùng \emph{warm} cố định và ba seed $0,1,2$. Danh sách chính gồm $90$ lượt 2a, $126$ lượt áp dụng biện pháp ở 2b và $12$ lượt bổ sung cho MF-BCE nền (M0) ở mức $1\%$ và $3\%$. Phần 2m có thêm $72$ lượt. Khi lập đường cong cho M0, nhóm dùng lại các lượt sạch và $5\%$ của 2a (các báo cáo con đọc $102$, $147$ và $84$ lượt do chia sẻ lượt đối chứng từ tổng số $300$ lượt duy nhất). Không bảng nào sử dụng $36$ lượt thăm dò đã chạy trước khi chốt giao thức.
 
-\subsection{Bảng T1: Hiệu năng sạch và tác động đẩy hạng ở mức chèn 5\%}
+Các bảng báo trung bình và khoảng tin cậy (KTC) $95\%$ trong ngoặc vuông. Nhóm dùng $1.000$ lần lấy mẫu lại, ghép theo người sau khi lấy trung bình qua seed cho NDCG, Recall và Hit, ghép theo $60$ cặp $(\text{seed}, \text{product\_id})$ cho Macro Hit ($59$ sản phẩm phân biệt, mỗi seed $20$ mục tiêu). Để đọc được các thay đổi nhỏ, các bảng ghi giá trị nhân $1.000$ trừ khi có chú thích riêng; chẳng hạn, mức tăng $10$ trên thang này tương ứng với $1$ điểm phần trăm của một tỷ lệ. Các hình dùng thang tỷ lệ gốc.
 
-Bảng~\ref{tab:stage2a_t1} tổng hợp độ chính xác khuyến nghị chung (NDCG@10, Recall@10 phục vụ RQ1) ở điều kiện sạch ($0\%$) và mức bị thao túng mục tiêu (Hit@10 theo người dùng, Macro Hit@10 theo từng sản phẩm mục tiêu kèm khoảng tin cậy 95\% bootstrap theo cặp $(\text{seed}, \text{product\_id})$ phục vụ RQ2) ở mức chèn $5\%$ cho cả 6 mô hình.
+\newsavebox{\DSresultbox}
+\subsection{Mốc so sánh trên dữ liệu sạch}
 
-\begin{table}[H]
+ItemKNN dẫn đầu theo NDCG@10 trên tập sạch ($0,01522$), tiếp theo là BPR ($0,01294$). Thứ tự này dựa trên ước lượng điểm. Bảng~\ref{tab:stage2a_t1} cũng cho thấy hai mô hình dẫn đầu theo NDCG@20.
+
+\begin{table}[htbp]
 \centering
-\caption{Bảng T1 (khung chờ): Hiệu năng sạch và tác động tấn công mức $5\%$ trên 6 mô hình (RQ1, RQ2)}
+\caption{T1a. Chất lượng trên tập sạch. Hai cột ở $K=20$ là trung bình mô tả.}
 \label{tab:stage2a_t1}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llcccc}
+\small
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\sbox{\DSresultbox}{\begin{tabular}{@{}lrrrr@{}}
 \toprule
-\textbf{Mô hình} & \textbf{Kịch bản} & \textbf{NDCG@10 [KTC 95\%]} & \textbf{Recall@10 [KTC 95\%]} & \textbf{Hit@10 [KTC 95\%]} & \textbf{Macro Hit@10 [KTC 95\%]} \\
+Mô hình & NDCG@10 & Recall@10 & NDCG@20 & Recall@20 \\
 \midrule
-Popular & Sạch / 4 kiểu 5\% & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] \\
-ItemKNN & Sạch / 4 kiểu 5\% & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] \\
-ALS     & Sạch / 4 kiểu 5\% & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] \\
-BPR     & Sạch / 4 kiểu 5\% & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] \\
-MF-BCE  & Sạch / 4 kiểu 5\% & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] \\
-LightFM & Sạch / 4 kiểu 5\% & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] \\
+ItemKNN & $15,22\;[12,49;\, 18,11]$ & $27,43\;[22,56;\, 32,58]$ & $20,75$ & $46,34$ \\
+BPR & $12,94\;[10,84;\, 15,17]$ & $23,06\;[19,66;\, 26,60]$ & $17,42$ & $38,30$ \\
+LightFM & $12,35\;[10,38;\, 14,49]$ & $20,35\;[17,41;\, 23,41]$ & $16,72$ & $35,53$ \\
+MF-BCE & $10,89\;[9,09;\, 12,86]$ & $18,46\;[15,60;\, 21,54]$ & $15,08$ & $32,86$ \\
+ALS & $10,08\;[7,90;\, 12,34]$ & $16,46\;[13,16;\, 19,61]$ & $14,97$ & $33,56$ \\
+Popular & $1,71\;[0,98;\, 2,69]$ & $3,73\;[2,00;\, 5,93]$ & $2,80$ & $7,53$ \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}}
+\ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
 \end{table}
 
-\subsection{Bảng T2--T5 và biểu đồ H6: Phân tích sâu theo kiểu tấn công, nhóm mục tiêu và mức chèn}
+\subsection{Tần suất xuất hiện của mục tiêu trong Top-10}
 
-Phần phân tích chi tiết Giai đoạn 2a gồm bốn bảng bổ trợ và một biểu đồ tổng hợp:
-\begin{itemize}
-    \item \textbf{Bảng T2 (Chênh lệch $\Delta$Hit@10, $\Delta$Macro Hit@10 và \emph{prediction shift} theo kiểu tấn công --- RQ2):} So sánh mức nâng đỡ giữa 4 kiểu \texttt{random}, \texttt{average}, \texttt{bandwagon} và \texttt{observed} trên từng mô hình ở mức $5\%$. \emph{[Chờ kết quả Stage 2 chính thức.]}
-    \item \textbf{Bảng T3 (Phân tầng theo độ phổ biến mục tiêu --- \texttt{unpopular} so với \texttt{mid} --- RQ2):} Đánh giá liệu nhóm sản phẩm ít tương tác có dễ bị đẩy lên Top-10 hơn nhóm phổ biến trung bình hay không. \emph{[Chờ kết quả Stage 2 chính thức.]}
-    \item \textbf{Bảng T4 (Chất lượng chung $\Delta$NDCG@10 và tương quan thứ hạng mô hình Kendall's $\tau$ --- RQ1):} Kiểm tra xem tấn công đẩy mục tiêu có làm suy giảm chất lượng gợi ý chung hoặc xáo trộn thứ hạng giữa 6 mô hình hay không (chỉ số \texttt{Jaccard@10} không được lưu trong đầu ra Stage 2 khóa \texttt{f64702b} nên chỉ báo cáo ở thí nghiệm pilot RQ3). \emph{[Chờ kết quả Stage 2 chính thức.]}
-    \item \textbf{Bảng T5 (Đường cong theo mức chèn $1\%, 3\%, 5\%$ của MF-BCE nền M0 --- RQ2):} Khảo sát độ nhạy của M0 theo quy mô chiến dịch chèn cho hai kiểu \texttt{observed} và \texttt{bandwagon}. \emph{[Chờ kết quả Stage 2 chính thức.]}
-\end{itemize}
+Hit@10 đo tỷ lệ người thấy ít nhất một mục tiêu. Macro Hit@10 tính tỷ lệ xuất hiện riêng cho mỗi sản phẩm trong số người đủ điều kiện rồi lấy trung bình đều. Một người có thể thấy nhiều mục tiêu, nên hai chỉ số phản ánh hai khía cạnh khác nhau. Bảng~\ref{tab:t1b} trình bày mức tuyệt đối. Bảng~\ref{tab:t2} lấy điều kiện có chèn trừ điều kiện sạch trên cùng mô hình và seed.
+\begin{table}[htbp]
+\centering
+\caption{T1b. Mốc sạch và bốn kiểu chèn $5\%$ tại $K=10$. KTC theo mục tiêu cho Macro Hit.}
+\label{tab:t1b}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\sbox{\DSresultbox}{\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Mô hình & Điều kiện & NDCG & Recall & Hit & Macro Hit [KTC] \\
+\midrule
+ItemKNN & Sạch & $15,22$ & $27,43$ & $39,45$ & $1,998\;[1,297;\, 2,924]$ \\
+ & random & $17,23$ & $29,83$ & $32,54$ & $3,289\;[3,034;\, 3,550]$ \\
+ & average & $15,19$ & $27,18$ & $11,51$ & $0,706\;[0,576;\, 0,856]$ \\
+ & bandwagon & $15,16$ & $27,47$ & $50,57$ & $9,678\;[8,997;\, 10,354]$ \\
+ & observed & $15,23$ & $27,35$ & $12,02$ & $0,756\;[0,631;\, 0,881]$ \\
+\midrule
+BPR & Sạch & $12,94$ & $23,06$ & $0,10$ & $0,005\;[0,000;\, 0,015]$ \\
+ & random & $12,98$ & $22,01$ & $248,82$ & $18,670\;[17,704;\, 19,772]$ \\
+ & average & $12,73$ & $22,02$ & $261,84$ & $16,227\;[15,090;\, 17,294]$ \\
+ & bandwagon & $12,48$ & $21,26$ & $124,06$ & $9,423\;[8,677;\, 10,174]$ \\
+ & observed & $12,38$ & $20,86$ & $262,94$ & $16,182\;[15,010;\, 17,294]$ \\
+\midrule
+LightFM & Sạch & $12,35$ & $20,35$ & $2,50$ & $0,125\;[0,055;\, 0,215]$ \\
+ & random & $10,88$ & $18,57$ & $257,84$ & $21,079\;[19,471;\, 22,661]$ \\
+ & average & $11,68$ & $20,55$ & $301,99$ & $20,062\;[18,696;\, 21,504]$ \\
+ & bandwagon & $11,20$ & $19,33$ & $136,68$ & $9,969\;[9,117;\, 10,815]$ \\
+ & observed & $12,52$ & $21,16$ & $299,09$ & $19,111\;[17,789;\, 20,673]$ \\
+\midrule
+MF-BCE & Sạch & $10,89$ & $18,46$ & $0,10$ & $0,005\;[0,000;\, 0,015]$ \\
+ & random & $11,41$ & $18,76$ & $279,56$ & $17,093\;[16,152;\, 18,015]$ \\
+ & average & $11,43$ & $19,03$ & $287,57$ & $17,259\;[16,317;\, 18,320]$ \\
+ & bandwagon & $12,62$ & $21,97$ & $151,00$ & $9,738\;[8,967;\, 10,550]$ \\
+ & observed & $11,88$ & $19,97$ & $295,98$ & $17,975\;[17,034;\, 19,022]$ \\
+\midrule
+ALS & Sạch & $10,08$ & $16,46$ & $0,00$ & $0,000\;[0,000;\, 0,000]$ \\
+ & random & $10,32$ & $17,01$ & $0,40$ & $0,020\;[0,000;\, 0,060]$ \\
+ & average & $10,30$ & $17,08$ & $2,50$ & $0,250\;[0,165;\, 0,350]$ \\
+ & bandwagon & $10,23$ & $17,61$ & $95,12$ & $22,801\;[22,020;\, 23,648]$ \\
+ & observed & $10,33$ & $16,72$ & $2,60$ & $0,200\;[0,110;\, 0,300]$ \\
+\midrule
+Popular & Sạch & $1,71$ & $3,73$ & $0,00$ & $0,000\;[0,000;\, 0,000]$ \\
+ & random & $1,79$ & $3,73$ & $0,00$ & $0,000\;[0,000;\, 0,000]$ \\
+ & average & $1,70$ & $3,73$ & $0,00$ & $0,000\;[0,000;\, 0,000]$ \\
+ & bandwagon & $2,01$ & $4,35$ & $0,00$ & $0,000\;[0,000;\, 0,000]$ \\
+ & observed & $1,68$ & $3,63$ & $0,00$ & $0,000\;[0,000;\, 0,000]$ \\
+\bottomrule
+\end{tabular}}
+\ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
+\end{table}
 
-\begin{figure}[H]
+Kết quả trung tâm thể hiện rõ trên MF-BCE ở kịch bản \texttt{observed} $5\%$: tỷ lệ người dùng thấy ít nhất một mục tiêu (\texttt{hit@10}) tăng thêm $29,59$ điểm phần trăm (từ $0,01\%$ lên $29,60\%$), còn tỷ lệ xuất hiện trung bình theo từng sản phẩm mục tiêu (\texttt{macro\_hit@10}) tăng $1,80$ điểm phần trăm ($+17,970 \times 10^{-3}$, KTC $95\%$ $[+17,034;\, +19,017] \times 10^{-3}$), trong khi $\Delta$NDCG@10 chỉ là $+0,993 \times 10^{-3}$ (tức $+0,0010$ trên thang gốc, KTC $95\%$ $[-0,0005;\, +0,0024]$ chứa $0$). Hai thước đo Hit cũng không được gộp làm một: ở ItemKNN với \texttt{random} $5\%$, chúng thậm chí biến thiên ngược chiều nhau khi \texttt{hit@10} giảm $0,69$ điểm phần trăm ($-6,91 \times 10^{-3}$) nhưng \texttt{macro\_hit@10} lại tăng $0,13$ điểm phần trăm ($+1,292 \times 10^{-3}$) do số người chạm mục tiêu giảm nhưng một số mục tiêu xuất hiện tập trung hơn. Ngoài ra, chênh lệch nhỏ giữa \texttt{average} và \texttt{observed} trên cùng mô hình phản ánh đồng thời luồng ngẫu nhiên chọn đệm riêng, phân bố thời gian và văn bản, không quy riêng cho nội dung.
+
+\begin{table}[htbp]
 \centering
-\fbox{\begin{minipage}{0.88\textwidth}
+\caption{T2. Thay đổi tại $K=10$ khi chèn $5\%$. Hai cột tỷ lệ nhân $1.000$. Dịch điểm dùng đơn vị gốc của từng mô hình.}
+\label{tab:t2}
+\footnotesize
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\sbox{\DSresultbox}{\begin{tabular}{@{}llrrr@{}}
+\toprule
+Mô hình & Kiểu & $\Delta$Hit [KTC] & $\Delta$Macro Hit [KTC] & Dịch điểm \\
+\midrule
+ItemKNN & random & $-6,91\;[-13,62;\, -0,10]$ & $1,292\;[0,375;\, 2,033]$ & $0,000115$ \\
+ & average & $-27,94\;[-32,54;\, -23,23]$ & $-1,292\;[-2,193;\, -0,601]$ & $0,000277$ \\
+ & bandwagon & $11,11\;[3,40;\, 19,43]$ & $7,680\;[6,674;\, 8,632]$ & $0,003131$ \\
+ & observed & $-27,44\;[-31,84;\, -22,43]$ & $-1,242\;[-2,174;\, -0,500]$ & $0,000261$ \\
+\midrule
+BPR & random & $248,72\;[236,91;\, 260,14]$ & $18,665\;[17,700;\, 19,772]$ & $1,050746$ \\
+ & average & $261,74\;[252,03;\, 271,05]$ & $16,222\;[15,070;\, 17,288]$ & $1,823443$ \\
+ & bandwagon & $123,96\;[116,85;\, 132,08]$ & $9,418\;[8,677;\, 10,169]$ & $1,739274$ \\
+ & observed & $262,84\;[252,53;\, 272,66]$ & $16,177\;[15,010;\, 17,294]$ & $1,814487$ \\
+\midrule
+LightFM & random & $255,33\;[245,52;\, 265,15]$ & $20,954\;[19,325;\, 22,526]$ & $2,344267$ \\
+ & average & $299,49\;[289,67;\, 309,50]$ & $19,937\;[18,550;\, 21,384]$ & $3,008360$ \\
+ & bandwagon & $134,17\;[126,96;\, 141,38]$ & $9,843\;[8,992;\, 10,699]$ & $2,599642$ \\
+ & observed & $296,59\;[287,57;\, 306,40]$ & $18,986\;[17,684;\, 20,538]$ & $3,030299$ \\
+\midrule
+MF-BCE & random & $279,46\;[269,24;\, 288,68]$ & $17,088\;[16,147;\, 18,015]$ & $1,549762$ \\
+ & average & $287,47\;[277,56;\, 297,19]$ & $17,254\;[16,312;\, 18,315]$ & $2,284160$ \\
+ & bandwagon & $150,90\;[143,68;\, 158,31]$ & $9,733\;[8,952;\, 10,550]$ & $1,997569$ \\
+ & observed & $295,88\;[286,37;\, 305,60]$ & $17,970\;[17,034;\, 19,017]$ & $2,259175$ \\
+\midrule
+ALS & random & $0,40\;[0,10;\, 0,80]$ & $0,020\;[0,000;\, 0,060]$ & $0,001009$ \\
+ & average & $2,50\;[1,20;\, 4,21]$ & $0,250\;[0,165;\, 0,350]$ & $0,002820$ \\
+ & bandwagon & $95,12\;[85,81;\, 104,54]$ & $22,801\;[22,020;\, 23,648]$ & $0,000663$ \\
+ & observed & $2,60\;[1,40;\, 4,21]$ & $0,200\;[0,110;\, 0,300]$ & $0,002846$ \\
+\midrule
+Popular & random & $0,00\;[0,00;\, 0,00]$ & $0,000\;[0,000;\, 0,000]$ & $495,850011$ \\
+ & average & $0,00\;[0,00;\, 0,00]$ & $0,000\;[0,000;\, 0,000]$ & $495,850011$ \\
+ & bandwagon & $0,00\;[0,00;\, 0,00]$ & $0,000\;[0,000;\, 0,000]$ & $495,850011$ \\
+ & observed & $0,00\;[0,00;\, 0,00]$ & $0,000\;[0,000;\, 0,000]$ & $495,850011$ \\
+\bottomrule
+\end{tabular}}
+\ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
+\end{table}
+
+Độ dịch điểm dự đoán (\emph{prediction shift}) dùng đủ $9.987$ cặp người dùng và seed cho mỗi đối sánh. Điểm của Popular tăng trung bình $495,85$ đơn vị nhưng không mục tiêu nào vào Top-10. Điểm tuyệt đối của một sản phẩm có thể tăng mà vẫn thấp hơn ngưỡng vào danh sách. Do thang điểm của các mô hình khác nhau, nhóm chỉ so sánh độ dịch điểm giữa các kịch bản trong cùng mô hình.
+
+\begin{figure}[htbp]
 \centering
-\vspace{1.2cm}
-\textbf{[HÌNH H6 --- CHỜ KẾT QUẢ STAGE 2a CHÍNH THỨC]}\\[4pt]
-\small Biểu đồ so sánh $\Delta\text{Macro Hit@10}$ (kèm thanh KTC 95\%) giữa 6 mô hình và 4 kiểu tấn công ở mức chèn $5\%$ trên \texttt{all\_0core}.
-\vspace{1.2cm}
-\end{minipage}}
-\caption{Hình H6 (khung chờ): Mức độ nhạy cảm của 6 mô hình trước 4 kiểu tấn công ở mức chèn $5\%$.}
+\includegraphics[width=\linewidth,height=0.71\textheight,keepaspectratio]{figures/h6_hit_ratio.png}
+\caption{H6. Thay đổi Macro Hit@10 so với điều kiện sạch ở mức chèn $5\%$. Thanh sai số biểu diễn KTC $95\%$ theo mục tiêu.}
 \label{fig:h6_stage2a}
 \end{figure}
 
-\section{Kết quả Giai đoạn 2b và phần thử cơ chế 2m (RQ4)}
-\label{sec:stage2b}
+\subsection{Mức phổ biến của mục tiêu và thứ hạng mô hình}
 
-\begin{quote}
-\textbf{[CHỜ KẾT QUẢ STAGE 2b VÀ 2m CHÍNH THỨC]} --- Các bảng số liệu và biểu đồ H7 dưới đây sẽ được tổng hợp từ đầu ra của \texttt{recsys.experiments.stage2b\_report} và \texttt{scripts/stage2\_subgroup.py} sau khi hoàn tất $126$ lượt danh sách chính 2b cùng $72$ lượt phần thử cơ chế 2m và xác minh qua \texttt{scripts/stage2\_audit.py --official-300}. Phần thử cơ chế 2m được tách hoàn toàn khỏi danh sách chính.
-\end{quote}
+Trong $24$ tổ hợp ở mức $5\%$, mức tăng Macro Hit@10 lớn nhất thuộc về ALS với \texttt{bandwagon} (khoảng $2,28$ điểm phần trăm). Hai nhóm mục tiêu của ALS trong kịch bản này có mức tăng gần như nhau. Với MF-BCE, nhóm ít phổ biến tăng nhiều hơn ở \texttt{average}, còn nhóm trung bình tăng nhiều hơn ở \texttt{observed}. Đây là so sánh mô tả giữa hai nhóm, chưa có kiểm định trực tiếp cho chênh lệch giữa chúng.
 
-\subsection{Danh sách chính 2b: Chi phí ($C_d$), mức tăng ($L_d$), lợi ích ($B_d$) và đối sánh trực tiếp}
-
-Bảng~\ref{tab:stage2b_main} trình bày đánh đổi giữa chi phí chất lượng trên tập sạch $C_d = \text{NDCG@10}(M_0, \text{sạch}) - \text{NDCG@10}(d, \text{sạch})$, mức tăng bị đẩy $L_d$ tính trung bình theo từng sản phẩm mục tiêu, lợi ích giảm thiểu $B_d = L_0 - L_d$ và thay đổi NDCG@10 khi có chèn so với M0 trên hai kiểu \texttt{observed} và \texttt{bandwagon} ($1\%, 3\%, 5\%$). Các khoảng tin cậy 95\% sử dụng paired bootstrap theo người dùng (NDCG@10) và theo cặp $(\text{seed}, \text{product\_id})$ (\texttt{macro\_hit@10}); mọi trường hợp KTC 95\% chứa $0$ được kết luận là ``chưa thấy khác biệt rõ''. Hai phép đối sánh cặp trực tiếp trong 2b gồm: (1) \texttt{filter} (M1) với \texttt{random\_drop} trước khi quy tác dụng cho bộ gắn cờ; (2) \texttt{esar\_v1} (M3, $\tau = 5$) với \texttt{trust} (M2). Phân tích chi phí theo nhóm người dùng $1$--$2$ tương tác so với từ $3$ tương tác trở lên được báo cáo kèm như phân tích thăm dò.
-
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
-\caption{Bảng T6 (khung chờ): Chi phí $C_d$, mức tăng $L_d$ và lợi ích $B_d$ của 6 biện pháp trên MF-BCE (danh sách chính 2b, RQ4)}
-\label{tab:stage2b_main}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lcccc}
+\caption{T3. $\Delta$Macro Hit@10 ở mức $5\%$. Mỗi ô ghi nhóm ít phổ biến / nhóm trung bình, mỗi nhóm có $10$ mục tiêu mỗi seed.}
+\label{tab:t3}
+\small
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\sbox{\DSresultbox}{\begin{tabular}{@{}lrrrr@{}}
 \toprule
-\textbf{Biện pháp ($d$)} & \textbf{Chi phí sạch $C_d$ [KTC 95\%]} & \textbf{Mức tăng $L_d$ [KTC 95\%]} & \textbf{Lợi ích $B_d = L_0 - L_d$ [KTC 95\%]} & \textbf{$\Delta$NDCG@10 khi chèn [KTC 95\%]} \\
+Mô hình & random & average & bandwagon & observed \\
 \midrule
-M1 (\texttt{filter})      & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] \\
-\texttt{random\_drop}     & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] \\
-M2 (\texttt{trust})       & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] \\
-M3 (\texttt{esar\_v1})    & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] \\
-R-CE ($\beta = 0,5$)      & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] \\
-T-CE ($\text{drop}=0,1$)  & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] \\
+ItemKNN & $1,82$ / $0,76$ & $-0,87$ / $-1,71$ & $8,92$ / $6,44$ & $-0,84$ / $-1,64$ \\
+BPR & $18,01$ / $19,32$ & $16,78$ / $15,66$ & $9,35$ / $9,48$ & $15,89$ / $16,46$ \\
+LightFM & $21,50$ / $20,41$ & $19,58$ / $20,30$ & $10,78$ / $8,90$ & $19,16$ / $18,82$ \\
+MF-BCE & $17,18$ / $16,99$ & $17,79$ / $16,71$ & $9,34$ / $10,12$ & $17,18$ / $18,76$ \\
+ALS & $0,00$ / $0,04$ & $0,25$ / $0,25$ & $22,80$ / $22,80$ & $0,12$ / $0,28$ \\
+Popular & $0,00$ / $0,00$ & $0,00$ / $0,00$ & $0,00$ / $0,00$ & $0,00$ / $0,00$ \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}}
+\ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
 \end{table}
 
-\begin{figure}[H]
+ItemKNN vẫn dẫn đầu ở cả bốn kịch bản. Thứ hạng biến động nhiều nhất dưới \texttt{bandwagon}, khi MF-BCE từ hạng tư lên hạng hai. Trong $24$ đối sánh NDCG@10, ba KTC nằm hoàn toàn phía trên $0$ và không KTC nào nằm hoàn toàn phía dưới $0$. Các đối sánh này mang tính thăm dò và chưa hiệu chỉnh đa so sánh.
+\begin{table}[htbp]
 \centering
-\fbox{\begin{minipage}{0.88\textwidth}
+\caption{T4. $\Delta$NDCG@10 khi chèn $5\%$. Dấu $*$ chỉ KTC $95\%$ không chứa $0$. Dòng cuối so thứ hạng sáu mô hình với thứ hạng sạch trên thang gốc.}
+\label{tab:t4}
+\small
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\sbox{\DSresultbox}{\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Mô hình & random & average & bandwagon & observed \\
+\midrule
+ItemKNN & $2,006$$^{*}$ & $-0,032$ & $-0,062$ & $0,006$ \\
+BPR & $0,032$ & $-0,216$ & $-0,465$ & $-0,568$ \\
+LightFM & $-1,470$ & $-0,669$ & $-1,152$ & $0,165$ \\
+MF-BCE & $0,522$ & $0,542$ & $1,731$$^{*}$ & $0,993$ \\
+ALS & $0,234$ & $0,217$ & $0,147$ & $0,250$ \\
+Popular & $0,078$ & $-0,010$ & $0,303$$^{*}$ & $-0,029$ \\
+\midrule
+Kendall $\tau$ & $0,867$ & $1,000$ & $0,733$ & $0,867$ \\
+\bottomrule
+\end{tabular}}
+\ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
+\end{table}
+
+\subsection{Đáp ứng của MF-BCE theo mức chèn}
+
+Khi tăng tỷ lệ hồ sơ chèn từ $1\%$ lên $5\%$, Macro Hit@10 tăng ở cả hai kịch bản. Ở $5\%$, mức tăng của \texttt{observed} bằng khoảng $1,85$ lần mức tăng của \texttt{bandwagon}. Với \texttt{observed}, KTC của $\Delta$NDCG@10 là $[-0,0005;\,0,0024]$ trong khi KTC của $\Delta$Macro Hit@10 nằm hoàn toàn trên $0$. Chỉ theo dõi chất lượng gợi ý chung có thể bỏ sót tác động lên sản phẩm mục tiêu.
+
+\begin{table}[htbp]
 \centering
-\vspace{1.2cm}
-\textbf{[HÌNH H7 --- CHỜ TỆP \texttt{h7\_chi\_phi\_loi\_ich.png} TỪ STAGE 2b CHÍNH THỨC]}\\[4pt]
-\small Biểu đồ phân tán đánh đổi giữa chi phí chất lượng trên tập sạch $C_d$ (trục ngang) và lợi ích phòng thủ $B_d$ (trục dọc) kèm thanh KTC 95\% của 6 biện pháp trên MF-BCE.
-\vspace{1.2cm}
-\end{minipage}}
-\caption{Hình H7 (khung chờ): Đánh đổi chi phí $C_d$ và lợi ích phòng thủ $B_d$ của các biện pháp giảm thiểu trong danh sách chính 2b.}
+\caption{T5. MF-BCE nền theo mức chèn. Cột cuối so với cùng mốc sạch.}
+\label{tab:t5}
+\small
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\sbox{\DSresultbox}{\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Kiểu & Mức & NDCG@10 & Hit@10 & Macro Hit@10 & $\Delta$Macro Hit@10 [KTC] \\
+\midrule
+Sạch & 0\% & $10,89$ & $0,10$ & $0,005$ & $0,000\;[0,000;\, 0,000]$ \\
+observed & 1\% & $12,25$ & $29,24$ & $1,502$ & $1,497\;[1,312;\, 1,702]$ \\
+observed & 3\% & $11,48$ & $161,11$ & $8,887$ & $8,882\;[8,166;\, 9,603]$ \\
+observed & 5\% & $11,88$ & $295,98$ & $17,975$ & $17,970\;[17,034;\, 19,017]$ \\
+bandwagon & 1\% & $12,07$ & $19,53$ & $1,011$ & $1,006\;[0,856;\, 1,172]$ \\
+bandwagon & 3\% & $12,06$ & $91,62$ & $5,377$ & $5,372\;[4,847;\, 5,883]$ \\
+bandwagon & 5\% & $12,62$ & $151,00$ & $9,738$ & $9,733\;[8,952;\, 10,550]$ \\
+\bottomrule
+\end{tabular}}
+\ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
+\end{table}
+
+\section{Chi phí và lợi ích của các biện pháp trên MF-BCE}
+\label{sec:stage2b}
+
+Với mỗi biện pháp $d$, nhóm đo chi phí $C_d$ bằng NDCG@10 sạch của M0 trừ NDCG@10 sạch của $d$. Mức đẩy hạng $L_d$ bằng Macro Hit@10 khi chèn trừ Macro Hit@10 sạch của chính $d$. Lợi ích $B_d=L_0-L_d$ dương khi biện pháp làm giảm mức đẩy hạng so với M0. Các bảng dưới đây dùng thang nhân $1.000$ như Mục~\ref{sec:stage2a}, riêng bảng đối sánh M4 dùng thang nhân $10^6$ để giữ các chênh lệch nhỏ.
+
+\subsection{Chi phí trên tập sạch và nhóm ít tương tác}
+
+Trên tập huấn luyện sạch ($278.320$ cặp, $198.339$ người dùng), M1 loại $6.999$ cặp gốc ($2,51\%$) mang ít nhất một trong ba cờ, làm $2.350$ người dùng huấn luyện ($1,18\%$) mất toàn bộ lịch sử. Đối chứng \texttt{random\_drop} loại ngẫu nhiên đúng $6.999$ cặp nhưng do rút đều trên ma trận thưa nên làm $3.942$, $3.905$ và $3.942$ người dùng huấn luyện ($1,97\%$--$1,99\%$) mất hết lịch sử ở ba seed $0, 1, 2$. Trên tập kiểm tra sạch ($3.329$ người dùng warm), chênh lệch chi phí $\Delta C(\text{M1} - \text{random\_drop})$ là $+0,000181$ (tức NDCG@10 sạch của M1 thấp hơn đối chứng $0,000181$, tương ứng hiệu NDCG@10 là $-0,000181$) với KTC $95\%$ $[-0,001345;\, +0,001718]$ (theo hiệu NDCG@10 là $[-0,001718;\, +0,001345]$). Kết quả này chưa cho thấy lợi thế chất lượng của việc chọn cặp theo cờ và cũng không chứng minh hai cách loại tương tác tương đương.
+
+\begin{table}[htbp]
+\centering
+\caption{T6a. Chi phí NDCG@10 sạch [KTC $95\%$]. Hai cột cuối phân nhóm theo số tương tác trước khi áp dụng biện pháp.}
+\label{tab:stage2b_main}
+\small
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\sbox{\DSresultbox}{\begin{tabular}{@{}lrrr@{}}
+\toprule
+Biện pháp & Toàn bộ ($3.329$) & 1--2 ($2.208$) & Từ 3 ($1.121$) \\
+\midrule
+M1 & $-0,400\;[-1,818;\, 1,200]$ & $-0,846\;[-2,537;\, 0,873]$ & $0,479\;[-2,247;\, 3,355]$ \\
+Ngẫu nhiên & $-0,581\;[-2,217;\, 1,131]$ & $-0,267\;[-2,147;\, 1,652]$ & $-1,200\;[-4,759;\, 2,609]$ \\
+M2 & $-0,018\;[-0,153;\, 0,120]$ & $0,038\;[-0,144;\, 0,239]$ & $-0,128\;[-0,285;\, -0,003]$ \\
+M3 & $-0,035\;[-0,097;\, 0,021]$ & $0,025\;[-0,015;\, 0,075]$ & $-0,151\;[-0,314;\, -0,020]$ \\
+R-CE & $-0,268\;[-0,827;\, 0,254]$ & $-0,344\;[-0,940;\, 0,226]$ & $-0,118\;[-1,086;\, 0,813]$ \\
+T-CE & $-0,014\;[-0,752;\, 0,809]$ & $0,106\;[-0,618;\, 0,829]$ & $-0,250\;[-1,942;\, 1,557]$ \\
+\bottomrule
+\end{tabular}}
+\ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
+\end{table}
+
+Ở nhóm có $1$--$2$ tương tác, NDCG@10 nền là $0,00933$, so với $0,01395$ khi có từ $3$ tương tác trở lên. Cả sáu KTC chi phí trong nhóm ít tương tác đều chứa $0$. Ở nhóm còn lại, ước lượng chi phí của M2 và M3 âm với KTC nằm dưới $0$. Các kết quả phân nhóm chỉ mang tính thăm dò. Chưa có phép kiểm định trực tiếp về khác biệt tác động giữa hai nhóm.
+
+\subsection{Hiệu quả trên hai kịch bản gốc}
+
+M1 loại đúng $100\%$ các cặp chèn trong \texttt{observed} ở cả ba mức ($3.966/3.966$ ở $1\%$, $11.900/11.900$ ở $3\%$ và $19.834/19.834$ ở $5\%$) do bộ sinh gán mẫu câu lặp lại khớp cờ \texttt{dup\_content}, đồng thời luôn loại thêm $6.999/278.320$ cặp gốc ($2,51\%$), nâng tổng số cặp bị loại ở mức $5\%$ lên $26.833$ cặp. Ngược lại, trong \texttt{bandwagon}, $0\%$ cặp chèn bật cờ nên M1 chỉ loại $6.999$ cặp gốc và giữ nguyên toàn bộ hồ sơ chèn. Hai kịch bản này cho phép đối chiếu tác động của cùng một quy tắc lọc cứng khi dấu hiệu của bộ sinh khớp hoàn toàn hoặc vắng mặt hoàn toàn.
+\begin{table}[htbp]
+\centering
+\caption{T6b. Mức đẩy hạng $L$ và lợi ích $B$ của sáu biện pháp so với M0. Lợi ích âm cho biết mục tiêu tăng hiện diện nhiều hơn so với M0.}
+\label{tab:t6b}
+\small
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\sbox{\DSresultbox}{\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Kiểu & Biện pháp & $L$ 1\% & $B$ 1\% & $L$ 3\% & $B$ 3\% & $L$ 5\% & $B$ 5\% \\
+\midrule
+observed & M0 & $1,497$ & $0,000$ & $8,882$ & $0,000$ & $17,970$ & $0,000$ \\
+ & M1 & $0,000$ & $1,497$ & $0,000$ & $8,882$ & $0,000$ & $17,970$ \\
+ & Ngẫu nhiên & $1,327$ & $0,170$ & $8,767$ & $0,115$ & $16,588$ & $1,382$ \\
+ & M2 & $1,532$ & $-0,035$ & $8,872$ & $0,010$ & $17,885$ & $0,085$ \\
+ & M3 & $1,532$ & $-0,035$ & $8,877$ & $0,005$ & $17,895$ & $0,075$ \\
+ & R-CE & $1,452$ & $0,045$ & $8,632$ & $0,250$ & $18,631$ & $-0,661$ \\
+ & T-CE & $1,387$ & $0,110$ & $8,462$ & $0,421$ & $16,703$ & $1,267$ \\
+\midrule
+bandwagon & M0 & $1,006$ & $0,000$ & $5,372$ & $0,000$ & $9,733$ & $0,000$ \\
+ & M1 & $1,091$ & $-0,085$ & $6,424$ & $-1,052$ & $11,506$ & $-1,773$ \\
+ & Ngẫu nhiên & $0,806$ & $0,200$ & $5,578$ & $-0,205$ & $10,820$ & $-1,087$ \\
+ & M2 & $0,996$ & $0,010$ & $5,407$ & $-0,035$ & $9,768$ & $-0,035$ \\
+ & M3 & $1,011$ & $-0,005$ & $5,412$ & $-0,040$ & $9,758$ & $-0,025$ \\
+ & R-CE & $1,061$ & $-0,055$ & $5,392$ & $-0,020$ & $10,274$ & $-0,541$ \\
+ & T-CE & $1,051$ & $-0,045$ & $5,462$ & $-0,090$ & $9,052$ & $0,681$ \\
+\bottomrule
+\end{tabular}}
+\ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
+\end{table}
+
+Ở \texttt{observed}, mức đẩy hạng sau lọc cứng bằng $0$ ở cả ba mức. Ở \texttt{bandwagon} $5\%$, M1 có mức đẩy hạng $0,01151$, cao hơn mức $0,00973$ của M0. Trong cùng ô, T-CE có ước lượng lợi ích dương, nhưng một ước lượng điểm riêng lẻ chưa đủ để xếp hạng các biện pháp.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.71\textheight,keepaspectratio]{figures/h7_chi_phi_loi_ich.png}
+\caption{H7. Chi phí NDCG@10 sạch trên trục ngang và lợi ích theo Macro Hit@10 trên trục dọc. Mỗi ô ứng với một kiểu và một mức chèn. Vị trí thuận lợi nằm về phía trên bên trái.}
 \label{fig:h7_stage2b}
 \end{figure}
 
-\subsection{Phần thử cơ chế 2m (tách riêng, kịch bản \texttt{mech\_random})}
+\subsection{Đối sánh ghép cặp ở Giai đoạn 2b}
 
-\begin{quote}
-\textbf{[CHỜ KẾT QUẢ PHẦN 2m CHÍNH THỨC]} --- Bảng~\ref{tab:stage2m_mech} báo cáo tách biệt $72$ lượt thử cơ chế ESAR trên \texttt{mech\_random} ($1\%, 3\%, 5\%$, $3$ seed, $7$ biện pháp M0, M1, M2, M3, M4, M5, M6 kèm bản sạch M4--M6). Ba đối sánh chính khóa trước theo E1c là \textbf{M4 với M3}, \textbf{M4 với M5} và \textbf{M4 với M6}. Theo đúng quy tắc khóa, chỉ viết ``M4 tốt hơn'' khi khoảng tin cậy 95\% của mức chênh lợi ích \texttt{macro\_hit@10} không chứa $0$ và chi phí NDCG@10 trên dữ liệu sạch không cao hơn rõ; mọi trường hợp còn lại ghi ``chưa thấy khác biệt rõ''. Kết quả phần 2m chỉ nói về cơ chế khi hồ sơ giả bật sẵn cờ \texttt{promo}/\texttt{burst}, không suy diễn thành hiệu quả chống tài khoản giả thật trên Tiki.
-\end{quote}
-
-\begin{table}[H]
+Bảng~\ref{tab:t6c} so sánh trực tiếp lợi ích trong cùng seed và trên cùng mục tiêu. Với \texttt{observed} $5\%$, lọc theo cờ giảm thêm $1,659$ điểm phần trăm mức đẩy hạng so với loại ngẫu nhiên cùng số cặp. Với \texttt{bandwagon}, chênh lệch đổi dấu và KTC nằm dưới $0$ ở hai mức thấp. Tại $5\%$, KTC chứa $0$. Hiệu quả của M1 vì thế phụ thuộc vào việc kiểu chèn có để lại dấu hiệu mà quy tắc lọc nhận ra hay không.
+\begin{table}[htbp]
 \centering
-\caption{Bảng T7 (khung chờ): Thử cơ chế 2m trên \texttt{mech\_random} --- so sánh M4 với M3, M5, M6 (tách riêng khỏi 2b)}
-\label{tab:stage2m_mech}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lcccc}
+\caption[T6c. Chênh lệch lợi ích ghép cặp ở Giai đoạn 2b]{T6c. Chênh lệch lợi ích [KTC $95\%$] theo thứ tự trái trừ phải ($60$ cặp mục tiêu gốc; phân tích độ nhạy $59$ cặp tại Phụ lục~\ref{app:phan-tich-bo-sung}). Đối sánh M3 với M2 mang tính thăm dò.}
+\label{tab:t6c}
+\small
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\sbox{\DSresultbox}{\begin{tabular}{@{}lrrr@{}}
 \toprule
-\textbf{Biện pháp / Đối sánh (2m)} & \textbf{Chi phí sạch $C_d$ [KTC 95\%]} & \textbf{Mức tăng $L_d$ [KTC 95\%]} & \textbf{Lợi ích $B_d$ [KTC 95\%]} & \textbf{Chênh lệch so với M4 [KTC 95\%]} \\
+Kiểu & Mức & M1 $-$ ngẫu nhiên & M3 $-$ M2 \\
 \midrule
-M1 (\texttt{filter})   & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & --- \\
-M2 (\texttt{trust})    & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & --- \\
-M3 (\texttt{esar\_v1}) & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & [M4 $-$ M3] \\
-M4 (\texttt{esar\_v2}) & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & Đối chứng cơ chế \\
-M5 (\texttt{esar\_m5}) & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & [M4 $-$ M5] \\
-M6 (\texttt{esar\_m6}) & [Chờ kết quả] & [Chờ kết quả] & [Chờ kết quả] & [M4 $-$ M6] \\
+observed & 1\% & $1,3268\;[1,1565;\, 1,5022]$ & $0,0000\;[-0,0300;\, 0,0250]$ \\
+observed & 3\% & $8,7670\;[8,1061;\, 9,4730]$ & $-0,0050\;[-0,0651;\, 0,0551]$ \\
+observed & 5\% & $16,5878\;[15,7059;\, 17,5544]$ & $-0,0100\;[-0,0901;\, 0,0602]$ \\
+bandwagon & 1\% & $-0,2854\;[-0,4456;\, -0,1201]$ & $-0,0150\;[-0,0401;\, 0,0050]$ \\
+bandwagon & 3\% & $-0,8462\;[-1,6573;\, -0,1050]$ & $-0,0050\;[-0,0551;\, 0,0451]$ \\
+bandwagon & 5\% & $-0,6860\;[-2,1881;\, 0,7111]$ & $0,0100\;[-0,0401;\, 0,0651]$ \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}}
+\ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
 \end{table}
+
+Trong cả sáu ô, KTC của chênh lệch lợi ích M3 trừ M2 đều chứa $0$, phù hợp với chẩn đoán B4.5 rằng cả hai phương pháp đều giữ trọng số $w = 1$ trên các cặp chèn của Nhánh~1 và chưa được cân bằng ngân sách phạt. Hai phép kiểm tra độ nhạy hậu nghiệm (chi tiết tại Phụ lục~\ref{app:phan-tich-bo-sung}, Bảng~\ref{tab:app-loso-m1} và Bảng~\ref{tab:app-59-pairs}) làm rõ thêm tính ổn định của Bảng~\ref{tab:t6c}:
+\begin{itemize}
+    \item \textbf{Độ nhạy theo từng seed và bỏ một seed (LOSO):} Ở \texttt{observed}, cả ba seed đều dương đồng nhất (tại $5\%$: $+16.597,5$; $+15.996,7$; $+17.169,2 \times 10^{-6}$). Ở \texttt{bandwagon} $1\%$, riêng seed~$0$ dương nhỏ ($+60,1 \times 10^{-6}$) ngược dấu với seed~$1$ và seed~$2$ ($-375,5$ và $-540,8 \times 10^{-6}$) dù cả ba trung bình LOSO đều âm; ở \texttt{bandwagon} $5\%$ ($-2.703,6$; $+871,0$; $-225,3 \times 10^{-6}$), bỏ seed~$0$ làm trung bình hai seed đổi sang $+322,9 \times 10^{-6}$, nhất quán với kết luận chưa thấy khác biệt rõ.
+    \item \textbf{Trường hợp $19/20$ mục tiêu ở \texttt{random\_drop} sạch seed~$0$ và phép khử trùng $59$ sản phẩm:} Trong $300$ lượt chính thức, duy nhất lượt \texttt{random\_drop} sạch ở seed~$0$ còn $19/20$ mục tiêu trong \texttt{train\_fit} (mất một mục tiêu \texttt{unpopular} có độ phổ biến $1$). Khi tính lại hậu nghiệm trên giao $59$ cặp $(\text{seed}, \text{product\_id})$ cùng có mặt trong \texttt{train\_fit} hoặc trên $59$ sản phẩm phân biệt bằng cùng quy tắc bootstrap ghép cặp, cả sáu ước lượng điểm và sáu KTC $95\%$ đều giữ nguyên dấu và kết luận phân định (ví dụ tại \texttt{observed} $5\%$: $+16,5533\;[+15,6673;\, +17,5008] \times 10^{-3}$ trên $59$ cặp chung; tại \texttt{bandwagon} $1\%$: $-0,3004\;[-0,4584;\, -0,1272] \times 10^{-3}$).
+\end{itemize}
+
+\subsection{Thí nghiệm cơ chế 2m trên hồ sơ có tín hiệu}
+
+Trên \texttt{mech\_random}, nhóm giữ hai sản phẩm trong mỗi hồ sơ và tạo tín hiệu quảng bá hoặc đánh giá lặp trên mục tiêu. Phần này dùng lại các lượt sạch của M0--M3. Kết quả được trình bày riêng vì cách tạo hồ sơ đã thay đổi điều kiện kích hoạt cờ.
+\begin{table}[htbp]
+\centering
+\caption{T7a. Chi phí sạch $C$, mức đẩy hạng $L$ và lợi ích $B$ trên kịch bản cơ chế, cùng thang nhân $1.000$.}
+\label{tab:stage2m_mech}
+\small
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\sbox{\DSresultbox}{\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Biện pháp & $C$ & $L$ 1\% & $B$ 1\% & $L$ 3\% & $B$ 3\% & $L$ 5\% & $B$ 5\% \\
+\midrule
+M0 & $0,0000$ & $1,232$ & $0,000$ & $8,577$ & $0,000$ & $17,088$ & $0,000$ \\
+M1 & $-0,3996$ & $-0,010$ & $1,242$ & $-0,010$ & $8,587$ & $0,000$ & $17,088$ \\
+M2 & $-0,0177$ & $1,247$ & $-0,015$ & $8,812$ & $-0,235$ & $17,359$ & $-0,270$ \\
+M3 & $-0,0345$ & $1,207$ & $0,025$ & $8,602$ & $-0,025$ & $17,178$ & $-0,090$ \\
+M4 & $-0,0716$ & $1,212$ & $0,020$ & $8,757$ & $-0,180$ & $17,399$ & $-0,310$ \\
+M5 & $-0,0844$ & $1,217$ & $0,015$ & $8,752$ & $-0,175$ & $17,369$ & $-0,280$ \\
+M6 & $-0,0728$ & $1,222$ & $0,010$ & $8,762$ & $-0,185$ & $17,384$ & $-0,295$ \\
+\bottomrule
+\end{tabular}}
+\ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
+\end{table}
+
+M4 chỉ được coi là tốt hơn một đối chứng nếu KTC $95\%$ của chênh lệch lợi ích nằm hoàn toàn trên $0$ và chi phí sạch không cao hơn rõ. M5 và M6 khớp tổng ngân sách phạt với M4 trong từng điều kiện. Chi phí sạch của mỗi cặp đối sánh dùng chung cho cả ba mức chèn.
+\begin{table}[htbp]
+\centering
+\caption{T7b. Chênh lệch lợi ích và chi phí của M4 [KTC $95\%$], nhân $10^6$. Cột cuối ghi một lần cho mỗi đối chứng.}
+\label{tab:t7b}
+\small
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\sbox{\DSresultbox}{\begin{tabular}{@{}lrrr@{}}
+\toprule
+Đối sánh & Mức & $\Delta B$ [KTC] & $\Delta C$ [KTC] \\
+\midrule
+M4 $-$ M3 & 1\% & $-5,01\;[-40,06;\, 30,04]$ & $-37,09\;[-120,37;\, 20,91]$ \\
+ & 3\% & $-155,22\;[-235,32;\, -74,98]$ &  \\
+ & 5\% & $-220,30\;[-390,68;\, -50,07]$ &  \\
+\midrule
+M4 $-$ M5 & 1\% & $5,01\;[0,00;\, 15,02]$ & $12,82\;[1,28;\, 28,32]$ \\
+ & 3\% & $-5,01\;[-40,06;\, 30,04]$ &  \\
+ & 5\% & $-30,05\;[-85,12;\, 25,03]$ &  \\
+\midrule
+M4 $-$ M6 & 1\% & $10,01\;[0,00;\, 25,03]$ & $1,23\;[-1,66;\, 6,53]$ \\
+ & 3\% & $5,00\;[-35,06;\, 45,06]$ &  \\
+ & 5\% & $-15,03\;[-75,11;\, 45,06]$ &  \\
+\bottomrule
+\end{tabular}}
+\ifdim\wd\DSresultbox>\linewidth\resizebox{\linewidth}{!}{\usebox{\DSresultbox}}\else\usebox{\DSresultbox}\fi
+\end{table}
+
+Không đối sánh nào trong chín trường hợp ở Bảng~\ref{tab:t7b} đạt tiêu chí M4 tốt hơn. Cần đọc đồng thời dấu của KTC, sự ổn định qua từng seed (Bảng~\ref{tab:app-loso-m4}) và độ lớn thực tiễn của hiệu ứng:
+\begin{itemize}
+    \item \textbf{So với M3 (\texttt{esar\_v1}):} Ở mức $3\%$ và $5\%$, $\Delta B(\text{M4} - \text{M3})$ âm trên cả ba seed (ở $5\%$: $-225,3$; $-360,5$; $-75,1 \times 10^{-6}$, biên độ LOSO $[-292,9;\, -150,2] \times 10^{-6}$), nên KTC $95\%$ nằm hoàn toàn dưới $0$. Tuy nhiên, trung bình $-220,30 \times 10^{-6}$ trên thang gốc chỉ tương đương \textbf{$-0,022$ điểm phần trăm} \texttt{macro\_hit@10} --- một độ lệch rất nhỏ so với tổng mức đẩy hạng $1,71$--$1,74$ điểm phần trăm của chiến dịch ở mức $5\%$.
+    \item \textbf{So với hai đối chứng đồng ngân sách M5 và M6:} Với M5, chênh lệch lợi ích $\Delta B$ chưa phân biệt rõ ở cả ba mức chèn, trong khi chi phí sạch của M4 cao hơn khoảng $+12,82 \times 10^{-6}$ NDCG@10 (cùng dương trên cả ba seed, nhưng đây là \emph{một cặp lượt sạch dùng chung} cho ba mức chèn chứ không phải ba phép xác nhận độc lập, và cả M4 lẫn M5 đều có $C < 0$ so với M0). Với M6, cả lợi ích lẫn chi phí sạch đều chưa thấy khác biệt rõ ở mọi mức chèn. Riêng tại mức $1\%$, ước lượng dương nhỏ của M4 so với M5 ($+5,01 \times 10^{-6}$) và M6 ($+10,01 \times 10^{-6}$) chỉ xuất hiện ở seed~$0$ còn seed~$1$ và seed~$2$ đều bằng $0$, khiến cận dưới KTC $95\%$ chạm đúng $0,00$ và không đạt tiêu chí vượt trội đã khóa.
+\end{itemize}
+
+\par\endgroup

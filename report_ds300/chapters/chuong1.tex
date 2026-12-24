@@ -1,32 +1,103 @@
 \chapter{Giới thiệu}
+\label{chap:gioithieu}
 
 \section{Bối cảnh và động lực nghiên cứu}
-Trên các nền tảng thương mại điện tử, hệ khuyến nghị (recommender system) sử dụng lịch sử tương tác của người dùng để dự đoán và xếp hạng sản phẩm phù hợp nhất trong danh sách gợi ý Top-$K$. Phần lớn các thuật toán lọc cộng tác hiện đại dựa trên phản hồi ngầm (implicit feedback) --- tức là xem việc người dùng đã mua hoặc đánh giá một sản phẩm là tín hiệu tích cực~\cite{hu2008collaborative,rendle2009bpr}. Tuy nhiên, dữ liệu đánh giá thu thập ngoài thực tế chịu hai dạng sai lệch lớn:
+\label{sec:boi-canh}
+
+Trên các nền tảng thương mại điện tử (TMĐT), hệ khuyến nghị (\emph{recommender system}) giúp người dùng khám phá sản phẩm trong danh mục lớn. Nhiều thuật toán lọc cộng tác khai thác \emph{phản hồi ngầm} (\emph{implicit feedback}), chẳng hạn lượt mua, lượt nhấp hoặc sự kiện đánh giá, như tín hiệu về sở thích~\cite{hu2008collaborative,rendle2009bpr}. Tuy nhiên, tương tác quan sát được có thể chứa nhiễu tự nhiên (nhấp nhầm, mua hộ, đánh giá qua loa) hoặc bị thao túng có chủ đích~\cite{wang2021denoising,zhang2023robust}. Đặc điểm dữ liệu đánh giá của Tiki và các vấn đề được ghi nhận trong tài liệu nghiên cứu đặt ra ba thách thức đối với việc đánh giá độ bền vững của hệ khuyến nghị.
 
 \begin{enumerate}
-  \item \textbf{Độ lệch điểm số về mức 5 sao:} Trên tập dữ liệu đánh giá từ sàn thương mại điện tử Tiki mà nhóm khảo sát, có tới $310.621 / 353.035$ lượt đánh giá đạt 5 sao, tương đương $88{,}0\%$. Trong khi đó, $60{,}5\%$ đánh giá không có nội dung văn bản và $75{,}7\%$ người dùng chỉ xuất hiện đúng một lần. Sự thưa thớt nghiêm trọng (mật độ ma trận $0{,}02\%$) kết hợp với phân bố lệch mạnh khiến việc phân biệt tín hiệu thật với nhiễu trở nên khó khăn.
-  \item \textbf{Đánh giá rác và tấn công thao túng (shilling attacks):} Người bán hoặc các nhóm săn ưu đãi có thể chèn hồ sơ giả để đẩy thứ hạng một sản phẩm mục tiêu vào Top-$K$~\cite{lam2004shilling,burke2015robust,wang2024poisoning}. Trong khi đó, các bộ lọc tự động theo quy tắc đơn giản có nguy cơ loại nhầm tương tác hợp lệ của người dùng thật, làm giảm chất lượng gợi ý chung~\cite{shrestha2021empirical}.
+  \item \textbf{Độ lệch điểm số cực đoan và sự thưa thớt nghiêm trọng của dữ liệu:}
+Sau khi loại trùng \texttt{review\_id}, dữ liệu Tiki gồm $353.035$ đánh giá từ $408.160$ dòng ban đầu, tương ứng $347.901$ cặp người dùng--sản phẩm phân biệt, $227.557$ người dùng và $7.360$ sản phẩm thuộc $9$ danh mục. Trong đó, $88{,}0\%$ đánh giá đạt $5$ sao, $60{,}5\%$ không có nội dung văn bản, $99{,}9\%$ có nhãn xác thực mua; danh mục Sách chiếm $63{,}4\%$ tương tác. Tỷ lệ người dùng chỉ có một tương tác là $75{,}7\%$, mật độ ma trận toàn cục khoảng $0{,}02\%$. Các dấu hiệu như chưa xác thực mua hoặc đánh giá $5$ sao không nội dung có độ biến thiên thấp hoặc xuất hiện phổ biến; các tỷ lệ này chưa đủ để kết luận khả năng phân biệt tương tác đáng ngờ của chúng. Độ thưa lớn cũng làm tăng nguy cơ xóa hết lịch sử của một số người dùng khi lọc cứng. Chương~3 trình bày thống kê và tiền xử lý chi tiết.
+
+  \item \textbf{Đánh giá rác, tấn công đẩy hạng (\emph{shilling attacks}) và bài toán đánh đổi khi lọc nhầm:}
+Trong tấn công chèn hồ sơ (\emph{profile injection}), kẻ tấn công thêm các hồ sơ giả với tương tác trên sản phẩm mục tiêu và sản phẩm đệm để gia tăng khả năng xuất hiện của mục tiêu trong danh sách gợi ý Top-$K$~\cite{lam2004shilling,burke2015robust,wang2024poisoning}. Ở chiều ngược lại, lọc cứng dựa trên cờ có thể loại nhầm tương tác hợp lệ và làm giảm chất lượng gợi ý. Kết quả của Shrestha và cộng sự~\cite{shrestha2021empirical} cho thấy ảnh hưởng của việc loại tài khoản bị gắn cờ không đồng nhất giữa các nhóm người dùng. Vì vậy, cần đo cả tác động của tấn công lẫn chi phí của biện pháp giảm nhẹ theo từng mô hình và nhóm sản phẩm.
+
+  \item \textbf{Lỗ hổng phương pháp luận trong đánh giá ngoại tuyến:}
+Giao thức đánh giá ngoại tuyến có thể tạo ra những sai lệch đáng kể: chia ngẫu nhiên hoặc \emph{leave-one-out} có thể cho phép mô hình học từ tương tác xảy ra sau thời điểm dự đoán~\cite{meng2020splitting,ji2023critical}; lọc $k$-core toàn bộ lịch sử trước khi chia thời gian có thể khiến tập huấn luyện không còn đạt ngưỡng $k$~\cite{gusak2026fivecore}; so sánh hai phiên bản dữ liệu có và không có tài khoản bị gắn cờ có thể thay đổi quần thể đánh giá~\cite{shrestha2021empirical}. Ngoài ra, sự thiếu nhất quán khi tính thước đo Top-$K$ và xử lý hòa điểm có thể ảnh hưởng đến kết luận so sánh thuật toán~\cite{tamm2021quality,sun2023fresh}.
 \end{enumerate}
 
-Một vấn đề phương pháp luận quan trọng khác trong nhiều công trình thực nghiệm là rò rỉ dữ liệu do chia tập ngẫu nhiên thay vì chia theo mốc thời gian toàn cục~\cite{ji2023critical,meng2020splitting}, áp dụng lọc $k$-core trước khi chia thời gian~\cite{gusak2026fivecore}, hoặc thay đổi tập kiểm tra khi loại bỏ người dùng đáng ngờ~\cite{shrestha2021empirical}. Những sai lệch thiết kế này có thể làm phóng đại độ chính xác đánh giá hoặc tạo ra hiện tượng đánh giá vòng tròn.
+Những thách thức trên tạo động lực đánh giá có kiểm soát trên dữ liệu Tiki, với phân bố sao lệch mạnh, tương tác thưa và danh mục không đồng đều. Các đặc trưng này khiến việc kiểm chứng kết quả trên chính dữ liệu nghiên cứu trở nên cần thiết, thay vì suy rộng trực tiếp từ MovieLens, Yelp hay Amazon.
 
-\section{Mục tiêu và câu hỏi nghiên cứu}
-Đồ án này được xây dựng như một \textbf{nghiên cứu đo lường thực nghiệm} trên dữ liệu thương mại điện tử Việt Nam (Tiki). Nhóm không đề xuất mô hình khuyến nghị mới; mục tiêu là định lượng khách quan mức độ nhạy cảm của sáu thuật toán gợi ý phổ biến trước tương tác giả và độ lệch điểm số, đồng thời đo lường chi phí và lợi ích thực tế của các biện pháp giảm nhẹ sẵn có. Các kết quả âm và giới hạn tín hiệu được coi là phát hiện khoa học hợp lệ.
+\section{Định vị nghiên cứu, mục tiêu và phạm vi}
+\label{sec:dinh-vi}
 
-Nghiên cứu tập trung trả lời bốn câu hỏi nghiên cứu (RQ):
+Đồ án DS300 được định vị là một \textbf{nghiên cứu đo lường thực nghiệm} (\emph{empirical measurement study}), vận dụng tinh thần minh bạch giao thức và phân biệt phân tích theo kế hoạch đã khóa với phân tích thăm dò/hậu nghiệm~\cite{chambers2022registered,morris2019using}. Mục tiêu không phải đề xuất kiến trúc khuyến nghị mới hay chứng minh các cờ quy tắc nhận diện chính xác tài khoản giả ngoài thực tế. Liên quan đến tên đề tài đã đăng ký, cần làm rõ phạm vi đo lường: \emph{độ lệch phân bố sao} ($88{,}0\%$ đánh giá đạt $5$ sao) được xem xét như một đặc điểm cấu trúc của dữ liệu đầu vào và một yếu tố trong lựa chọn cách biểu diễn tương tác giữa \texttt{all} và \texttt{pos45} ở Giai đoạn~1; phạm vi thực nghiệm chính ở Giai đoạn~2 tập trung đo độ nhạy của các mô hình phản hồi ngầm trước hành vi chèn hồ sơ và hiệu quả của các biện pháp xử lý nhiễu trên bản \texttt{all\_0core}, không cô lập tác động nhân quả riêng của độ lệch mức sao. Danh sách $300$ lượt và quy tắc diễn giải được khóa trước đợt chạy chính thức của nhóm, sau khi đã có $36$ lượt thăm dò mở tập kiểm tra sớm ngày 22/12/2026; các lượt cũ được cách ly khỏi mọi bảng chính, đồng thời báo cáo phân biệt rõ ``kết quả chính thức theo danh sách khóa của nhóm'' với một phép xác nhận hoàn toàn độc lập trên tập kiểm tra chưa từng mở. Nhóm công bố đầy đủ cả kết quả âm, kết quả chưa phân biệt rõ và các hạn chế, không đồng nhất khoảng tin cậy (KTC) chứa $0$ với sự tương đương.
+
+Mục tiêu tổng quát của đồ án gồm ba phần:
+\begin{enumerate}
+  \item Đo mức thay đổi chất lượng gợi ý, thứ hạng mô hình và khả năng xuất hiện của sản phẩm mục tiêu trên sáu thuật toán đại diện cho bốn họ phương pháp trước bốn kịch bản tấn công đẩy hạng ở mức chèn $5\%$.
+  \item Đo ảnh hưởng của việc loại bỏ các tương tác mang cờ nghi ngờ trên dữ liệu Tiki gốc và đối chiếu với loại ngẫu nhiên cùng số cặp để kiểm soát riêng yếu tố lượng dữ liệu bị loại.
+  \item Định lượng \emph{chi phí} về NDCG@10 trên dữ liệu không chèn hồ sơ giả và \emph{lợi ích} về mức tăng \texttt{macro\_hit@10} khi bị tấn công; đối chiếu các biện pháp lọc, trọng số và khử nhiễu R-CE, T-CE~\cite{wang2021denoising} trên nền MF-BCE. Phần thử cơ chế tái trọng số được báo cáo riêng.
+\end{enumerate}
+
+Phạm vi thí nghiệm chính được cố định theo bản khóa Giai đoạn~2 (mã huấn luyện \texttt{f64702b}, ngày 23/12/2026). Các công cụ kiểm toán và tổng hợp được hoàn thiện sau đó mà không sửa giao thức hay mã huấn luyện đã khóa:
 \begin{itemize}
-  \item \textbf{RQ1 (Chất lượng chung và thứ hạng mô hình):} Tấn công đẩy hạng có làm suy giảm chất lượng gợi ý chung (NDCG@$K$ trên nhóm người dùng \emph{warm}) và làm xáo trộn thứ hạng giữa các mô hình (Kendall's $\tau$) hay không?
-  \item \textbf{RQ2 (Tác động đẩy hạng sản phẩm mục tiêu --- câu hỏi lõi):} Tấn công đẩy sản phẩm mục tiêu vào danh sách Top-$K$ của người dùng thật ở mức nào, đo bằng tỷ lệ xuất hiện trung bình theo mục tiêu (\texttt{macro\_hit@10}), tỷ lệ theo người dùng (\texttt{hit@10}) và độ dịch chuyển điểm dự đoán (\emph{prediction shift})?
-  \item \textbf{RQ3 (Tác động của tương tác đáng ngờ có sẵn):} Việc loại bỏ các tương tác bị gắn cờ trong dữ liệu Tiki thực tế có làm thay đổi đáng kể danh sách gợi ý Top-10 (Jaccard@10) và chất lượng xếp hạng ($\Delta\text{NDCG@10}$) hay không?
-  \item \textbf{RQ4 (Hiệu quả các biện pháp giảm nhẹ trên cùng nền MF-BCE):} Lọc cứng (\texttt{filter}) so với đối chứng loại ngẫu nhiên (\texttt{random\_drop}), trọng số tin cậy (\texttt{trust}), trọng số điều tiết theo lịch sử (M3), và hai hàm mất mát khử nhiễu R-CE, T-CE~\cite{wang2021denoising} giảm được bao nhiêu mức tăng \texttt{macro\_hit@10} và phải trả chi phí bao nhiêu NDCG@10 trên dữ liệu sạch?
+  \item \textbf{Dữ liệu:} Bản \texttt{all\_0core} coi sự kiện đánh giá ở mọi mức sao là tương tác dương và không lọc theo ngưỡng $k$-core. Bản này được chọn sau $144$ lượt Giai đoạn~1 dựa trên độ rộng tương đối KTC của NDCG@10 trên tập xác thực và điều kiện quy mô quần thể ít nhất $500$ người dùng \emph{warm} trên tập kiểm tra (chỉ kiểm tra số đếm người dùng đủ điều kiện để tránh co hẹp mẫu và phá hòa trong ngưỡng $10\%$, hoàn toàn không tính hay đọc điểm hiệu năng mô hình trên tập kiểm tra ở Giai đoạn~1). Tập huấn luyện có $278.320$ cặp; tập xác thực có $6.447$ người dùng warm; tập kiểm tra có $3.329/12.672$ người dùng warm ($26{,}3\%$, sau giới hạn sản phẩm có trong train). Warm là người dùng gốc có lịch sử train và ít nhất một tương tác đủ điều kiện trong tập đánh giá; kết quả không mặc nhiên đại diện toàn bộ người dùng Tiki. Từ đây, “dữ liệu sạch” chỉ điều kiện không chèn hồ sơ giả mô phỏng, không đồng nghĩa mọi tương tác gốc đều hợp lệ.
+  \item \textbf{Mô hình:} Sáu mô hình có cùng giao diện huấn luyện và chấm điểm: \texttt{Popular}, \texttt{ItemKNN}, \texttt{ALS}~\cite{hu2008collaborative}, \texttt{BPR}~\cite{rendle2009bpr}, \texttt{MF-BCE} và \texttt{LightFM}~\cite{kula2015metadata}.
+  \item \textbf{Quy mô chạy chính thức theo kế hoạch khóa:} $300$ lượt với ba seed $\{0,1,2\}$; mỗi seed chọn $20$ mục tiêu ($10$ \texttt{unpopular}, $10$ \texttt{mid}). Danh sách chính có $228$ lượt: 2a gồm $90$ lượt (sáu mô hình $\times$ năm điều kiện [sạch và bốn kiểu ở $5\%$] $\times$ ba seed); 2b gồm $126$ lượt biện pháp và $12$ lượt M0 bổ sung (M0 là MF-BCE không áp dụng biện pháp giảm nhẹ; chỉ bổ sung \texttt{observed}, \texttt{bandwagon} ở mức $1\%$ và $3\%$). Phần thử cơ chế 2m gồm $72$ lượt dựng sẵn trên \path{mech_random}, được báo cáo tách riêng, không dùng để khẳng định hiệu quả chống hồ sơ giả ngoài thực tế.
 \end{itemize}
 
+\section{Câu hỏi nghiên cứu}
+\label{sec:cau-hoi-nghien-cuu}
+
+Bốn câu hỏi nghiên cứu (RQ1--RQ4) dưới đây được thiết lập thống nhất với bản khóa Giai đoạn~2 và xuyên suốt các chương kết quả, thảo luận:
+
+\begin{itemize}
+  \item \textbf{RQ1 (Chất lượng gợi ý và thứ hạng mô hình):} Tấn công đẩy hạng ở mức chèn $5\%$ làm thay đổi như thế nào chất lượng gợi ý của nhóm người dùng warm cố định (NDCG@10 là chỉ số chính; NDCG@20, Recall@10/20 là chỉ số phụ) và thứ hạng tương đối giữa sáu mô hình (Kendall's $\tau$)?
+
+  \item \textbf{RQ2 (Tác động đẩy hạng sản phẩm mục tiêu --- câu hỏi lõi):} Ở mức chèn $5\%$, bốn kịch bản (\texttt{random}, \texttt{average}, \texttt{bandwagon}, \texttt{observed}) làm thay đổi tỷ lệ xuất hiện của sản phẩm mục tiêu trong Top-$10$ như thế nào trên sáu mô hình? Chỉ số chính là \texttt{macro\_hit@10}, chỉ số phụ là \texttt{hit@10} và \emph{prediction shift}. Tác động khác nhau ra sao giữa nhóm \texttt{unpopular} và \texttt{mid}? Riêng với MF-BCE không giảm nhẹ (M0), hai kịch bản \texttt{observed} và \texttt{bandwagon} còn được khảo sát ở các mức $1\%$, $3\%$, $5\%$ để mô tả quan hệ giữa mức chèn và mức tác động.
+
+  \item \textbf{RQ3 (Tác động của việc loại tương tác đáng ngờ có sẵn):} Việc loại cặp tương tác bị gắn cờ thay đổi danh sách gợi ý và chất lượng xếp hạng như thế nào? Pilot RQ3 trên tập xác thực với Popular, ItemKNN và ALS đo Jaccard@10 và $\Delta$NDCG@10 khi loại hai cờ \texttt{dup\_content} và \texttt{promo}. Trên tập kiểm tra ở 2b, MF-BCE đối chiếu lọc cứng đủ ba cờ với loại ngẫu nhiên cùng số cặp (\texttt{random\_drop}) thông qua $\Delta$NDCG@10. Jaccard@10 chỉ báo cáo ở Pilot do mã khóa không lưu danh sách Top-$10$ theo người dùng.
+
+  \item \textbf{RQ4 (Đánh đổi chi phí--lợi ích):} Trên nền MF-BCE, mỗi biện pháp giảm bao nhiêu mức tăng \texttt{macro\_hit@10} ($B_d$) so với M0, và thay đổi NDCG@10 trên điều kiện sạch bao nhiêu ($C_d$)? Danh sách chính 2b đối chiếu lọc cứng, loại ngẫu nhiên, M2 (trọng số tin cậy), M3 (trọng số điều tiết theo lịch sử), R-CE và T-CE trên hai kiểu \texttt{observed}, \texttt{bandwagon} ở $1\%$, $3\%$, $5\%$, và điều kiện sạch. Trong phạm vi 2m, đối sánh khóa trước gồm M4 (\emph{Evidence-Aware Sparsity-Adaptive Reweighting}, ESAR V2; \texttt{esar\_v2}) với M3 và hai biến thể đối chứng đồng ngân sách phạt M5, M6 trên \path{mech_random}.
+\end{itemize}
+
+Bảng~\ref{tab:tong-hop-rq} tóm tắt mối liên hệ giữa bốn câu hỏi nghiên cứu, giai đoạn thực nghiệm, đối tượng khảo sát, thước đo và phương pháp kiểm định thống kê.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tổng hợp bốn câu hỏi nghiên cứu (RQ1--RQ4), phạm vi thực nghiệm và thước đo}
+  \label{tab:tong-hop-rq}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{>{\bfseries}l >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.7cm}}
+    \toprule
+    \textbf{RQ} & \textbf{Giai đoạn \& tập dữ liệu} & \textbf{Mô hình / biện pháp} & \textbf{Thước đo chính (và phụ)} & \textbf{Kiểm định / đối chứng} \\
+    \midrule
+    RQ1 & 2a (90 lượt; sạch, $5\%$) & 6 mô hình; 4 kiểu tấn công & NDCG@10, Kendall's $\tau$ (phụ: NDCG@20, Recall@10/20) & Bootstrap theo người dùng cho thay đổi chất lượng ($1.000$ lần, KTC $95\%$); tương quan hạng mô tả \\
+    \addlinespace[4pt]
+    RQ2 & 2a + 12 lượt M0 bổ sung (102 lượt) & 6 mô hình, 4 kiểu ở $5\%$; riêng M0: \texttt{observed}, \texttt{bandwagon} thêm $1\%$, $3\%$ & \texttt{macro\_hit@10} (phụ: \texttt{hit@10}, \emph{prediction shift}, $K=20$; phân tầng mục tiêu) & Bootstrap theo cặp $(\text{seed},\allowbreak\ \text{product\_id})$ cho macro hit; theo người dùng cho hit và shift \\
+    \addlinespace[4pt]
+    RQ3 & Pilot (validation); 2b (test sạch) & Pilot: Popular, ItemKNN, ALS; 2b: MF-BCE & Pilot: Jaccard@10, $\Delta$NDCG@10; 2b: $\Delta$NDCG@10 & Pilot: độ nhạy seed ALS, xét riêng người mất lịch sử; 2b: \texttt{filter} vs \texttt{random\_drop} \\
+    \addlinespace[4pt]
+    RQ4 & 2b (126 + 12 lượt M0); 2m (72 lượt) & 2b: hai kiểu tấn công, 6 biện pháp/đối chứng; 2m: M0--M6 & Chi phí $C_d$ và lợi ích $B_d$ & KTC $95\%$ ghép cặp; đối sánh chính M1 vs loại ngẫu nhiên, M4 vs M3/M5/M6 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
 \section{Đóng góp chính của đồ án}
+\label{sec:dong-gop}
+
+Trong khuôn khổ nghiên cứu đo lường thực nghiệm, đồ án thực hiện bốn đóng góp về phương pháp luận, kiểm toán và thực nghiệm:
+
 \begin{enumerate}
-  \item \textbf{Quy trình đánh giá độ bền vững chặt chẽ trên dữ liệu TMĐT Việt Nam:} Áp dụng chia dữ liệu theo mốc thời gian toàn cục, lọc $k$-core chỉ trên tập huấn luyện, gắn cờ theo cửa sổ thời gian trước mốc validation, loại trừ sản phẩm đã xem theo lịch sử gốc và dùng bootstrap ghép cặp cho khoảng tin cậy 95\%.
-  \item \textbf{Kiểm định tín hiệu trước huấn luyện và kiểm toán nhãn thủ công:} Thực hiện gán nhãn độc lập hai người (Cohen's $\kappa = 0{,}626$), kiểm tra phân bố thời gian của nhãn mẫu (E1) và đo độ phủ tín hiệu trước huấn luyện (B4.5) để tránh suy diễn sai về cơ chế tác động của từng biện pháp.
-  \item \textbf{Đo lường có đối chứng trên cùng nền thuật toán:} Đối chiếu đồng thời chi phí trên dữ liệu sạch và lợi ích phòng thủ trên nhiều kịch bản tấn công, đặt lọc cứng cạnh đối chứng loại ngẫu nhiên cùng số cặp và so sánh trực tiếp các phương pháp dựa trên cờ với khử nhiễu theo hàm mất mát (R-CE, T-CE).
+  \item \textbf{Giao thức đánh giá kiểm soát rò rỉ tương tác và cố định quần thể đánh giá:} Chia theo mốc thời gian toàn cục (UTC: $t_{\text{val}} = 06/11/2023$, $t_{\text{test}} = 02/12/2024$), chỉ áp dụng lọc $k$-core trên train~\cite{gusak2026fivecore}, giữ cố định tập kiểm tra ($3.329$ người dùng warm) và lịch sử loại trừ sản phẩm gốc khi so sánh các biện pháp. Cờ hành vi được tính chặt trên tương tác gốc trước $t_{\text{val}}$; các giới hạn còn tồn tại ở thời điểm nhãn của hệ số $\lambda_k$ và việc từng mở tập kiểm tra thăm dò được tách bạch minh bạch, không tuyên bố giao thức hoàn toàn không rò rỉ.
+
+  \item \textbf{Kiểm toán nhãn thủ công và chẩn đoán tín hiệu trước huấn luyện:} Hệ số $\lambda_k$ được ước lượng từ $230/300$ dòng có nhãn hợp lệ của mẫu B1 chính; trong $68/90$ dòng gán chéo có đủ hai nhãn, hai người gán nhãn đồng thuận trên $63$ dòng ($92{,}6\%$) với ước lượng điểm Cohen's $\kappa = 0{,}626$ (KTC $95\%$ bootstrap $[0{,}235;\; 0{,}892]$), song cỡ mẫu hữu hạn và việc thiếu $22/90$ nhãn chéo ở cờ \texttt{burst} hạn chế khả năng suy rộng~\cite{mchugh2012interrater}. Kiểm toán E1 xác định $64/230$ nhãn hợp lệ ($27{,}83\%$) gắn với đánh giá từ $t_{\text{val}}$ trở đi, chỉ ảnh hưởng đến nhóm biện pháp dùng $\lambda_k$ (M2--M6). Bước B4.5 chẩn đoán độ phủ tín hiệu và độ nhạy ngưỡng ($\times 0{,}5$, $\times 1$, $\times 2$) cho thấy nhánh gốc chưa phân định ổn định, qua đó định hướng phạm vi 2b và tách riêng phần thử cơ chế 2m.
+
+  \item \textbf{Đo lường đồng thời ba đại lượng tách biệt trên $300$ lượt hoàn tất:} Kết quả thực nghiệm làm rõ sự khác biệt giữa chất lượng gợi ý chung (NDCG@10), mức hiện diện của mục tiêu (\texttt{hit@10}, \texttt{macro\_hit@10}) và lợi ích ròng của biện pháp giảm nhẹ. Trên MF-BCE ở \texttt{observed} $5\%$, \texttt{hit@10} tăng $29{,}59$ điểm phần trăm và \texttt{macro\_hit@10} tăng $1{,}80$ điểm phần trăm dù $\Delta$NDCG@10 chỉ là $+0{,}0010$ (KTC $95\%$ $[-0{,}0005;\; +0{,}0024]$). Đặt lọc cứng (M1) cạnh loại ngẫu nhiên cùng số cặp ($6.999$ cặp gốc) cho thấy M1 chỉ vượt trội khi dấu hiệu chèn khớp quy tắc (\texttt{observed}), nhưng kém hơn ở \texttt{bandwagon} $1\%$ và $3\%$; trong khi đó ở 2m, ESAR V2 (M4) chưa đạt ưu thế thống kê trong cả $0/9$ đối sánh với M3 và hai đối chứng đồng ngân sách M5, M6.
+
+  \item \textbf{Khóa mã, kiểm toán chéo $300/300$ lượt và phân tích độ nhạy hậu nghiệm:} Toàn bộ $300$ lượt thuộc danh sách khóa chạy từ cùng mã huấn luyện \texttt{f64702b} và vượt qua bộ kiểm toán đối chiếu cấp người dùng--mục tiêu--tóm tắt; $36$ lượt mở test sớm ngày 22/12/2026 được cách ly hoàn toàn tại \path{results/stage2_tham_do/}. Các phép kiểm tra độ nhạy hậu nghiệm theo từng seed, bỏ lần lượt một seed (LOSO) và giao $59$ cặp mục tiêu cùng tồn tại trong mô hình sau lọc ngẫu nhiên được công bố kèm phụ lục tái lập.
 \end{enumerate}
 
 \section{Bố cục báo cáo}
-Phần còn lại của báo cáo được tổ chức thành bốn chương: Chương~2 trình bày cơ sở lý thuyết về phản hồi ngầm, sáu mô hình khuyến nghị, thước đo đánh giá, tấn công shilling, các phương pháp khử nhiễu và tổng quan nghiên cứu liên quan. Chương~3 mô tả dữ liệu Tiki, quy trình tiền xử lý, chia dữ liệu, bộ gắn cờ, thiết kế tấn công và giao thức thí nghiệm Giai đoạn 2. Chương~4 trình bày kết quả thực nghiệm từ Giai đoạn 1, gán nhãn thủ công, thí nghiệm thăm dò Pilot, kiểm tra tín hiệu B4.5 và Giai đoạn 2. Cuối cùng, Chương~5 tổng hợp thảo luận, nêu rõ các hạn chế của nghiên cứu và rút ra kết luận.
+\label{sec:bo-cuc}
+
+Bốn chương tiếp theo triển khai nội dung như sau:
+\begin{itemize}
+  \item \textbf{Chương~2 --- Cơ sở lý thuyết và nghiên cứu liên quan:} Giới thiệu mô hình, thước đo, tấn công shilling, biện pháp giảm nhẹ và khoảng trống nghiên cứu.
+  \item \textbf{Chương~3 --- Dữ liệu và phương pháp nghiên cứu:} Trình bày dữ liệu, tiền xử lý, phương pháp và giao thức thực nghiệm.
+  \item \textbf{Chương~4 --- Kết quả thực nghiệm:} Trình bày các phân tích thăm dò, chẩn đoán và kết quả chính thức theo từng giai đoạn.
+  \item \textbf{Chương~5 --- Thảo luận, hạn chế và kết luận:} Trả lời RQ1--RQ4, đối thoại với các công trình liên quan, thảo luận sáu hạn chế và đề xuất hướng phát triển; đi kèm \textbf{Phụ lục~A} (phân tích độ nhạy thống kê và kiểm toán nhãn bổ sung) và \textbf{Phụ lục~B} (hồ sơ truy vết mã nguồn và hướng dẫn tái lập).
+\end{itemize}

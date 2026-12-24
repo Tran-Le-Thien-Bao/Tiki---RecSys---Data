@@ -1,0 +1,18 @@
+{
+  "variant": "all_0core",
+  "eval_split": "test",
+  "expected_commit": "f64702be47a78904669279d9865187b28a1b2c16",
+  "tool_git_commit": "117dd51522605c09071fb3e59c3fd701da59fae6",
+  "n_expected_runs": 300,
+  "n_passed_runs": 300,
+  "n_failed_runs": 0,
+  "n_extra_runs": 0,
+  "extra_runs": [],
+  "n_eval_users_values": [
+    3329
+  ],
+  "n_errors": 0,
+  "error_counts": {},
+  "passed": true,
+  "errors": []
+}
