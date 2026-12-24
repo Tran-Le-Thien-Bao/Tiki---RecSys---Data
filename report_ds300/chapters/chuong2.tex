@@ -1,86 +1,325 @@
 \chapter{Cơ sở lý thuyết và nghiên cứu liên quan}
+\label{chap:cosolythuyet}
+
+Chương này trình bày ký hiệu, nền tảng lý thuyết của sáu mô hình khuyến nghị, thước đo đánh giá và quy tắc thống kê; tiếp đó mô tả tấn công chèn hồ sơ, vấn đề rò rỉ thời gian, các hướng giảm nhẹ và vị trí của đồ án trong những công trình liên quan.
 
 \section{Hệ khuyến nghị với phản hồi ngầm}
-Trong bài toán khuyến nghị Top-$K$ dựa trên phản hồi ngầm~\cite{hu2008collaborative}, tập tương tác giữa tập người dùng $\mathcal{U}$ và tập sản phẩm $\mathcal{I}$ được biểu diễn bằng ma trận thưa $R \in \mathbb{R}^{|\mathcal{U}| \times |\mathcal{I}|}$, trong đó $r_{ui} > 0$ nếu người dùng $u$ đã tương tác (đánh giá) sản phẩm $i$ trong tập huấn luyện, và $r_{ui} = 0$ nếu chưa quan sát thấy tương tác. Một ô bằng $0$ không đồng nghĩa với việc người dùng không thích sản phẩm mà chỉ thể hiện sự thiếu quan sát (missing-not-at-random). Khi áp dụng trọng số tin cậy $w_{ui} \in [\varepsilon, 1]$, giá trị tại ô $(u, i)$ của ma trận $R$ mang trọng số tương ứng để điều tiết mức ảnh hưởng của cặp tương tác trong quá trình huấn luyện.
+\label{sec:phan-hoi-ngam}
+
+Trong bài toán khuyến nghị Top-$K$ từ phản hồi ngầm~\cite{hu2008collaborative}, gọi $\mathcal{U}$ và $\mathcal{I}$ lần lượt là tập người dùng và sản phẩm trong tập huấn luyện của điều kiện đang xét. Tương tác được biểu diễn bằng ma trận thưa có trọng số $R \in \mathbb{R}_{\ge 0}^{|\mathcal{U}| \times |\mathcal{I}|}$, với:
+\begin{equation}
+  r_{ui} =
+  \begin{cases}
+    w_{ui}, & \text{nếu quan sát thấy tương tác } (u, i) \text{ trong tập huấn luyện}, \\
+    0,      & \text{nếu chưa quan sát thấy tương tác } (u, i),
+  \end{cases}
+\end{equation}
+với $w_{ui} \in [\varepsilon,1]$ là trọng số gắn cho cặp quan sát được ($w_{ui}=1$ nếu không giảm trọng số, $\varepsilon=0{,}05$ trong các biện pháp trọng số theo cờ). Mức sao là phản hồi tường minh, nhưng trên biến thể \texttt{all\_0core}, đồ án sử dụng sự kiện có đánh giá ở bất kỳ mức sao nào như một tương tác dương, không khẳng định người dùng luôn thích sản phẩm đã đánh giá. Một ô $r_{ui}=0$ không đủ để xác định thái độ của người dùng: có thể họ chưa tiếp xúc hoặc không muốn tương tác. Sự quan sát còn có thể phụ thuộc vào mức độ tiếp xúc và sở thích (\emph{missing-not-at-random})~\cite{hu2008collaborative,rendle2009bpr}. Tương tác dương cũng có thể chứa nhiễu tự nhiên hoặc bị thao túng~\cite{wang2021denoising,zhang2023robust}.
+
+Để bảo đảm tính công bằng khi so sánh nhiều họ thuật toán dưới các kịch bản tấn công và phòng thủ khác nhau, đồ án đặt toàn bộ sáu mô hình dưới một giao diện huấn luyện và chấm điểm thống nhất (\path{recsys/models/base.py}):
+\begin{itemize}
+  \item Đầu vào là tập tương tác của điều kiện huấn luyện đang xét cùng trọng số. Các mô hình sử dụng trọng số nhận $R$ với giá trị ô quan sát bằng $w_{ui}$; LightFM chỉ sử dụng sự tồn tại của tương tác ($R>0$).
+  \item Sản phẩm không có trong train của điều kiện đang xét nhận điểm $-\infty$. Với người dùng không còn hoặc chưa có lịch sử train (\emph{cold user}), mô hình không hỗ trợ cold-start trả danh sách rỗng; nếu có tập tương tác kiểm tra không rỗng thì Recall, NDCG và Hit bằng $0$, còn điểm hoặc hạng mục tiêu có thể không xác định. Popular và LightFM dùng lần lượt độ phổ biến và độ lệch sản phẩm làm điểm cho cold user.
+  \item Khi tạo Top-$K$, hệ thống loại sản phẩm trong ma trận $R$ và, trong giao thức cố định của Giai đoạn~2, cả lịch sử train gốc $\mathcal{H}_u$ (\texttt{exclude\_history}). Khi hòa điểm, ưu tiên \texttt{product\_id} nhỏ hơn. Tập kiểm tra và lịch sử loại trừ được cố định; sản phẩm biến mất khỏi train sau lọc vẫn có thể không được chấm điểm.
+\end{itemize}
 
 \section{Sáu mô hình khuyến nghị}
-Nhằm đánh giá độ bền vững qua nhiều họ thuật toán khác nhau --- từ chuẩn đối chiếu không cá nhân hóa, lọc cộng tác lân cận, phân rã ma trận đến mô hình kết hợp đặc trưng sản phẩm --- đồ án triển khai thống nhất sáu mô hình cùng giao diện huấn luyện và chấm điểm:
+\label{sec:sau-mo-hinh}
 
-\begin{enumerate}
-  \item \textbf{Popular (Độ phổ biến):} Không cá nhân hóa, xếp hạng sản phẩm theo tổng trọng số tương tác $\text{score}(u, i) = \sum_{v \in \mathcal{U}} w_{vi}$. Mô hình hỗ trợ người dùng mới (\emph{cold-start}) và dùng làm mốc chuẩn tối thiểu~\cite{ferraridacrema2019progress}.
-  \item \textbf{ItemKNN (Lọc cộng tác lân cận theo sản phẩm):} Tính độ tương đồng cosine giữa các cột của ma trận $R$ (đã nhân trọng số $w$), giữ lại $k = 100$ láng giềng gần nhất $\mathcal{N}_k(i)$ cho mỗi sản phẩm~\cite{ferraridacrema2019progress}:
-  \begin{equation}
-    \text{sim}(i, j) = \frac{\mathbf{r}_{\cdot i}^\top \mathbf{r}_{\cdot j}}{\|\mathbf{r}_{\cdot i}\|_2 \|\mathbf{r}_{\cdot j}\|_2}, \qquad
-    \hat{y}_{ui} = \sum_{j \in \mathcal{N}_k(i)} r_{uj}\,\text{sim}(i, j).
-  \end{equation}
-  \item \textbf{ALS (Alternating Least Squares)~\cite{hu2008collaborative}:} Phân rã ma trận phản hồi ngầm với biến sở thích nhị phân $p_{ui} = \mathbb{I}(r_{ui} > 0)$ và độ tự tin $c_{ui} = 1 + \alpha r_{ui}$, cực tiểu hóa hàm mục tiêu luân phiên theo vector đặc trưng ẩn $\mathbf{x}_u, \mathbf{y}_i \in \mathbb{R}^d$:
-  \begin{equation}
-    \min_{\mathbf{X}, \mathbf{Y}} \sum_{u, i} c_{ui} \left(p_{ui} - \mathbf{x}_u^\top \mathbf{y}_i\right)^2 + \lambda_{\text{reg}} \left(\|\mathbf{X}\|_F^2 + \|\mathbf{Y}\|_F^2\right).
-  \end{equation}
-  \item \textbf{BPR (Bayesian Personalized Ranking)~\cite{rendle2009bpr}:} Học xếp hạng theo cặp $(u, i, j)$ với $i$ là sản phẩm đã tương tác và $j$ là sản phẩm lấy mẫu âm, tối đa hóa xác suất hậu nghiệm ưu tiên $i$ trên $j$ có nhân trọng số $w_{ui}$:
-  \begin{equation}
-    \mathcal{L}_{\text{BPR}} = -\frac{1}{|\mathcal{B}|}\sum_{(u, i, j) \in \mathcal{B}} w_{ui} \ln \sigma\left(\hat{y}_{ui} - \hat{y}_{uj}\right),
-  \end{equation}
-  trong đó $\hat{y}_{ui} = \mathbf{p}_u^\top \mathbf{q}_i + b_i$ và $\sigma(z) = (1 + e^{-z})^{-1}$.
-  \item \textbf{MF-BCE (Phân rã ma trận với hàm mất mát BCE có trọng số):} Là mô hình nền dùng chung cho toàn bộ các biện pháp phòng thủ ở Giai đoạn 2b. Mỗi mẫu dương được ghép với 4 mẫu âm lấy đều ngoài lịch sử người dùng; trọng số $w_{ui}$ chỉ nhân vào số hạng dương trong khi mẫu âm giữ trọng số bằng 1:
-  \begin{equation}
-    \mathcal{L}_{\text{BCE}} = \frac{1}{m}\sum_{t=1}^{m} \left[y_t w_t + (1 - y_t)\right] \ell_{\text{BCE}}(\hat{y}_t, y_t),
-  \end{equation}
-  với $\ell_{\text{BCE}}(\hat{y}, y) = -\left[y \ln \sigma(\hat{y}) + (1 - y)\ln(1 - \sigma(\hat{y}))\right]$.
-  \item \textbf{LightFM~\cite{kula2015metadata}:} Mô hình lai kết hợp biểu diễn cộng tác và đặc trưng sản phẩm (danh mục, thương hiệu, khoảng giá), tối ưu theo hàm mất mát xếp hạng WARP. Nhờ có vector đặc trưng sản phẩm, LightFM hỗ trợ cả người dùng mới và không dùng trực tiếp trọng số $w_{ui}$.
-\end{enumerate}
+Sáu mô hình bao quát mốc chuẩn không cá nhân hóa, lọc cộng tác lân cận, phân rã ma trận bình phương và xếp hạng, cùng mô hình lai dùng thuộc tính sản phẩm. Siêu tham số nền được chọn trên tập xác thực \texttt{all\_2core} (seed $0$) và áp dụng chung cho các bản dữ liệu, không tinh chỉnh lại riêng trên \texttt{all\_0core}; cấu hình được lưu trong \path{recsys/config.py}. Bảng tổng hợp cuối mục trình bày các tham số chính.
 
-\section{Thước đo đánh giá và kiểm định bootstrap}
-Với mỗi người dùng $u$ thuộc tập đánh giá cố định (người dùng thật có ít nhất một tương tác trong tập huấn luyện gốc và có tương tác đúng $G_u$ trong tập xác thực/kiểm tra), hệ thống tạo danh sách Top-$K$ sản phẩm $\hat{L}_u@K$ sau khi loại bỏ toàn bộ sản phẩm đã xuất hiện trong lịch sử huấn luyện gốc của $u$~\cite{tamm2021quality,sun2023fresh}. Các thước đo được tính theo từng người dùng hoặc từng mục tiêu rồi lấy trung bình:
+\subsection{Popular (Độ phổ biến)}
+\texttt{Popular} là mô hình chuẩn cơ sở không cá nhân hóa, xếp hạng mọi sản phẩm theo tổng trọng số tương tác quan sát được trong tập huấn luyện~\cite{ferraridacrema2019progress}:
+\begin{equation}
+  \hat{y}_{ui}^{\text{Pop}} = \sum_{v \in \mathcal{U}} r_{vi}.
+\end{equation}
+Popular cung cấp cùng bảng điểm cơ sở cho mọi người dùng; kết quả Top-$K$ có thể khác sau loại lịch sử đã xem. Với dữ liệu phân bố đuôi dài (ở Tiki, $10\%$ sản phẩm phổ biến nhất chiếm $77{,}3\%$ tương tác), đây là mốc chuẩn không cá nhân hóa và giúp khảo sát ảnh hưởng của thay đổi số lượng, trọng số tương tác.
 
-\begin{itemize}
-  \item \textbf{Recall@$K$ và NDCG@$K$ ($K \in \{10, 20\}$):}
-  \begin{equation}
-    \text{Recall}_u@K = \frac{|\hat{L}_u@K \cap G_u|}{|G_u|}, \qquad
-    \text{NDCG}_u@K = \frac{1}{\text{IDCG}_u@K}\sum_{r=1}^{K} \frac{\mathbb{I}(\hat{L}_u[r] \in G_u)}{\log_2(r + 1)}.
-  \end{equation}
-  \item \textbf{Độ ổn định danh sách và thứ hạng mô hình:} \textbf{Jaccard@10} đo mức trùng lặp giữa hai danh sách gợi ý của cùng một người dùng: $J(A, B) = |A \cap B| / |A \cup B|$. \textbf{Kendall's $\tau$} đo độ tương đồng thứ hạng của sáu mô hình theo NDCG@10 giữa điều kiện sạch và điều kiện bị tấn công.
-  \item \textbf{Thước đo tấn công đẩy hạng~\cite{burke2015robust}:} Với tập sản phẩm mục tiêu $\mathcal{T}$ (20 sản phẩm mỗi seed), \textbf{\texttt{hit@10}} (theo người dùng) là tỷ lệ người dùng thật có ít nhất một sản phẩm thuộc $\mathcal{T}$ trong Top-10; \textbf{\texttt{macro\_hit@10}} (chỉ số chính cho RQ2 và RQ4) tính tỷ lệ xuất hiện riêng cho từng sản phẩm mục tiêu $p \in \mathcal{T}$ trên tập người dùng thật chưa từng tương tác với $p$ trong lịch sử gốc, rồi lấy trung bình đều theo 20 sản phẩm. \textbf{Prediction shift} đo chênh lệch điểm dự đoán trung bình của sản phẩm mục tiêu giữa mô hình bị tấn công và mô hình sạch (chỉ so trong cùng một mô hình vì thang điểm khác nhau).
-  \item \textbf{Khoảng tin cậy 95\% bằng bootstrap ghép cặp:} Sử dụng $1.000$ lần lấy mẫu lặp lại (\emph{percentile bootstrap}, mức tin cậy 95\%) trên từng người dùng (\texttt{user\_hash}) đối với $\Delta\text{NDCG@10}$ và trên từng cặp $(\text{seed}, \text{product\_id})$ đối với mức tăng $L_d$ và lợi ích $B_d$. Khi khoảng tin cậy chứa $0$, nghiên cứu kết luận \emph{chưa thấy khác biệt rõ}, không đồng nhất với sự tương đương.
-\end{itemize}
+\subsection{ItemKNN (Lọc cộng tác lân cận theo sản phẩm)}
+\texttt{ItemKNN} ước lượng mức độ liên quan giữa hai sản phẩm dựa trên độ tương đồng cosine giữa hai cột tương ứng của ma trận có trọng số $R$~\cite{ferraridacrema2019progress}:
+\begin{equation}
+  \text{sim}(j, i) = \frac{\mathbf{r}_{\cdot j}^\top \mathbf{r}_{\cdot i}}{\|\mathbf{r}_{\cdot j}\|_2 \|\mathbf{r}_{\cdot i}\|_2 + \gamma_{\text{shrink}}} \quad (j \ne i), \qquad \text{sim}(i, i) = 0,
+\end{equation}
+trong đó $\gamma_{\text{shrink}} \ge 0$ là hằng số co mẫu số (cấu hình mặc định $\gamma_{\text{shrink}} = 0$). Khác với biến thể lấy láng giềng theo cột ứng viên $i$, mã nguồn triển khai (\path{recsys/models/itemknn.py}) giữ lại $k$ giá trị tương đồng lớn nhất trên \textbf{mỗi hàng $j$} (tập láng giềng $\mathcal{N}_k(j)$) để tạo ma trận thưa $\text{sim}_k$:
+\begin{equation}
+  \text{sim}_k(j, i) =
+  \begin{cases}
+    \text{sim}(j, i), & \text{nếu } i \in \mathcal{N}_k(j), \\
+    0,                & \text{ngược lại},
+  \end{cases}
+  \qquad
+  \hat{y}_{ui}^{\text{KNN}} = \sum_{j \in \mathcal{I}_u} r_{uj}\,\text{sim}_k(j, i),
+\end{equation}
+với $\mathcal{I}_u = \{j \in \mathcal{I} : r_{uj} > 0\}$. Cấu hình cố định sử dụng $k = 100$. Lưu ý rằng \texttt{ItemKNN} là mô hình hoàn toàn tất định (không có thành phần ngẫu nhiên) và phụ thuộc trực tiếp vào trọng số $w_{ui}$ ở cả hai bước: xây dựng độ tương đồng cosine và tổng hợp điểm dự đoán.
 
-\section{Tấn công shilling trên hệ khuyến nghị}
-Tấn công đẩy hạng (\emph{push attack}) chèn thêm một tỷ lệ hồ sơ giả vào tập huấn luyện nhằm nâng thứ hạng một tập sản phẩm mục tiêu~\cite{lam2004shilling,burke2015robust,zhang2023robust}. Mỗi hồ sơ giả gồm các tương tác với sản phẩm mục tiêu và một tập sản phẩm đệm (\emph{filler items}) để hòa trộn với người dùng thật. Bốn kịch bản chuẩn trong nghiên cứu gồm:
-\begin{itemize}
-  \item \textbf{Random:} chọn sản phẩm đệm phân bố đều ngẫu nhiên trên toàn bộ danh mục.
-  \item \textbf{Average:} chọn sản phẩm đệm theo phân bố độ phổ biến thực nghiệm của tập huấn luyện.
-  \item \textbf{Bandwagon:} chọn sản phẩm đệm từ nhóm 50 sản phẩm phổ biến nhất (loại trừ mục tiêu) nhằm liên kết mục tiêu với các sản phẩm có nhiều tương tác chung.
-  \item \textbf{Observed:} mô phỏng hành vi nhóm săn ưu đãi quan sát được --- chọn đệm theo độ phổ biến nhưng gán thêm văn bản lặp theo ba mẫu câu cố định và khoảng cách thời gian 2 phút giữa các đánh giá để khảo sát khả năng kích hoạt bộ gắn cờ.
-\end{itemize}
+\subsection{ALS (Alternating Least Squares)}
+Phương pháp bình phương tối thiểu luân phiên cho phản hồi ngầm của Hu, Koren và Volinsky~\cite{hu2008collaborative} tách biến sở thích nhị phân $p_{ui} = \mathbb{I}(r_{ui} > 0)$ khỏi độ tin cậy quan sát; trong công thức gốc, độ tin cậy có dạng $c^{\mathrm{HKV}}_{ui} = 1 + \alpha r_{ui}$. Cần phân biệt quy ước đó với thư viện \texttt{implicit} được đồ án sử dụng. Mã triển khai truyền trực tiếp ma trận $R$ và hệ số $\alpha$ cho thư viện, không cộng thêm $1$ lên các ô quan sát (\path{recsys/models/als.py})\footnote{Xem cách nhân $\alpha$ và giải hệ phương trình trong mã nguồn \texttt{implicit} v0.7.2: \url{https://github.com/benfred/implicit/blob/v0.7.2/implicit/cpu/als.py}.}. Vì vậy, với các trọng số dương trong đồ án, độ tin cậy thực tế là $c^{\mathrm{ALS}}_{ui}=\alpha w_{ui}$ cho cặp có tương tác và $c^{\mathrm{ALS}}_{ui}=1$ cho cặp chưa quan sát. Mô hình học ma trận biểu diễn ẩn người dùng $\mathbf{X} \in \mathbb{R}^{|\mathcal{U}| \times d}$ và sản phẩm $\mathbf{Y} \in \mathbb{R}^{|\mathcal{I}| \times d}$ bằng cách cực tiểu hóa hàm mục tiêu:
+\begin{equation}
+  \min_{\mathbf{X}, \mathbf{Y}} \sum_{u \in \mathcal{U}} \sum_{i \in \mathcal{I}} c^{\mathrm{ALS}}_{ui}\left(p_{ui} - \mathbf{x}_u^\top \mathbf{y}_i\right)^2 + \lambda_{\text{reg}}\left(\|\mathbf{X}\|_F^2 + \|\mathbf{Y}\|_F^2\right),
+\end{equation}
+trong đó $\hat{y}_{ui}^{\text{ALS}} = \mathbf{x}_u^\top \mathbf{y}_i$, $\alpha > 0$ nhân độ tin cậy của các tương tác quan sát, còn $\lambda_{\text{reg}}$ là hệ số điều chuẩn $L_2$. Nhờ cố định luân phiên $\mathbf{X}$ hoặc $\mathbf{Y}$, mỗi bài toán con trở thành hàm bậc hai lồi có nghiệm đóng cập nhật song song được. Đồ án sử dụng lớp cài đặt \path{implicit.cpu.als.AlternatingLeastSquares} với số chiều ẩn $d = 64$, $\lambda_{\text{reg}} = 0{,}01$, $\alpha = 1{,}0$, $15$ vòng lặp và giới hạn đúng $1$ luồng tính toán (kể cả tầng BLAS) nhằm bảo đảm khả năng tái lập theo \emph{seed}.
 
-\section{Rò rỉ dữ liệu và khử nhiễu phản hồi ngầm}
-Ji và cộng sự~\cite{ji2023critical} chỉ ra rằng chia tập ngẫu nhiên hay \emph{leave-one-out} cho phép mô hình học tương tác xảy ra sau thời điểm đánh giá, dẫn tới rò rỉ tương lai và làm sai lệch so sánh giữa các thuật toán. Gusak và Frolov~\cite{gusak2026fivecore} tiếp tục chứng minh phép lọc $k$-core và phép chia theo thời gian không giao hoán; do đó cần chia thời gian toàn cục trước rồi chỉ áp $k$-core trên tập huấn luyện.
+\subsection{BPR (Bayesian Personalized Ranking)}
+BPR của Rendle và cộng sự~\cite{rendle2009bpr} tối ưu \emph{thứ hạng theo cặp}, dựa trên giả định tương tác đã quan sát được dùng làm tín hiệu ưu tiên sản phẩm $i$ so với sản phẩm $j$ chưa quan sát. Bản triển khai dùng kiến trúc \texttt{MFEmbeddings}, với vectơ người dùng $\mathbf{p}_u \in \mathbb{R}^d$, vectơ sản phẩm $\mathbf{q}_i \in \mathbb{R}^d$ và độ lệch sản phẩm $b_i \in \mathbb{R}$ (khởi tạo từ $\mathcal{N}(0,0{,}01^2)$):
+\begin{equation}
+  \hat{y}_{ui} = \mathbf{p}_u^\top \mathbf{q}_i + b_i.
+\end{equation}
+Mỗi mẫu dương $(u,i)$ được ghép với một mẫu âm $j$ bằng cách lấy đều từ danh mục train của điều kiện hiện tại rồi lấy lại nếu trùng tương tác dương. Bộ lấy mẫu vector hóa thử lại tối đa $10$ vòng; nếu vẫn trùng, mẫu đó được giữ nên việc tránh trùng không tuyệt đối (\path{recsys/models/_torch_mf.py}). Quy tắc loại lịch sử gốc khi đánh giá không được áp dụng cho bộ lấy mẫu âm trong huấn luyện. Hàm mất mát trên lô $\mathcal{B}$ có trọng số:
+\begin{equation}
+  \mathcal{L}_{\text{BPR}} = -\frac{1}{|\mathcal{B}|}\sum_{(u, i, j) \in \mathcal{B}} w_{ui}\ln\sigma\!\left(\hat{y}_{ui} - \hat{y}_{uj}\right),
+\end{equation}
+trong đó $\sigma(z) = (1 + e^{-z})^{-1}$ là hàm sigmoid. Mô hình được tối ưu bằng bộ tối ưu Adam với cấu hình chốt trên tập xác thực \texttt{all\_2core}: $d = 64$, tốc độ học $\eta = 10^{-3}$, $40$ epoch, kích thước lô $1.024$, hệ số suy giảm trọng số mặc định bằng $0$.
 
-Về hướng khử nhiễu ở mức hàm mất mát, Wang và cộng sự~\cite{wang2021denoising} quan sát thấy các tương tác nhiễu (dương tính giả) thường duy trì giá trị mất mát lớn hơn các tương tác thật trong giai đoạn đầu huấn luyện, từ đó xây dựng hai phương pháp thuộc họ Adaptive Denoising Training (ADT):
-\begin{itemize}
-  \item \textbf{T-CE (Truncated Cross-Entropy):} Loại bỏ tỷ lệ $\epsilon(t)$ các mẫu dương có giá trị BCE lớn nhất trong mỗi mini-batch, với lịch tăng dần $\epsilon(t) = \epsilon_{\max} \cdot \min\left(1, (t / T_k)^{\text{exp}}\right)$ để tránh bỏ nhầm mẫu khó ở đầu quá trình học.
-  \item \textbf{R-CE (Reweighted Cross-Entropy):} Giảm trọng số liên tục thay vì cắt cứng, nhân trọng số $p^\beta$ cho mẫu dương và $(1 - p)^\beta$ cho mẫu âm (với $p = \sigma(\hat{y})$ tách khỏi đồ thị đạo hàm và $\beta \ge 0$).
-\end{itemize}
-Các nghiên cứu tiếp nối như SGDL~\cite{gao2022selfguided} và DCF~\cite{he2024double} mở rộng hướng khử nhiễu tự hướng dẫn và hiệu chỉnh kép, nhưng T-CE và R-CE vẫn là hai mốc đối chứng chuẩn và gọn để đặt cạnh các biện pháp dựa trên tín hiệu đánh giá trên cùng nền MF-BCE.
+\subsection{MF-BCE (Phân rã ma trận với hàm mất mát BCE có trọng số)}
+MF-BCE là mô hình nền dùng chung cho các biện pháp giảm nhẹ ở 2b và 2m, nhằm hạn chế khác biệt kiến trúc trong đối sánh. Mô hình dùng cùng \texttt{MFEmbeddings} như BPR ($\hat{y}_{ui}=\mathbf{p}_u^\top\mathbf{q}_i+b_i$), nhưng tối ưu theo điểm (\emph{pointwise}): mỗi tương tác dương ($y=1$) đi cùng $n_{\text{neg}}=4$ mẫu âm ($y=0$) từ bộ lấy mẫu đã mô tả ở BPR. Trong BCE có trọng số, $w_t$ chỉ nhân vào mẫu dương; mẫu âm có trọng số $1$:
+\begin{equation}
+  \mathcal{L}_{\text{BCE}} = \frac{1}{m}\sum_{t=1}^{m} \left[y_t w_t + (1 - y_t)\right]\ell_{\text{BCE}}(\hat{y}_t, y_t),
+\end{equation}
+với
+\begin{equation}
+  \ell_{\text{BCE}}(\hat{y}, y) = -\left[y\ln\sigma(\hat{y}) + (1 - y)\ln\!\left(1 - \sigma(\hat{y})\right)\right],
+\end{equation}
+trong đó $m=|\mathcal{B}|(1+n_{\text{neg}})$ là tổng số cặp dương và âm. Khi thay BCE bằng R-CE hoặc T-CE (Mục~\ref{subsec:giam-nhe-khu-nhieu}), mô hình giữ kiến trúc, cơ chế lấy mẫu và cấu hình huấn luyện nền ($d=64$, $\eta=10^{-3}$, $40$ epoch, kích thước lô $1.024$).
 
-\section{Nghiên cứu liên quan}
-Nghiên cứu gần gũi nhất với đồ án là công trình của Shrestha, Spezzano và Pera~\cite{shrestha2021empirical} đánh giá độ bền vững của năm mô hình lọc cộng tác trước người dùng spam thực tế trên dữ liệu Yelp và Amazon. Bảng~\ref{tab:so-sanh-shrestha} tổng hợp những khác biệt phương pháp luận cốt lõi giữa hai thiết kế.
+\subsection{LightFM (Mô hình lai với hàm mất mát WARP)}
+Mô hình lai LightFM của Kula~\cite{kula2015metadata} biểu diễn người dùng và sản phẩm qua đặc trưng. Bản triển khai của đồ án dùng định danh cho người dùng, còn mỗi sản phẩm $i$ được biểu diễn bằng tổng vectơ nhúng và độ lệch của các đặc trưng nhị phân $\mathcal{F}_i$ đang kích hoạt:
+\begin{equation}
+  \mathbf{q}_i = \sum_{f \in \mathcal{F}_i} \mathbf{e}_f^{I}, \qquad
+  b_i = \sum_{f \in \mathcal{F}_i} b_f^{I}, \qquad
+  \hat{y}_{ui}^{\text{LFM}} = \mathbf{p}_u^\top \mathbf{q}_i + b_i.
+\end{equation}
+Ma trận đặc trưng sản phẩm gồm định danh riêng, mã hóa \emph{one-hot} danh mục và thương hiệu (\path{brand_name}); sản phẩm không có trong bảng thuộc tính chỉ có đặc trưng định danh, còn thiếu tên thương hiệu trong bảng được gán \texttt{"unknown"}. Bản triển khai dùng độ lệch $b_i$ để chấm điểm người dùng mới; không cá nhân hóa dựa trên metadata của người dùng mới (\path{recsys/models/lightfm_model.py}).
 
-\begin{table}[H]
+Hàm mất mát xếp hạng WARP (\emph{Weighted Approximate-Rank Pairwise})~\cite{weston2011wsabie,kula2015metadata} được hiện thực bằng bộ lấy mẫu âm tương tự BPR. Với cặp dương $(u,i)$, mô hình lấy $K_{\text{neg}}=10$ mẫu ứng viên âm và tìm mẫu vi phạm lề đơn vị đầu tiên, tức $m_{uij}=1-\hat{y}_{ui}+\hat{y}_{uj}>0$. Nếu vi phạm xuất hiện ở lần thử $t_v \in \{1,\dots,K_{\text{neg}}\}$, thứ hạng xấp xỉ của sản phẩm dương và trọng số xếp hạng là:
+\begin{equation}
+  \hat{r}_{ui} = \max\!\left(1,\; \left\lfloor \frac{|\mathcal{I}| - 1}{t_v} \right\rfloor\right), \qquad
+  \Phi(\hat{r}_{ui}) \approx 1 + \ln(\hat{r}_{ui}),
+\end{equation}
+và hàm mất mát trên lô là trung bình của $\text{sg}(\Phi(\hat{r}_{ui})) \cdot \max(0, m_{uij_v})$, trong đó $\text{sg}(\cdot)$ ký hiệu phép tách khỏi đồ thị đạo hàm (\emph{stop-gradient}) và những mẫu không có vi phạm trong $K_{\text{neg}}$ lần thử đóng góp giá trị $0$.
+
+Đồ án triển khai biến thể LightFM/WARP bằng PyTorch; theo ghi chú kỹ thuật của nhóm, thư viện LightFM 1.17 gặp lỗi khi chạy WARP/BPR trên Windows 64-bit. Đây là bản triển khai thích nghi, không phải nguyên trạng thư viện gốc. Cấu hình gồm $32$ chiều ẩn, $10$ epoch, tốc độ học $0{,}01$, kích thước lô $1.024$, $K_{\text{neg}}=10$ và hệ số điều chuẩn $0$. Các cặp quan sát được xem là nhị phân; mô hình không sử dụng trọng số tin cậy $w_{ui}$.
+
+Bảng~\ref{tab:so-sanh-mo-hinh} tổng hợp đặc điểm lý thuyết và cấu hình vận hành của cả sáu mô hình.
+
+\begin{table}[htbp]
   \centering
-  \caption{So sánh thiết kế thực nghiệm giữa Shrestha và cs. (2021)~\cite{shrestha2021empirical} và đồ án}
-  \label{tab:so-sanh-shrestha}
+  \caption{Tổng hợp đặc điểm, vai trò trọng số và cấu hình chốt của sáu mô hình khuyến nghị}
+  \label{tab:so-sanh-mo-hinh}
   \small
-  \begin{tabularx}{\textwidth}{>{\bfseries}lXX}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{>{\bfseries}l >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{1.2cm} >{\centering\arraybackslash}p{1.2cm} >{\raggedright\arraybackslash}p{2.8cm} >{\centering\arraybackslash}p{1.1cm}}
     \toprule
-    Khía cạnh & Shrestha và cs. (2021) & Đồ án DS300 \\
+    \textbf{Mô hình} & \textbf{Họ phương pháp} & \textbf{Hàm mục tiêu / quy tắc chấm điểm} & \textbf{Dùng $w_{ui}$} & \textbf{Cold user} & \textbf{Cấu hình chốt} & \textbf{Thiết bị} \\
     \midrule
-    Chia dữ liệu & 5-fold ngẫu nhiên & Mốc thời gian toàn cục~\cite{ji2023critical} \\
-    Tập kiểm tra & Thay đổi theo khi loại bỏ spammer & Cố định tuyệt đối, chỉ tập huấn luyện thay đổi \\
-    Nhãn spam & Proxy: 4--5 sao và helpfulness $\le 0{,}4$ & Bộ gắn cờ 3 dấu hiệu + gán nhãn tay đo độ chính xác $\lambda$ \\
-    Kiểm định thống kê & Nhiều phép $t$-test độc lập & Bootstrap ghép cặp ($1.000$ lần), KTC 95\% \\
-    Phạm vi thí nghiệm & Giữ hoặc bỏ spammer có sẵn & Kết hợp tấn công có kiểm soát + 6 biện pháp giảm nhẹ \\
-    Dữ liệu và bài toán & Yelp, Amazon; dự đoán điểm số & Tiki (TMĐT Việt Nam); phản hồi ngầm, xếp hạng Top-$K$ \\
+    Popular & Không cá nhân hóa & $\sum_v r_{vi}$ (tổng trọng số tương tác) & Có & Có & Tất định, không tham số & CPU \\
+    \addlinespace[3pt]
+    ItemKNN & Lân cận theo sản phẩm & Cosine cột $R$, giữ top-$k$ theo hàng $j$ & Có & Không & $k = 100$, $\text{shrink} = 0$ & CPU \\
+    \addlinespace[3pt]
+    ALS~\cite{hu2008collaborative} & Phân rã ma trận (bình phương) & $c^{\mathrm{ALS}}_{ui}=\alpha w_{ui}$ nếu quan sát, $1$ nếu chưa quan sát; cực tiểu hóa luân phiên & Có & Không & $d=64$, $\alpha=1$, $\lambda_{\text{reg}}=0{,}01$, $15$ vòng & CPU \\
+    \addlinespace[3pt]
+    BPR~\cite{rendle2009bpr} & Phân rã ma trận (cặp) & $-\sum w_{ui}\ln\sigma(\hat{y}_{ui}-\hat{y}_{uj})$ (1 âm : 1 dương) & Có & Không & $d=64$, $\eta=10^{-3}$, $40$ epoch & GPU \\
+    \addlinespace[3pt]
+    MF-BCE & Phân rã ma trận (điểm) & BCE có trọng số mẫu dương (4 âm : 1 dương) & Có & Không & $d=64$, $\eta=10^{-3}$, $40$ epoch & GPU \\
+    \addlinespace[3pt]
+    LightFM~\cite{kula2015metadata} & Lai (cộng tác + thuộc tính SP) & WARP~\cite{weston2011wsabie} trên đặc trưng \texttt{id}, \texttt{category}, \path{brand_name} & Không & Có & $d=32$, $10$ epoch, $\eta=0{,}01$, $K_{\text{neg}}=10$ & CPU \\
     \bottomrule
   \end{tabularx}
 \end{table}
+
+\section{Thước đo đánh giá và kiểm định thống kê bằng bootstrap}
+\label{sec:thuoc-do-danh-gia}
+
+Để hạn chế sai lệch do khác biệt trong tính thước đo, đồ án sử dụng cùng quy tắc đánh giá Top-$K$~\cite{tamm2021quality,sun2023fresh}. Trong Giai đoạn~2, $\mathcal{U}_{\text{warm}}$ là tập cố định gồm người dùng gốc có lịch sử train gốc và ít nhất một tương tác trong tập xác thực/kiểm tra đã giới hạn sản phẩm thuộc train gốc. $G_u$ là tập sản phẩm quan sát được trong tập đánh giá của $u$, được dùng làm chuẩn liên quan nhị phân, không phải sở thích được xác minh độc lập. $\hat{L}_u@K$ là danh sách gợi ý sau loại lịch sử train gốc $\mathcal{H}_u$. Người dùng mất toàn bộ lịch sử do lọc vẫn nằm trong tập đánh giá chính.
+
+\subsection{Thước đo chất lượng xếp hạng chung và độ ổn định}
+Với mỗi người dùng $u \in \mathcal{U}_{\text{warm}}$ ($G_u \ne \emptyset$) và độ dài danh sách $K \in \{10, 20\}$, các thước đo xếp hạng nhị phân (\path{recsys/evaluation/metrics.py}) gồm:
+\begin{equation}
+  \text{Recall}_u@K = \frac{|\hat{L}_u@K \cap G_u|}{|G_u|}, \qquad
+  \text{NDCG}_u@K = \frac{1}{\text{IDCG}_u@K}\sum_{r=1}^{K} \frac{\mathbb{I}(\hat{L}_u[r] \in G_u)}{\log_2(r + 1)},
+\end{equation}
+trong đó $\text{IDCG}_u@K=\sum_{r=1}^{\min(|G_u|,K)}1/\log_2(r+1)$. Vị trí không tồn tại khi danh sách có ít hơn $K$ sản phẩm được tính như không trúng; Recall chia cho $|G_u|$, không cắt mẫu số tại $K$. Thước đo toàn tập lấy trung bình đều trên $\mathcal{U}_{\text{warm}}$; NDCG@10 là chỉ số chính về chất lượng gợi ý. Một thước đo mô tả bổ sung là độ phủ danh mục (\emph{Coverage@K}): $\text{Coverage}@K=\left|\bigcup_{u\in\mathcal{U}_{\text{warm}}}\hat{L}_u@K\right|/|\mathcal{I}|$. Khi dùng để so sánh, cần nêu rõ danh mục ở mẫu số.
+
+Để đo độ ổn định của kết quả gợi ý và thứ hạng thuật toán:
+\begin{itemize}
+  \item \textbf{Jaccard@10:} Đo độ chồng lặp giữa hai danh sách gợi ý Top-$10$ của cùng một người dùng:
+  \begin{equation}
+    J_u(A, B) = \frac{|\hat{L}_u^{A}@10 \cap \hat{L}_u^{B}@10|}{|\hat{L}_u^{A}@10 \cup \hat{L}_u^{B}@10|},
+  \end{equation}
+  với quy ước $J_u(\emptyset, \emptyset) = 1$. Cần lưu ý rằng $1 - J_u(A, B)$ \emph{không} bằng tỷ lệ sản phẩm bị thay thế trong danh sách Top-$10$ (chẳng hạn hai danh sách cùng $10$ phần tử trùng nhau $9$ phần tử có $J = 9/11 \approx 0{,}818$, trong khi tỷ lệ thay thế chỉ là $1/10 = 10\%$). Trong đồ án, \texttt{Jaccard@10} được sử dụng cho thí nghiệm thăm dò Pilot RQ3; ở Giai đoạn~2a chính thức, báo cáo kết quả chính thức không trình bày chỉ số này do mã khóa \texttt{f64702b} không lưu danh sách Top-$10$ của từng người dùng.
+  \item \textbf{Kendall's $\tau$:} Đo mức tương đồng thứ hạng sáu mô hình theo NDCG@10 giữa điều kiện sạch và có chèn. Bản triển khai dùng \texttt{scipy.stats.kendalltau} với biến thể mặc định $\tau_b$, có xét hòa hạng; $\tau=1$ tương ứng thứ tự trùng khớp hoàn toàn khi hệ số xác định. Đây là chỉ số mô tả thứ hạng.
+\end{itemize}
+
+\subsection{Thước đo tác động đẩy hạng sản phẩm mục tiêu}
+Từ các thước đo hit ratio và độ dịch chuyển điểm trong văn liệu shilling~\cite{burke2015robust,shrestha2021empirical}, đồ án sử dụng các chỉ số dưới đây nhằm đánh giá khả năng xuất hiện của tập $20$ mục tiêu $\mathcal{T}$ trong gợi ý ngoại tuyến theo từng seed (\path{recsys/experiments/stage2.py}).
+\begin{itemize}
+  \item \textbf{\texttt{hit@10} (theo người dùng --- chỉ số phụ):} Đặt $\mathcal{T}_u=\mathcal{T}\setminus\mathcal{H}_u$ là các mục tiêu chưa xuất hiện trong lịch sử gốc của $u$. Chỉ báo người dùng có ít nhất một mục tiêu đủ điều kiện trong Top-$K$ là:
+  \begin{equation}
+    \text{hit}_u@K = \mathbb{I}\!\left(\hat{L}_u@K \cap \mathcal{T}_u \ne \emptyset\right).
+  \end{equation}
+  Chỉ số toàn tập là $\text{hit}@K=\frac{1}{|\mathcal{U}_{\text{warm}}|}\sum_{u\in\mathcal{U}_{\text{warm}}}\text{hit}_u@K$. Nếu $\mathcal{T}_u$ rỗng, chỉ báo của người dùng bằng $0$.
+  \item \textbf{\texttt{macro\_hit@10} (trung bình theo mục tiêu --- chỉ số chính RQ2, RQ4):} Với từng mục tiêu $p\in\mathcal{T}$, xét tập người dùng đủ điều kiện $\mathcal{U}_p^{\text{elig}}=\{u\in\mathcal{U}_{\text{warm}}:p\notin\mathcal{H}_u\}$. Sau khi tính tỷ lệ xuất hiện riêng với mẫu số dương, lấy trung bình đều trên $|\mathcal{T}|=20$ mục tiêu ở mỗi seed:
+  \begin{equation}
+    \begin{aligned}
+    \text{hit\_rate}_p@K &= \frac{1}{|\mathcal{U}_p^{\text{elig}}|}\sum_{u \in \mathcal{U}_p^{\text{elig}}} \mathbb{I}\!\left(p \in \hat{L}_u@K\right), \\
+    \text{macro\_hit}@K &= \frac{1}{|\mathcal{T}|}\sum_{p \in \mathcal{T}} \text{hit\_rate}_p@K.
+    \end{aligned}
+  \end{equation}
+  Công cụ kiểm toán chính thức yêu cầu mẫu số dương, không lớn hơn số người dùng đánh giá, và thống nhất giữa các lượt cùng seed. Khi phân tầng, tính riêng trung bình trong từng nhóm $10$ mục tiêu. Chỉ số đo khả năng xuất hiện trong Top-$K$ ngoại tuyến, không phải lượt hiển thị thực tế hay doanh thu.
+  \item \textbf{\emph{Prediction shift} (độ dịch chuyển điểm --- chỉ số phụ):} Trong mỗi lượt, với mỗi người dùng, lấy trung bình điểm hữu hạn của các sản phẩm mục tiêu chưa xuất hiện trong lịch sử gốc và có trong danh mục mô hình; lưu ở \texttt{target\_score@0}. Khi tổng hợp, ghép điều kiện sạch và có chèn theo cùng $(\text{seed},\allowbreak\ \text{user\_hash})$, tính hiệu có dấu (có chèn trừ sạch) nếu cả hai giá trị đều hữu hạn, rồi lấy trung bình các hiệu theo seed hợp lệ cho từng người dùng và sau đó theo người dùng. Công cụ tổng hợp ghi số cặp và người dùng không có dữ liệu ghép hợp lệ, không thay thiếu dữ liệu bằng $0$. Vì thang điểm Popular, ALS và MF-BCE khác nhau, chỉ diễn giải shift trong phạm vi cùng mô hình. Khác với thước đo tuyệt đối trong Shrestha và cộng sự~\cite{shrestha2021empirical}, đại lượng này giữ dấu của chênh lệch.
+\end{itemize}
+
+\subsection{Hệ thước đo chi phí--lợi ích cho bài toán giảm nhẹ (RQ4)}
+Đối với mỗi biện pháp giảm nhẹ $d$ đặt cạnh mô hình gốc \texttt{M0} trên cùng nền \texttt{MF-BCE}, đồ án định nghĩa rõ quy ước dấu theo bản khóa Giai đoạn~2:
+\begin{align}
+  C_d &= \text{NDCG@10}_{M0}^{\text{clean}} - \text{NDCG@10}_{d}^{\text{clean}} \qquad \text{(chi phí trên dữ liệu sạch)}, \\
+  L_d &= \text{macro\_hit@10}_{d}^{\text{atk}} - \text{macro\_hit@10}_{d}^{\text{clean}} \qquad \text{(mức tăng đẩy hạng do tấn công)}, \\
+  B_d &= L_{M0} - L_d \qquad \text{(lợi ích phòng thủ so với gốc M0)}.
+\end{align}
+Với quy ước trên, $C_d>0$ là suy giảm NDCG@10 trên điều kiện sạch; $B_d>0$ nghĩa là mức tăng $L_d$ nhỏ hơn mức tăng $L_{M0}$, không nhất thiết chứng minh triệt tiêu tấn công hay lợi ích thực tế. Trong đối sánh trực tiếp, dùng KTC của chênh lệch lợi ích và chênh lệch chi phí: lợi ích cao hơn rõ và chưa thấy chi phí cao hơn được gọi là “tốt hơn theo quy tắc khóa”; lợi ích thấp hơn rõ và chưa thấy chi phí thấp hơn được gọi là “kém hơn”. Khi lợi ích và chi phí cùng tăng hoặc cùng giảm rõ, báo cáo đánh đổi. Nếu lợi ích chưa khác biệt rõ, báo cáo riêng chiều thay đổi chi phí hoặc chưa thấy khác biệt rõ. Không thấy chi phí tăng không chứng minh tương đương hay không kém hơn về chi phí.
+
+\subsection{Kiểm định bootstrap ghép cặp và quy tắc diễn giải}
+Khác với kiểm định $t$ ghép cặp của Shrestha và cộng sự~\cite{shrestha2021empirical}, đồ án sử dụng \textbf{bootstrap phân vị ghép cặp} (\emph{paired percentile bootstrap}), $B=1.000$ lần lấy mẫu lại có hoàn lại, mức tin cậy danh nghĩa $95\%$, seed cố định $12345$ (\path{recsys/evaluation/bootstrap.py}). Với vectơ kết quả $\mathbf{a},\mathbf{b}\in\mathbb{R}^n$ trên cùng $n$ đơn vị, lấy mẫu lại $n$ chỉ số chung ở mỗi vòng $b$ để tính trung bình hiệu $\bar{\delta}^{(b)}$ của $\mathbf{b}-\mathbf{a}$. Hai phân vị $0{,}025$ và $0{,}975$ của phân bố trung bình hiệu thu được xác định KTC.
+\begin{itemize}
+  \item Với thay đổi NDCG@10, chi phí $C_d$ và các chỉ số theo người dùng, hiệu được ghép trong từng seed, lấy trung bình theo seed của cùng \texttt{user\_hash} rồi bootstrap trên $3.329$ người dùng warm. Với mức tăng macro hit và lợi ích $B_d$, đơn vị ghép và lấy mẫu lại là $60$ cặp $(\text{seed},\allowbreak\ \text{product\_id})$ (ba seed $\times 20$ mục tiêu mỗi seed). Cần nhấn mạnh hai nguồn phụ thuộc cấu trúc trong đơn vị suy luận này: thứ nhất, qua kiểm tra danh sách mục tiêu của ba seed, $60$ cặp $(\text{seed},\allowbreak\ \text{product\_id})$ tương ứng với $59$ sản phẩm phân biệt ($29$ sản phẩm \texttt{unpopular} và $30$ sản phẩm \texttt{mid}, do một sản phẩm \texttt{unpopular} xuất hiện ở cả seed $0$ và seed $1$); thứ hai, $20$ mục tiêu trong cùng một seed dùng chung mô hình đã huấn luyện và cùng tập $3.329$ người dùng đánh giá. Do đó, các KTC $95\%$ hiện tại phản ánh độ bất định lấy mẫu có điều kiện theo thiết kế ba seed đã thực hiện, không bao quát đầy đủ phương sai khi huấn luyện lại trên nhiều seed mới hoặc chọn chiến dịch mục tiêu hoàn toàn độc lập. Để bổ trợ, Chương~4 và Phụ lục~A báo cáo thêm kết quả theo từng seed, độ nhạy bỏ lần lượt một seed (LOSO), phép khử trùng $59$ sản phẩm phân biệt và phân tích trên giao các mục tiêu còn trong danh mục huấn luyện.
+  \item Công cụ tổng hợp kiểm tra chặt các trường hợp biên: đầu vào rỗng, hoặc trung bình/cận KTC nhận giá trị \texttt{NaN}/\texttt{Inf}, đều được đánh dấu \texttt{False} ở thuộc tính \path{distinguishable}. Trường hợp không đủ dữ liệu được báo riêng, không đồng nhất với một kết quả âm có KTC hợp lệ.
+  \item \textbf{Quy tắc diễn giải:} Với KTC hữu hạn trên mẫu hợp lệ, nếu khoảng chứa $0$ (hoặc cận chạm đúng $0$ đối với tiêu chí vượt trội chặt) thì chưa thấy khác biệt rõ theo quy tắc đã khóa; điều này không chứng minh bằng nhau, tương đương hay không kém hơn~\cite{lakens2022sample,morris2019using}.
+  \item \textbf{Đa so sánh:} Giao thức đã khóa không áp dụng hiệu chỉnh đa so sánh (như Bonferroni hay Benjamini--Hochberg FDR). Các đối sánh chính đã khóa gồm $6$ đối sánh M1 với \texttt{random\_drop} (ở 2b) và $9$ đối sánh M4 với M3/M5/M6 (ở 2m). Mỗi KTC $95\%$ chỉ mang mức độ phủ danh nghĩa theo từng đối sánh riêng lẻ (\emph{pointwise}), không bảo đảm xác suất phủ đồng thời $95\%$ trên toàn bộ họ kiểm định; vì vậy cần thận trọng với các trường hợp cận biên gần $0$, còn mọi đối sánh khác và phân tích phân nhóm lịch sử $1$--$2$ tương tác chỉ được đọc ở mức thăm dò.
+\end{itemize}
+
+\section{Tấn công shilling trên hệ khuyến nghị}
+\label{sec:tan-cong-shilling}
+
+Tấn công \emph{shilling} bằng chèn hồ sơ (\emph{profile injection}) là một dạng đầu độc dữ liệu (\emph{data poisoning}) trong hệ khuyến nghị~\cite{lam2004shilling,burke2015robust,zhang2023robust,wang2024poisoning}. Hai mục tiêu thường được nghiên cứu là đẩy hạng (\emph{push}) và dìm hạng (\emph{nuke}). Đồ án chỉ khảo sát push attack với mục tiêu thay đổi khả năng xuất hiện của sản phẩm trong Top-$K$ ngoại tuyến.
+
+Hồ sơ chèn mô phỏng gồm một sản phẩm mục tiêu và các sản phẩm đệm (\emph{filler items}) để tạo cấu trúc đồng tương tác. Khác với tấn công shilling cổ điển trên \emph{phản hồi tường minh} --- nơi hồ sơ chèn thường được gán mức sao cao cho sản phẩm mục tiêu và mức sao ngẫu nhiên hoặc xấp xỉ trung bình cho sản phẩm đệm nhằm kéo lệch điểm dự đoán~\cite{lam2004shilling,burke2015robust,shrestha2021empirical} --- trong bài toán \emph{phản hồi ngầm} của đồ án, dù các dòng chèn mang trường \texttt{rating=5}, cả sáu mô hình trên bản \texttt{all\_0core} chỉ học từ sự hiện diện và trọng số của cặp tương tác chứ không học giá trị mức sao. Cơ chế thao túng trên phản hồi ngầm vì thế vận hành hoàn toàn qua việc bơm tần suất đồng xuất hiện giữa sản phẩm mục tiêu và sản phẩm đệm cùng sự cạnh tranh trong quá trình lấy mẫu âm~\cite{wang2024poisoning}. Thiết kế sinh hồ sơ được cố định:
+\begin{itemize}
+  \item Kích thước đệm $F$ là trung vị số tương tác của người dùng gốc trong train, làm tròn và tối thiểu là $1$. Trên \texttt{all\_0core}, $F=1$, nghĩa là mỗi hồ sơ chèn có một mục tiêu và một sản phẩm đệm.
+  \item Theo mỗi seed, chọn cố định $20$ mục tiêu từ train gốc: $10$ sản phẩm trong $30\%$ cuối bảng phổ biến (\texttt{unpopular}) và $10$ sản phẩm trong khoảng $40$--$60\%$ thứ hạng (\texttt{mid}). Các hồ sơ được phân mục tiêu tuần tự theo vòng; tập sản phẩm đệm không chứa bất kỳ sản phẩm nào trong tập $20$ mục tiêu của seed.
+  \item Mức chèn là tỷ số số hồ sơ chèn so với số người dùng train gốc, không phải tỷ lệ trên tổng người dùng sau chèn. Ba mức $1\%$, $3\%$, $5\%$ dùng thiết kế lồng nhau: hồ sơ mức nhỏ là tiền tố của mức lớn trong cùng seed và kiểu tấn công. Hồ sơ chèn chỉ xuất hiện trong train; mã âm và cờ \texttt{is\_fake} phục vụ kiểm toán, không được dùng bởi biện pháp giảm nhẹ.
+\end{itemize}
+
+Bảng~\ref{tab:so-sanh-tan-cong} tóm tắt các biến thể tấn công cho phản hồi ngầm của đồ án, lấy cảm hứng từ các kiểu shilling cổ điển, và kịch bản kiểm chứng cơ chế \path{mech_random} (\path{recsys/attacks/generate.py}, \path{recsys/attacks/mechanism.py}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Đặc điểm bốn kịch bản đẩy hạng mô phỏng và kịch bản thử cơ chế}
+  \label{tab:so-sanh-tan-cong}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{>{\bfseries}l >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.2cm}}
+    \toprule
+    \textbf{Kịch bản} & \textbf{Cách chọn sản phẩm đệm} & \textbf{Đặc trưng nội dung và thời gian} & \textbf{Vai trò trong thực nghiệm} \\
+    \midrule
+    \texttt{random}~\cite{lam2004shilling,shrestha2021empirical} & Chọn đều ngẫu nhiên từ sản phẩm train, trừ tập mục tiêu & Nội dung rỗng; thời gian phân bố đều trong miền train & Mốc mô phỏng cơ sở; nền sinh cho 2m \\
+    \addlinespace[3pt]
+    \texttt{average}~\cite{lam2004shilling,shrestha2021empirical} & Lấy mẫu tỷ lệ với độ phổ biến, trừ tập mục tiêu & Nội dung rỗng; thời gian phân bố đều trong miền train & Biến thể phản hồi ngầm, không phải đặt sao theo trung bình như tấn công cổ điển \\
+    \addlinespace[3pt]
+    \texttt{bandwagon}~\cite{burke2015robust} & Chọn đều từ nhóm $50$ sản phẩm phổ biến nhất, trừ tập mục tiêu & Nội dung rỗng; thời gian phân bố đều trong miền train & Đại diện kiểu không bật cờ theo B4.5 ở 2b \\
+    \addlinespace[3pt]
+    \texttt{observed} & Tỷ lệ theo độ phổ biến như \texttt{average} & Ba mẫu câu mô phỏng do nhóm tự đặt; đánh giá cách nhau $2$ phút & Theo B4.5, chỉ bật \path{dup_content}, có hệ số $\lambda_{\mathrm{dup}}=0$ \\
+    \addlinespace[3pt]
+    \path{mech_random} & Dùng phân bố đệm của \texttt{random} & Dựng hai trường hợp mục tiêu xấp xỉ $50/50$: cờ \texttt{promo} hoặc cờ \texttt{burst} & Thử cơ chế 2m, không phải hồ sơ giả quan sát ngoài thực tế \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Rò rỉ dữ liệu và các hướng khử nhiễu phản hồi ngầm}
+\label{sec:ro-ri-khu-nhieu}
+
+Mục này làm rõ hai cơ chế sai lệch trong giao thức đánh giá ngoại tuyến và đặt cạnh nhau hai nhánh giảm nhẹ nhiễu được khảo sát trực tiếp trong đồ án.
+
+\subsection{Rò rỉ thời gian và tính không giao hoán của lọc \texorpdfstring{$k$-core}{k-core}}
+\label{subsec:ro-ri-thoi-gian}
+
+Trong đánh giá ngoại tuyến, rò rỉ từ tương lai xảy ra khi thông tin chưa khả dụng ở thời điểm dự đoán được sử dụng trong học mô hình, tiền xử lý hay tinh chỉnh tham số. Meng và cộng sự~\cite{meng2020splitting} ghi nhận thứ hạng thuật toán phụ thuộc chiến lược chia dữ liệu. Ji và cộng sự~\cite{ji2023critical} chỉ ra rằng chia ngẫu nhiên và \emph{leave-one-out} có thể để mô hình học tương tác nằm sau thời điểm dự đoán ở người dùng khác hoặc chính người dùng đang xét. Để hạn chế dạng rò rỉ này, đồ án chia theo thời gian toàn cục (\emph{global timeline splitting}).
+
+Phép lọc $k$-core trên đồ thị tương tác hai phía lặp lại việc loại người dùng hoặc sản phẩm có ít hơn $k$ tương tác với phía còn lại, đến khi đạt ngưỡng hoặc không còn phần tử. Gusak và Frolov~\cite{gusak2026fivecore} chỉ ra rằng phép lọc này không giao hoán với phép chia thời gian. Khi lọc toàn bộ nhật ký trước khi chia, một số người dùng và sản phẩm có thể được giữ lại nhờ các tương tác xác thực hoặc kiểm tra chưa khả dụng lúc huấn luyện; do đó tập huấn luyện dùng để khớp mô hình có thể không còn thỏa thuộc tính $p$-core mà bộ dữ liệu tuyên bố. Trên sáu bộ dữ liệu có dấu thời gian, ở $p=5$, tỷ lệ vi phạm trong tập huấn luyện này lên tới $38{,}2\%$ người dùng và $22{,}3\%$ sản phẩm. Đây là tỷ lệ vi phạm ngưỡng, không phải tỷ lệ bị loại. Đồ án chia thời gian trước rồi chỉ áp dụng $k$-core trên train khi khảo sát các biến thể; bản chính \texttt{all\_0core} không cắt theo ngưỡng lõi.
+
+Về tín hiệu phụ trợ, \texttt{train\_window} chỉ giữ đánh giá gốc trước $t_{\text{val}}$, sau đó mới gộp hồ sơ chèn trong cùng cửa sổ và tính ba cờ. Điều này hạn chế rò rỉ tương tác vào bước tính cờ. Tuy nhiên, kiểm toán E1 phát hiện $64/230$ nhãn thủ công hợp lệ ($27{,}83\%$) dùng để ước lượng $\lambda_k$ thuộc các đánh giá từ mốc xác thực trở đi. Nhóm giữ nguyên $\lambda_k$ đã khóa; riêng số lượng nhãn hỗ trợ dùng cho ESAR V2 được giới hạn trước $t_{\text{val}}$. Do đó, dù cờ được tính theo cửa sổ train, tham số phụ trợ vẫn sử dụng thông tin ngoài cửa sổ và ảnh hưởng của hạn chế này chưa được định lượng. Việc khóa giao thức trước đợt chính thức cũng không xóa được hạn chế đã mở test sớm trong $36$ lượt thăm dò (Chương~3).
+
+\subsection{Giảm nhẹ dựa trên tín hiệu đánh giá và khử nhiễu hàm mất mát}
+\label{subsec:giam-nhe-khu-nhieu}
+
+Các khảo sát của Zhang và cộng sự~\cite{zhang2023robust} và Wang và cộng sự~\cite{wang2024poisoning} trình bày nhiều hướng tăng độ bền vững, từ phát hiện, làm sạch dữ liệu tới các chiến lược huấn luyện. Trong phạm vi đồ án, hai nhóm biện pháp sau được chọn để so sánh trực tiếp:
+
+\textbf{Nhánh 1 --- Giảm nhẹ dựa trên tín hiệu đánh giá (quy tắc cờ):}
+\begin{itemize}
+  \item \emph{Lọc cứng (M1 --- \texttt{filter}) và đối chứng loại ngẫu nhiên:} M1 bỏ các cặp có ít nhất một cờ quy tắc; đối chứng \texttt{random\_drop} bỏ ngẫu nhiên cùng số cặp trên từng điều kiện. Đối chứng này kiểm soát số lượng cặp bị loại, nhưng không đồng nhất cấu trúc người dùng--sản phẩm hoặc mức độ mất lịch sử, nên không tự chứng minh các cặp bị cờ là tương tác nhiễu thực sự.
+  \item \emph{Trọng số tin cậy (M2 --- \texttt{trust}):} Giữ các cặp nhưng giảm trọng số theo điểm $s_{ui}=\min(1,\sum_k \lambda_k f_{uik})$, với $f_{uik}$ là chỉ báo cờ $k$ trên cặp $(u,i)$; trọng số có sàn $\varepsilon=0{,}05$. $\lambda_k$ là tỷ lệ nhãn $1$ trong số nhãn hợp lệ của mẫu B1 theo từng cờ, không phải độ chính xác trên toàn dữ liệu hay xác suất gian lận được hiệu chỉnh. Giá trị khóa lần lượt là $0$, $0{,}130$ và $0{,}033$ cho \path{dup_content}, \texttt{promo}, \texttt{burst}.
+  \item \emph{Trọng số điều tiết theo lịch sử và độ hỗ trợ nhãn (M3--M6):} M3 (\texttt{esar\_v1}) làm mềm mức phạt theo độ dài lịch sử qua $g_u=n_u/(n_u+\tau)$, với $n_u$ là số sản phẩm phân biệt của người dùng trong train trước lọc và giảm trọng số; ý tưởng co theo kích thước mẫu lấy cảm hứng từ Bell và Koren~\cite{bell2007scalable}. M4 (\emph{Evidence-Aware Sparsity-Adaptive Reweighting}, ESAR V2) dùng hệ số hỗ trợ nhãn $q_{ui}$ để nội suy mức phạt chưa chặn sàn của M3 và M2. Hệ số này dựa trên số nhãn hợp lệ trước $t_{\text{val}}$ của các quy tắc kích hoạt, có trọng số theo $\lambda_k$; không phải xác suất spam. Chương~3 ký hiệu cùng đại lượng là $c_{ui}$, khác với $c^{\mathrm{ALS}}_{ui}$. Trong 2m, M5/M6 khớp tổng mức giảm trọng số $\sum(1-w_{ui})$ của M4 trên từng điều kiện để tạo đối chứng về ngân sách phạt. Đây là phép thử tái phân bổ mức phạt, không chứng minh ưu thế xếp hạng. Công thức chi tiết và thiết lập tham số nằm ở Chương~3.
+\end{itemize}
+
+Kết quả kiểm tra tín hiệu B4.5 của nhánh gốc chưa phân định ổn định theo ngưỡng khóa. Hai kiểu được chọn cho 2b là \texttt{observed} (chỉ kích hoạt cờ \path{dup_content}, có $\lambda=0$) và \texttt{bandwagon} (không kích hoạt cờ). Trong hai kiểu này, M2/M3 không giảm trọng số trực tiếp của cặp chèn. Nếu chỉ số đẩy hạng thay đổi, đó không phải bằng chứng phát hiện hoặc hạ trọng số trực tiếp hồ sơ chèn; thay đổi có thể do tác động lên dữ liệu gốc hoặc biến động huấn luyện. Danh sách chính cũng không có đối chứng đồng ngân sách giữa M3 và M2. Các đối sánh M4 với M3/M5/M6 trên kịch bản cố ý kích hoạt cờ ở 2m được diễn giải riêng như phép kiểm chứng cơ chế.
+
+\textbf{Nhánh 2 --- Khử nhiễu thích nghi theo hàm mất mát (Adaptive Denoising Training --- ADT):}
+Khác với bộ cờ quy tắc, Adaptive Denoising Training (ADT) của Wang và cộng sự~\cite{wang2021denoising} khai thác động học huấn luyện: trong các thí nghiệm của tác giả, tương tác dương bị nhiễu có xu hướng mang giá trị hàm mất mát cao hơn ở giai đoạn đầu. Mất mát cao không xác nhận một mẫu là nhiễu, vì mẫu khó nhưng hợp lệ cũng có thể có mất mát lớn~\cite{he2024double}. Đồ án hiện thực hai biến thể hàm mất mát trên nền MF-BCE (\path{recsys/mitigation/denoise.py}):
+\begin{itemize}
+  \item \textbf{T-CE (\emph{Truncated Cross-Entropy}):} Ở mỗi bước cập nhật $t$, giữ lại toàn bộ mẫu âm và chỉ loại bỏ tỷ lệ $\epsilon(t)$ các mẫu dương có giá trị BCE lớn nhất trong lô hiện tại. Tỷ lệ cắt tăng dần theo lịch trình:
+  \begin{equation}
+    \epsilon(t) = \epsilon_{\max} \cdot \min\!\left(1,\; \left(\frac{t}{T_k}\right)^{\text{exp}}\right),
+  \end{equation}
+  với $\epsilon_{\max} \in [0, 1)$ là tỷ lệ cắt tối đa (\path{drop_rate}). $T_k$ là số bước tăng dần (\path{num_gradual}); $\text{exp} \ge 0$ điều chỉnh độ dốc lịch trình. Ký hiệu $\mathcal{K}_t$ là tập các chỉ số mẫu dương được giữ lại sau khi loại $\lfloor |\mathcal{B}^+|\cdot\epsilon(t) \rfloor$ mẫu dương mất mát cao nhất (giữ tối thiểu $1$ mẫu dương) và $\mathcal{B}^-$ là tập mẫu âm trong lô, hàm mất mát T-CE là:
+  \begin{equation}
+    \mathcal{L}_{\text{T-CE}} = \frac{1}{|\mathcal{K}_t| + |\mathcal{B}^-|}\sum_{t' \in \mathcal{K}_t \cup \mathcal{B}^-} \ell_{\text{BCE}}(\hat{y}_{t'}, y_{t'}).
+  \end{equation}
+  Cấu hình chọn trên tập xác thực sạch \texttt{all\_0core} là $\epsilon_{\max} = 0{,}1$, $T_k = 1.000$, $\text{exp} = 1{,}0$.
+
+  \item \textbf{R-CE (\emph{Reweighted Cross-Entropy}):} Thay vì cắt cứng, R-CE điều chỉnh trọng số mềm theo $p_t=\sigma(\hat{y}_t)$ đã tách khỏi đồ thị đạo hàm. Về lý thuyết, hàm mất mát có dạng:
+  \begin{equation}
+    \mathcal{L}_{\text{R-CE}} = \frac{1}{m}\sum_{t=1}^{m} \left[y_t\,\text{sg}(p_t)^\beta + (1 - y_t)\,\text{sg}(1 - p_t)^\beta\right]\ell_{\text{BCE}}(\hat{y}_t, y_t),
+  \end{equation}
+với $\beta\ge 0$. Để ổn định số học, bản triển khai chặn dưới cả $p_t$ và $1-p_t$ ở $10^{-6}$ khi tính trọng số tương ứng. Cấu hình chọn từ tập xác thực sạch \texttt{all\_0core} là $\beta=0{,}5$. Khi $\beta=0$, R-CE trở về BCE chuẩn; $\beta$ lớn ưu tiên mạnh hơn các mẫu hiện có xác suất dự đoán phù hợp nhãn quan sát, nhưng có thể giảm ảnh hưởng của mẫu khó hợp lệ.
+\end{itemize}
+
+Các hướng tiếp nối như SGDL của Gao và cộng sự~\cite{gao2022selfguided} khai thác dữ liệu được ghi nhớ ở giai đoạn đầu làm tín hiệu tự hướng dẫn; DCF của He và cộng sự~\cite{he2024double} kết hợp ổn định quyết định loại mẫu dựa trên hàm mất mát qua thời gian, nhận diện mẫu khó hợp lệ và hiệu chỉnh dần nhãn các mẫu được xem là nhiễu. Trong phạm vi đồ án, T-CE và R-CE được chọn làm mốc đối chiếu tương đối gọn với các biện pháp theo cờ, cùng sử dụng MF-BCE.
+
+\section{Tổng quan nghiên cứu liên quan}
+\label{sec:nghien-cuu-lien-quan}
+
+Các công trình liên quan trực tiếp đến đồ án có thể được nhóm theo ba trục nghiên cứu chính:
+
+\begin{enumerate}
+  \item \textbf{Độ bền vững trước tấn công shilling và spam thực tế:}
+  Nghiên cứu của Lam và Riedl về tấn công shilling~\cite{lam2004shilling} và hệ thống hóa phòng thủ của Burke, O'Mahony và Hurley~\cite{burke2015robust} đặt nền tảng cho các đánh giá độ bền vững. Shrestha và cộng sự~\cite{shrestha2021empirical} nhận xét rằng nhiều nghiên cứu trước thời điểm công bố chủ yếu đánh giá trên tấn công giả lập. Các khảo sát của Zhang và cộng sự~\cite{zhang2023robust} và Wang và cộng sự~\cite{wang2024poisoning} tổng hợp các phương thức tấn công, nhiễu và phòng thủ, qua đó đặt vấn đề cần xét cả độ bền vững và chất lượng gợi ý thay vì chỉ đánh giá một thước đo.
+
+  Shrestha, Spezzano và Pera~\cite{shrestha2021empirical} so sánh năm mô hình lọc cộng tác trước và sau khi loại các tài khoản có ít nhất một đánh giá bị gắn cờ trên bốn bộ dữ liệu Yelp và Amazon. Trên Yelp, nhãn lấy từ bộ lọc của nền tảng; trên Amazon, nhóm tác giả dùng tiêu chí $4$--$5$ sao và tỷ lệ phiếu hữu ích $\le 0{,}4$. Bảng~2 của Shrestha và cộng sự (tr.~51) ghi nhận độ dịch chuyển tuyệt đối trung bình của điểm dự đoán trên bốn bộ dữ liệu Yelp và Amazon từ $0{,}087$ đến $0{,}160$. Để đối chiếu, mục~4.1 của Shrestha và cộng sự (tr.~51--52) dẫn lại khoảng $0{,}5$--$1{,}5$ từ thí nghiệm mô phỏng của Lam và Riedl~\cite{lam2004shilling}; đây không phải kết quả đo trên bốn bộ dữ liệu nói trên và không phải phép so sánh có kiểm định trực tiếp giữa hai thí nghiệm. Thước đo dịch chuyển tuyệt đối trong công trình này khác với hiệu điểm có dấu của đồ án DS300. Mức ảnh hưởng cũng khác nhau giữa các nhóm người dùng có hành vi đánh giá khác nhau.
+
+  \item \textbf{Khử nhiễu phản hồi ngầm:}
+  Wang và cộng sự~\cite{wang2021denoising} khảo sát tương tác dương giả tự nhiên trong phản hồi ngầm (như lượt nhấp có thời gian xem ngắn hoặc giao dịch mua đi kèm đánh giá dưới $3$ sao) và đề xuất khung ADT (T-CE, R-CE); SGDL~\cite{gao2022selfguided} và DCF~\cite{he2024double} tiếp tục cải thiện khả năng tách mẫu nhiễu khỏi mẫu khó hợp lệ. Đáng chú ý, ngay trong phân tích cơ chế của Wang và cộng sự~\cite{wang2021denoising} (mục~5.2.2, Hình~9, tr.~380), việc cắt các mẫu dương có hàm mất mát lớn (T-CE) đạt độ chính xác phát hiện dương giả thấp (khoảng $10\%$) và tất yếu loại nhầm một lượng tương tác sạch. Hơn nữa, nhiễu sở thích tự nhiên khác về bản chất với tấn công chèn hồ sơ có chủ đích, nơi kẻ tấn công ghép mục tiêu với sản phẩm đệm phổ biến để mô hình dễ khớp với mất mát thấp. Sự khác biệt này tạo động lực thực nghiệm để kiểm chứng T-CE và R-CE cạnh các biện pháp theo cờ trong cùng một giao thức shilling phản hồi ngầm.
+
+  \item \textbf{Phương pháp luận đánh giá, kiểm soát rò rỉ và khả năng tái lập:}
+  Ferrari Dacrema, Cremonesi và Jannach~\cite{ferraridacrema2019progress} cho thấy các mô hình cơ sở được tinh chỉnh tốt có thể cạnh tranh với một số mô hình học sâu. Meng và cộng sự~\cite{meng2020splitting}, Tamm và cộng sự~\cite{tamm2021quality}, Ji và cộng sự~\cite{ji2023critical}, Sun~\cite{sun2023fresh} và Gusak--Frolov~\cite{gusak2026fivecore} làm rõ ảnh hưởng của cách chia dữ liệu, cách tính thước đo và việc sử dụng thông tin tương lai. Các hướng dẫn về registered reports, thiết kế thí nghiệm và sự phù hợp của kích thước mẫu~\cite{chambers2022registered,morris2019using,lakens2022sample} cung cấp nguyên tắc minh bạch giao thức, phân biệt xác nhận với thăm dò và báo cáo bất định; đồ án vận dụng các nguyên tắc này nhưng không được xem là nghiên cứu đăng ký trước nghiêm ngặt từ đầu.
+\end{enumerate}
+
+Trong số các công trình đã khảo sát, Shrestha và cộng sự (2021) đặc biệt gần với mục tiêu đo tác động của dữ liệu bị gắn cờ. Bảng~\ref{tab:so-sanh-shrestha} đối chiếu phương pháp luận của nghiên cứu này với DS300.
+
+\begin{table}[htbp]
+  \centering
+  \caption[So sánh thiết kế thực nghiệm giữa Shrestha và cs. (2021) và đồ án DS300]{So sánh thiết kế thực nghiệm giữa Shrestha và cs. (2021)~\cite{shrestha2021empirical} và đồ án DS300}
+  \label{tab:so-sanh-shrestha}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Khía cạnh} & \textbf{Shrestha và cs. (2021)~\cite{shrestha2021empirical}} & \textbf{Đồ án DS300} \\
+    \midrule
+    Chiến lược chia dữ liệu & Kiểm định chéo $5$ phần & Hai mốc thời gian toàn cục ($t_{\text{val}}$, $t_{\text{test}}$); lọc $k$-core chỉ trên tập huấn luyện~\cite{ji2023critical,gusak2026fivecore} \\
+    \addlinespace[3pt]
+    Tập kiểm tra khi lọc & Đánh giá chéo hai phiên bản dữ liệu, có và không có tài khoản bị gắn cờ & Giữ cố định tập đánh giá và lịch sử loại trừ gốc; khả năng chấm sản phẩm phụ thuộc train sau lọc \\
+    \addlinespace[3pt]
+    Nhãn đáng ngờ & Yelp: bộ lọc nền tảng; Amazon: $4$--$5$ sao và tỷ lệ phiếu hữu ích $\le 0{,}4$ & Ba cờ đại diện và mẫu B1; đồng thuận chéo $\kappa=0{,}626$; E1 ghi nhận hạn chế thời gian của $\lambda_k$ \\
+    \addlinespace[3pt]
+    Kiểm định thống kê & Kiểm định $t$ ghép cặp & Bootstrap phân vị ghép cặp, KTC từng đối sánh $95\%$; không kết luận tương đương chỉ vì chứa $0$ \\
+    \addlinespace[3pt]
+    Phạm vi & Giữ hoặc bỏ tài khoản bị gắn cờ & Bốn kiểu mô phỏng ở $5\%$ cho so sánh mô hình; hai kiểu ở các mức cho MF-BCE; 2m báo riêng \\
+    \addlinespace[3pt]
+    Biện pháp giảm nhẹ & Loại bỏ tài khoản bị gắn cờ & Lọc cứng với đối chứng cùng số cặp, M2/M3, R-CE/T-CE; đối chứng cơ chế M4--M6 ở 2m \\
+    \addlinespace[3pt]
+    Chẩn đoán trước huấn luyện & Không nêu bước chẩn đoán độ phủ cờ tương tự & B4.5 hai nhánh và độ nhạy ngưỡng; nhánh gốc chưa phân định ổn định \\
+    \addlinespace[3pt]
+    Dữ liệu và bài toán & Yelp, Amazon; dự đoán điểm và xếp hạng Top-$5$ (NDCG@5, HR@5) & Tiki; phản hồi ngầm, xếp hạng Top-$K$ trên tập người dùng \mbox{warm} và sản phẩm có trong train gốc \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Khoảng trống nghiên cứu mà đồ án hướng tới:} Tổng hợp ba nhánh văn liệu trên cho thấy ba khoảng trống thực nghiệm cụ thể khi chuyển sang bối cảnh thương mại điện tử Việt Nam: (1) dữ liệu đánh giá nội địa như Tiki kết hợp đồng thời mật độ cực thưa ($0{,}02\%$), $75{,}7\%$ người dùng chỉ có một tương tác và phân bố lệch mạnh về $5$ sao ($88{,}0\%$), khiến việc lọc tài khoản hoặc lọc cặp tương tác dễ xóa trắng lịch sử người dùng ngắn hạn hơn nhiều so với các bộ dữ liệu chuẩn đã lọc lõi; (2) các nghiên cứu shilling truyền thống tập trung vào thao túng mức sao tường minh~\cite{lam2004shilling,shrestha2021empirical}, trong khi các phương pháp khử nhiễu hàm mất mát~\cite{wang2021denoising} lại được thiết kế cho nhiễu sở thích tự nhiên chứ chưa đối chiếu trực tiếp với lọc/tái trọng số theo cờ kèm đối chứng loại ngẫu nhiên cùng số cặp dưới một giao thức cố định quần thể đánh giá~\cite{ji2023critical,gusak2026fivecore}; và (3) còn thiếu các phép kiểm chứng tách bạch giữa việc một cơ chế tạo được chênh lệch trọng số trước huấn luyện với việc chênh lệch đó có thực sự chuyển hóa thành giảm mức đẩy hạng sản phẩm mục tiêu sau huấn luyện hay không. Đồ án DS300 tập trung lấp khoảng trống đo lường và đối chứng này trên dữ liệu Tiki, công bố trung thực cả kết quả âm và giới hạn giao thức mà không tuyên bố tính tiên phong vượt ngoài phạm vi khảo sát.

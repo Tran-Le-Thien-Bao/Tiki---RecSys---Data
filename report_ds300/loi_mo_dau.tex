@@ -1,0 +1,14 @@
+% Lời mở đầu -- đặt trong phần đầu báo cáo, trước Chương 1.
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{LỜI MỞ ĐẦU}
+\begin{center}
+  {\fontsize{16}{20}\selectfont\bfseries\color{uitnavy} LỜI MỞ ĐẦU}
+\end{center}
+\vspace{0.3cm}
+
+Sự phát triển của thương mại điện tử làm gia tăng cả số lượng sản phẩm lẫn lượng thông tin mà người tiêu dùng cần tiếp nhận trước khi đưa ra quyết định mua sắm. Trong bối cảnh đó, hệ khuyến nghị trở thành một công cụ quan trọng để hỗ trợ người dùng tìm kiếm và khám phá những sản phẩm phù hợp với nhu cầu. Tuy nhiên, chất lượng của hệ khuyến nghị không chỉ phụ thuộc vào thuật toán mà còn chịu ảnh hưởng trực tiếp từ đặc điểm của dữ liệu tương tác được sử dụng để huấn luyện. Trên các nền tảng thương mại điện tử, sự thưa thớt của tương tác, phân bố điểm đánh giá thiên lệch và khả năng xuất hiện các tương tác bị thao túng đặt ra những thách thức đối với độ tin cậy của kết quả gợi ý.
+
+Xuất phát từ vấn đề trên, trong khuôn khổ môn học Hệ khuyến nghị (DS300), Nhóm 12 thực hiện đề tài \textbf{“Đánh giá độ bền vững của hệ khuyến nghị trước đánh giá rác và độ lệch đánh giá trên dữ liệu Tiki”}. Trong thiết kế nghiên cứu này, độ lệch phân bố sao ($88{,}0\%$ đánh giá đạt $5$ sao) được xem xét như một đặc trưng cấu trúc của dữ liệu đầu vào và một yếu tố khi lựa chọn biểu diễn tương tác ở giai đoạn chọn dữ liệu, trong khi thực nghiệm chính tập trung đo độ nhạy của các mô hình phản hồi ngầm trước hành vi chèn hồ sơ mô phỏng và đánh đổi chi phí--lợi ích của các biện pháp giảm nhẹ nhiễu.
+
+Thay vì đề xuất một kiến trúc thuật toán hoàn toàn mới, nhóm xây dựng quy trình đo lường thực nghiệm có kiểm toán trên $347.901$ cặp tương tác Tiki qua $144$ lượt chọn dữ liệu trên tập xác thực và $300$ lượt đánh giá theo danh sách khóa Giai đoạn~2. Kết quả cho thấy một chiến dịch chèn hồ sơ có thể làm tăng mạnh mức hiện diện của sản phẩm mục tiêu mà hầu như không bộc lộ qua thước đo chất lượng chung: điển hình trên MF-BCE ở kịch bản \texttt{observed} mức $5\%$, tỷ lệ người dùng thấy ít nhất một mục tiêu trong Top-$10$ tăng thêm $29{,}59$ điểm phần trăm và tỷ lệ xuất hiện trung bình theo mục tiêu (\texttt{macro\_hit@10}) tăng $1{,}80$ điểm phần trăm, trong khi thay đổi NDCG@10 chỉ là $+0{,}0010$ (khoảng tin cậy $95\%$ $[-0{,}0005;\; +0{,}0024]$). Ở chiều phòng thủ, hiệu quả lọc cứng phụ thuộc chặt vào mức khớp giữa dấu hiệu chiến dịch và quy tắc gắn cờ, còn cơ chế tái trọng số thích nghi độ thưa có xét bằng chứng nhãn (ESAR V2) dù tạo khác biệt phân bổ trọng số trước huấn luyện vẫn chưa đem lại lợi ích xếp hạng vượt trội nhất quán so với các đối chứng trên kịch bản thử cơ chế. Toàn bộ kết quả được diễn giải trong giới hạn của tấn công mô phỏng, tình trạng $64/230$ nhãn thủ công nằm từ mốc xác thực trở đi và lịch sử $36$ lượt thăm dò từng mở tập kiểm tra trước khi khóa giao thức.

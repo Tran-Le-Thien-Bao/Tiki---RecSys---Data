@@ -1,0 +1,213 @@
+\chapter{Phân tích độ nhạy thống kê và kiểm toán nhãn bổ sung}
+\label{app:phan-tich-bo-sung}
+\begingroup\setlength{\emergencystretch}{2em}
+
+Phụ lục này trình bày các phân tích độ nhạy thống kê và kiểm toán dữ liệu nhãn được thực hiện \textbf{hậu nghiệm} (\emph{post-hoc}) trên bộ kết quả $300$ lượt đã khóa và tệp nhãn B1, nhằm kiểm tra tính vững của các nhận định ở Chương~4 mà không thay đổi tiêu chí quyết định hay bảng kết quả chính thức.
+
+\section{Độ nhạy theo từng seed và bỏ lần lượt một seed (LOSO) cho Giai đoạn 2b}
+\label{sec:app-loso-2b}
+
+Vì các khoảng tin cậy bootstrap ở Bảng~\ref{tab:t6c} lấy mẫu lại trên $60$ cặp $(\text{seed},\allowbreak\ \text{product\_id})$ từ ba seed ngẫu nhiên $\{0, 1, 2\}$, Bảng~\ref{tab:app-loso-m1} trích xuất trực tiếp chênh lệch lợi ích $\Delta B(\text{M1} - \text{random\_drop})$ ở từng seed từ trường \path{per_seed} chưa làm tròn của \path{results/stage2/stage2b_summary.json}, đồng thời báo cáo ba trung bình khi bỏ lần lượt từng seed (\emph{Leave-One-Seed-Out}, LOSO) trên thang $\times 10^6$ (trong đó $10.000$ đơn vị tương ứng $1$ điểm phần trăm \texttt{macro\_hit@10}). Dòng cuối trình bày cùng phép phân tích cho chênh lệch chi phí sạch $\Delta C(\text{M1} - \text{random\_drop})$ trên $3.329$ người dùng warm (dùng chung cho cả sáu ô).
+
+\begin{table}[htbp]
+  \centering
+  \caption[Độ nhạy theo seed và LOSO cho 6 đối sánh M1 so với loại ngẫu nhiên]{Chênh lệch lợi ích $\Delta B$ và chi phí sạch $\Delta C$ của M1 trừ \texttt{random\_drop} theo từng seed và phân tích bỏ một seed (LOSO), thang $\times 10^6$ (hậu nghiệm mô tả)}
+  \label{tab:app-loso-m1}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.12}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llrrrrrrr@{}}
+    \toprule
+    \textbf{Đại lượng / Kiểu} & \textbf{Mức} & \textbf{Seed 0} & \textbf{Seed 1} & \textbf{Seed 2} & \textbf{TB 3 seed} & \textbf{Biên độ LOSO [min;\; max]} & \textbf{Đồng dấu?} \\
+    \midrule
+    $\Delta B$ --- \texttt{observed} & $1\%$ & $+1.261{,}7$ & $+1.171{,}6$ & $+1.547{,}1$ & $+1.326{,}8$ & $[+1.216{,}7;\; +1.404{,}4]$ & Có ($3/3$ dương) \\
+    $\Delta B$ --- \texttt{observed} & $3\%$ & $+8.606{,}6$ & $+8.411{,}4$ & $+9.283{,}0$ & $+8.767{,}0$ & $[+8.509{,}0;\; +8.944{,}8]$ & Có ($3/3$ dương) \\
+    $\Delta B$ --- \texttt{observed} & $5\%$ & $+16.597{,}5$ & $+15.996{,}7$ & $+17.169{,}2$ & $+16.587{,}8$ & $[+16.297{,}1;\; +16.883{,}3]$ & Có ($3/3$ dương) \\
+    \midrule
+    $\Delta B$ --- \texttt{bandwagon} & $1\%$ & $+60{,}1$ & $-375{,}5$ & $-540{,}8$ & $-285{,}4$ & $[-458{,}1;\; -157{,}7]$ & Không (s0 dương; LOSO âm) \\
+    $\Delta B$ --- \texttt{bandwagon} & $3\%$ & $-60{,}1$ & $-615{,}8$ & $-1.862{,}7$ & $-846{,}2$ & $[-1.239{,}2;\; -338{,}0]$ & Có ($3/3$ âm) \\
+    $\Delta B$ --- \texttt{bandwagon} & $5\%$ & $-2.703{,}6$ & $+871{,}0$ & $-225{,}3$ & $-686{,}0$ & $[-1.464{,}4;\; +322{,}9]$ & Không (đổi dấu khi bỏ s0) \\
+    \midrule
+    $\Delta C$ --- sạch (NDCG@10) & $0\%$ & $+1.143{,}3$ & $-1.135{,}1$ & $+535{,}6$ & $+181{,}2$ & $[-299{,}8;\; +839{,}4]$ & Không (đổi dấu khi bỏ s0) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+Ở kịch bản \texttt{observed}, cả ba seed đều dương nhất quán với biên độ LOSO hẹp. Ngược lại, ở \texttt{bandwagon} $1\%$, seed~$0$ mang dấu dương nhỏ ($+60{,}1 \times 10^{-6}$) ngược chiều với hai seed còn lại dù cả ba trung bình LOSO vẫn âm; ở \texttt{bandwagon} $5\%$ và ở chi phí sạch $\Delta C$, trung bình hai seed đổi dấu khi bỏ seed~$0$, phù hợp với kết luận ``chưa thấy khác biệt rõ'' theo KTC chính thức.
+
+\section{Phân tích hậu nghiệm trường hợp 19/20 mục tiêu và khử trùng 59 sản phẩm}
+\label{sec:app-59-pairs}
+
+Kiểm tra trường \path{n_targets_in_train_fit} trên toàn bộ $300$ lượt chạy chính thức xác nhận $299/300$ lượt giữ đủ $20/20$ sản phẩm mục tiêu trong tập huấn luyện sau lọc; duy nhất lượt \path{mf_bce__all_0core__s0__test__random_drop} (điều kiện sạch, seed~$0$) còn $19/20$ mục tiêu do phép loại ngẫu nhiên $6.999$ cặp rút trúng tương tác huấn luyện duy nhất của một sản phẩm mục tiêu nhóm \texttt{unpopular} (độ phổ biến gốc bằng $1$, mẫu số đánh giá $3.329$ người dùng, số lượt trúng bằng $0$).
+
+Để kiểm tra xem kết luận đối sánh M1 với \texttt{random\_drop} có bị chi phối bởi sự vắng mặt của mục tiêu này hoặc bởi sự lặp lại sản phẩm giữa các seed hay không, nhóm thực hiện hai phép kiểm tra hậu nghiệm độc lập bằng cùng hàm \path{paired_bootstrap} ($B = 1.000$, seed bootstrap $12345$):
+\begin{enumerate}
+  \item \textbf{Giao $59$ cặp $(\text{seed}, \text{product\_id})$ cùng hiện diện trong \texttt{train\_fit}:} Ở mỗi seed, chỉ giữ các mục tiêu có \texttt{in\_train\_fit = True} đồng thời trong cả bốn lượt (M1 sạch, M1 có chèn, \texttt{random\_drop} sạch, \texttt{random\_drop} có chèn), rồi gộp đều $59$ cặp còn lại ($19$ cặp ở seed~$0$, $20$ cặp ở seed~$1$, $20$ cặp ở seed~$2$).
+  \item \textbf{Khử trùng $59$ sản phẩm mục tiêu phân biệt:} Trong $60$ cặp $(\text{seed}, \text{product\_id})$ gốc có $59$ mã sản phẩm phân biệt ($29$ \texttt{unpopular}, $30$ \texttt{mid}) do một sản phẩm \texttt{unpopular} khác xuất hiện ở cả seed~$0$ và seed~$1$. Phép kiểm tra giữ lần xuất hiện đầu tiên để mỗi sản phẩm phân biệt đóng góp đúng một quan sát ghép cặp.
+\end{enumerate}
+Lưu ý hai con số $59$ trên đến từ hai phép lọc khác nhau (loại một cặp thiếu trong \texttt{train\_fit} ở seed~$0$ so với khử trùng một sản phẩm lặp giữa seed~$0$ và seed~$1$). Bảng~\ref{tab:app-59-pairs} cho thấy cả ước lượng điểm lẫn dấu của KTC $95\%$ trên cả sáu đối sánh đều giữ nguyên chiều phân định so với kết quả $60$ cặp chính thức.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Đối chiếu hậu nghiệm 60 cặp gốc, 59 cặp chung trong train và 59 sản phẩm phân biệt]{Đối chiếu hậu nghiệm $\Delta B(\text{M1} - \text{random\_drop})$ [KTC $95\%$ bootstrap ghép cặp] trên thang $\times 10^3$ giữa $60$ cặp chính thức, $59$ cặp cùng có mặt trong \texttt{train\_fit} và $59$ sản phẩm mục tiêu phân biệt}
+  \label{tab:app-59-pairs}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.12}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    \textbf{Kiểu} & \textbf{Mức} & \textbf{60 cặp gốc (chính thức)} & \textbf{59 cặp chung \texttt{train\_fit} (hậu nghiệm)} & \textbf{59 sản phẩm phân biệt (hậu nghiệm)} \\
+    \midrule
+    \texttt{observed} & $1\%$ & $+1{,}3268\;[+1{,}1565;\; +1{,}5022]$ & $+1{,}3442\;[+1{,}1658;\; +1{,}5326]$ & $+1{,}3340\;[+1{,}1558;\; +1{,}5224]$ \\
+    \texttt{observed} & $3\%$ & $+8{,}7670\;[+8{,}1061;\; +9{,}4730]$ & $+8{,}8188\;[+8{,}1366;\; +9{,}5422]$ & $+8{,}8137\;[+8{,}1668;\; +9{,}5263]$ \\
+    \texttt{observed} & $5\%$ & $+16{,}5878\;[+15{,}7059;\; +17{,}5544]$ & $+16{,}5533\;[+15{,}6673;\; +17{,}5008]$ & $+16{,}5074\;[+15{,}6162;\; +17{,}5468]$ \\
+    \midrule
+    \texttt{bandwagon} & $1\%$ & $-0{,}2854\;[-0{,}4456;\; -0{,}1201]$ & $-0{,}3004\;[-0{,}4584;\; -0{,}1272]$ & $-0{,}2801\;[-0{,}4379;\; -0{,}1120]$ \\
+    \texttt{bandwagon} & $3\%$ & $-0{,}8462\;[-1{,}6573;\; -0{,}1050]$ & $-0{,}8809\;[-1{,}6755;\; -0{,}0962]$ & $-0{,}9115\;[-1{,}7058;\; -0{,}1019]$ \\
+    \texttt{bandwagon} & $5\%$ & $-0{,}6860\;[-2{,}1881;\; +0{,}7111]$ & $-0{,}5703\;[-1{,}9864;\; +0{,}8096]$ & $-0{,}8452\;[-2{,}2046;\; +0{,}5805]$ \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\section{Độ nhạy theo từng seed, LOSO và bỏ từng sản phẩm (LOPO) cho ESAR V2}
+\label{sec:app-loso-2m}
+
+Bảng~\ref{tab:app-loso-m4} trình bày chi tiết theo từng seed, biên độ LOSO (bỏ lần lượt một seed) và biên độ LOPO (\emph{Leave-One-Product-Out}: bỏ lần lượt từng sản phẩm trong $59$ sản phẩm phân biệt cùng mọi lần xuất hiện của sản phẩm đó) cho cả $9$ đối sánh lợi ích $\Delta B$ và $3$ đối sánh chi phí sạch $\Delta C$ của M4 (\path{esar_v2}) so với M3 (\path{esar_v1}), M5 (\path{esar_m5}) và M6 (\path{esar_m6}) trên \path{mech_random} (thang $\times 10^6$).
+
+\begin{table}[htbp]
+  \centering
+  \caption[Độ nhạy theo seed, LOSO và LOPO cho 9 đối sánh M4 ở phần thử cơ chế 2m]{Chi tiết từng seed, biên độ bỏ một seed (LOSO) và bỏ một sản phẩm (LOPO) cho $9$ đối sánh lợi ích $\Delta B$ và $3$ đối sánh chi phí sạch $\Delta C$ của M4 trên \path{mech_random}, thang $\times 10^6$ (hậu nghiệm mô tả)}
+  \label{tab:app-loso-m4}
+  \footnotesize
+  \setlength{\tabcolsep}{3.2pt}
+  \renewcommand{\arraystretch}{1.12}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llrrrrrrr@{}}
+    \toprule
+    \textbf{Đối sánh} & \textbf{Hạng mục} & \textbf{Seed 0} & \textbf{Seed 1} & \textbf{Seed 2} & \textbf{TB 3 seed} & \textbf{LOSO [min;\; max]} & \textbf{LOPO [min;\; max]} \\
+    \midrule
+    M4 $-$ M3 & $\Delta B$ ($1\%$) & $-15{,}0$ & $-45{,}1$ & $+45{,}1$ & $-5{,}01$ & $[-30{,}0;\; +15{,}0]$ & $[-10{,}2;\; -0{,}0]$ \\
+     & $\Delta B$ ($3\%$) & $-120{,}2$ & $-180{,}3$ & $-165{,}2$ & $-155{,}22$ & $[-172{,}7;\; -142{,}7]$ & $[-168{,}0;\; -142{,}6]$ \\
+     & $\Delta B$ ($5\%$) & $-225{,}3$ & $-360{,}5$ & $-75{,}1$ & $-220{,}30$ & $[-292{,}9;\; -150{,}2]$ & $[-244{,}4;\; -198{,}6]$ \\
+     & $\Delta C$ (sạch) & $-142{,}6$ & $+21{,}5$ & $+9{,}8$ & $-37{,}09$ & $[-66{,}4;\; +15{,}6]$ & --- \\
+    \midrule
+    M4 $-$ M5 & $\Delta B$ ($1\%$) & $+15{,}0$ & $0{,}0$ & $0{,}0$ & $+5{,}01$ & $[0{,}0;\; +7{,}5]$ & $[0{,}0;\; +5{,}2]$ \\
+     & $\Delta B$ ($3\%$) & $-0{,}0$ & $-45{,}1$ & $+30{,}0$ & $-5{,}01$ & $[-22{,}5;\; +15{,}0]$ & $[-10{,}2;\; -0{,}0]$ \\
+     & $\Delta B$ ($5\%$) & $-30{,}0$ & $-45{,}1$ & $-15{,}0$ & $-30{,}05$ & $[-37{,}6;\; -22{,}5]$ & $[-35{,}7;\; -20{,}4]$ \\
+     & $\Delta C$ (sạch) & $+19{,}7$ & $+17{,}4$ & $+1{,}4$ & $+12{,}82$ & $[+9{,}4;\; +18{,}6]$ & --- \\
+    \midrule
+    M4 $-$ M6 & $\Delta B$ ($1\%$) & $+30{,}0$ & $0{,}0$ & $0{,}0$ & $+10{,}01$ & $[0{,}0;\; +15{,}0]$ & $[+5{,}1;\; +10{,}4]$ \\
+     & $\Delta B$ ($3\%$) & $+15{,}0$ & $-45{,}1$ & $+45{,}1$ & $+5{,}00$ & $[-15{,}0;\; +30{,}0]$ & $[-0{,}0;\; +15{,}3]$ \\
+     & $\Delta B$ ($5\%$) & $-60{,}1$ & $-45{,}1$ & $+60{,}1$ & $-15{,}03$ & $[-52{,}6;\; +7{,}5]$ & $[-25{,}5;\; -5{,}1]$ \\
+     & $\Delta C$ (sạch) & $+6{,}2$ & $-1{,}3$ & $-1{,}2$ & $+1{,}23$ & $[-1{,}2;\; +2{,}5]$ & --- \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+Ba điểm nổi bật từ Bảng~\ref{tab:app-loso-m4}: (1) ở M4 $-$ M3 mức $3\%$ và $5\%$, cả ba seed, mọi trung bình LOSO và toàn bộ dải LOPO đều mang dấu âm nhất quán, nhưng biên độ tuyệt đối rất nhỏ (ở $5\%$: trung bình $-220{,}30 \times 10^{-6}$, tức $-0{,}022$ điểm phần trăm \texttt{macro\_hit@10}); (2) ở M4 $-$ M5 và M4 $-$ M6 mức $1\%$, chênh lệch dương hoàn toàn đến từ một hoặc hai lượt trúng tại riêng seed~$0$ trong khi seed~$1$ và seed~$2$ bằng $0{,}0$, lý giải vì sao cận dưới KTC $95\%$ chạm đúng $0{,}00$ và không đạt tiêu chí vượt trội; (3) chi phí sạch $\Delta C(\text{M4} - \text{M5}) = +12{,}82 \times 10^{-6}$ dương trên cả ba seed, nhưng đây là cùng một cặp lượt sạch dùng chung cho ba mức chèn chứ không phải ba phép kiểm chứng độc lập.
+
+\section{Kiểm toán chi tiết mẫu nhãn B1 và độ đồng thuận chéo}
+\label{sec:app-b1-kappa}
+
+Bảng~\ref{tab:app-b1-kappa} tổng hợp thống kê kiểm toán trực tiếp từ hai tệp nhãn lưu nội bộ (chỉ xuất số đếm tổng hợp, không trích xuất định danh hay văn bản gốc): phân bố nhãn hợp lệ và thiếu nhãn theo từng cờ, tỷ lệ nhãn $1$ tách riêng trước và từ mốc $t_{\text{val}}$ trở đi, cùng ma trận nhầm lẫn $2 \times 2$ giữa hai người gán nhãn trên mẫu chéo $90$ dòng.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Kiểm toán mẫu nhãn B1, phân bố trước/sau mốc xác thực và ma trận đồng thuận chéo]{Thống kê kiểm toán mẫu chính B1 ($300$ dòng) và mẫu gán chéo độc lập ($90$ dòng) theo từng cờ quy tắc}
+  \label{tab:app-b1-kappa}
+  \footnotesize
+  \setlength{\tabcolsep}{3.8pt}
+  \renewcommand{\arraystretch}{1.12}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lrrrrrrrrr@{}}
+    \toprule
+    \textbf{Cờ} & \textbf{Hợp lệ / Tổng} & \textbf{Trống (\texttt{content=""})} & \textbf{Trước $t_{\text{val}}$ ($1$ / $n$)} & \textbf{Từ $t_{\text{val}}$ ($1$ / $n$)} & \textbf{Chéo đủ / $30$} & \textbf{$n_{00}$} & \textbf{$n_{01}$} & \textbf{$n_{10}$} & \textbf{$n_{11}$} \\
+    \midrule
+    \path{dup_content} & $100 / 100$ & $0$ ($0$) & $0 / 66$ ($0{,}000$) & $0 / 34$ ($0{,}000$) & $30 / 30$ & $29$ & $1$ & $0$ & $0$ \\
+    \texttt{promo}     & $100 / 100$ & $0$ ($0$) & $10 / 79$ ($0{,}127$) & $3 / 21$ ($0{,}143$) & $30 / 30$ & $22$ & $1$ & $2$ & $5$ \\
+    \texttt{burst}     & $30 / 100$  & $70$ ($70$) & $1 / 21$ ($0{,}048$) & $0 / 9$ ($0{,}000$) & $8 / 30$ & $7$ & $1$ & $0$ & $0$ \\
+    \midrule
+    \textbf{Tổng cộng} & \textbf{230 / 300} & \textbf{70 (70)} & \textbf{11 / 166} & \textbf{3 / 64} & \textbf{68 / 90} & \textbf{58} & \textbf{3} & \textbf{2} & \textbf{5} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+Trên $n = 68$ dòng chéo đủ hai nhãn, tỷ lệ đồng thuận quan sát được là $p_o = (58 + 5)/68 = 63/68 \approx 0{,}9265$ ($92{,}6\%$), xác suất đồng thuận ngẫu nhiên theo biên là $p_e = \frac{60 \times 61 + 8 \times 7}{68^2} = \frac{3.716}{4.624} \approx 0{,}8036$, cho hệ số chính xác $\hat{\kappa} = \frac{p_o - p_e}{1 - p_e} = \frac{142}{227} \approx 0{,}6256$ (làm tròn $0{,}626$). Sai số chuẩn tiệm cận Fleiss là $\text{SE}(\hat{\kappa}) = 0{,}1534$, tương ứng KTC $95\%$ Wald $[0{,}325;\; 0{,}926]$; KTC $95\%$ bootstrap phân vị ($10.000$ lần lấy mẫu lại trên $68$ cặp nhãn, seed $12345$) là $[0{,}235;\; 0{,}892]$. Cả $5$ ca đồng thuận dương ($n_{11}=5$) đều thuộc cờ \texttt{promo}, còn $22/30$ dòng chéo của \texttt{burst} bị thiếu nhãn ở cả hai người gán nhãn do bình luận rỗng. Ngoài ra, nếu tính riêng tỷ lệ nhãn $1$ trước $t_{\text{val}}$ ($0{,}000$; $0{,}127$; $0{,}048$), các giá trị gần với bộ $\lambda_k$ toàn mẫu đã khóa ($0{,}000$; $0{,}130$; $0{,}033$), song mẫu hữu hạn ở \texttt{burst} vẫn có phương sai lớn; nhóm giữ nguyên bộ hệ số đã khóa theo đúng nguyên tắc không chỉnh tham số hồi tố.
+
+\par\endgroup
+\chapter{Hồ sơ truy vết mã nguồn và hướng dẫn tái lập thực nghiệm}
+\label{app:tai-lap}
+\begingroup\setlength{\emergencystretch}{2em}
+
+Phụ lục này ghi lại định danh phiên bản mã nguồn, dòng thời gian thực thi giao thức, ánh xạ nguồn dữ liệu của từng bảng/hình và ranh giới rõ ràng giữa phần có thể kiểm chứng trực tiếp từ kho Git công khai với phần đòi hỏi dữ liệu lưu trữ nội bộ của nhóm.
+
+\section{Phiên bản mã nguồn, dòng thời gian giao thức và thiết bị}
+\label{sec:app-phien-ban}
+
+\begin{itemize}
+  \item \textbf{Dòng thời gian giao thức Giai đoạn~2:}
+  \begin{enumerate}
+    \item \emph{Ngày 22/12/2026 (mốc mã \texttt{18cb372}):} Chạy $36$ lượt thăm dò trên tập kiểm tra (\texttt{all\_0core}, sáu mô hình $\times$ \{sạch, \texttt{observed} $5\%$\} $\times$ ba seed) với trường \path{git_commit = "unknown"} trong tệp tóm tắt; toàn bộ kết quả cũ được cách ly tại \path{results/stage2_tham_do/}.
+    \item \emph{Ngày 23/12/2026, 01:50 (mã \texttt{0f28ade}):} Chốt siêu tham số R-CE ($\beta = 0{,}5$) và T-CE ($\epsilon_{\max} = 0{,}1$, $T_k = 1.000$, $\text{exp} = 1{,}0$) trên tập xác thực sạch seed~$0$ (\path{results/stage2/d2_tuning_summary.json}).
+    \item \emph{Ngày 23/12/2026, 19:31--19:56:} Đo chẩn đoán tín hiệu trước huấn luyện B4.5 trên cửa sổ $< t_{\text{val}}$ (\path{results/b45/all_0core/}); xác nhận Nhánh~1 chưa phân định theo độ nhạy ngưỡng, M3 đạt $5/5$ điều kiện giữ và Nhánh~2 đạt Hướng~A cho phép tách riêng khối 2m.
+    \item \emph{Ngày 23/12/2026 (mã khóa huấn luyện \texttt{f64702b}):} Khóa danh sách $300$ lượt chính thức và quy tắc quyết định trong \path{docs/DS300_Khoa_Stage2.md} tại mã định danh đầy đủ \texttt{f64702be47a789046692\allowbreak 79d9865187b28a1b2c16}.
+    \item \emph{Ngày 24/12/2026 (công cụ kiểm toán \texttt{117dd51}):} Hợp nhất đủ $300$ lượt chạy từ mã \texttt{f64702b}, vượt qua kiểm toán \texttt{300/300} lượt (\path{results/stage2_audit.md}) và xuất toàn bộ bảng tổng hợp, biểu đồ Giai đoạn~2.
+  \end{enumerate}
+  \item \textbf{Cấu hình phần cứng thực thi $300$ lượt chính thức:} Ở cả ba seed $\{0, 1, 2\}$, $240$ lượt thuộc hai mô hình PyTorch (\texttt{BPR}, \texttt{MF-BCE}) chạy trên GPU NVIDIA GeForce RTX 4050 Laptop; $60$ lượt thuộc bốn mô hình CPU (\texttt{Popular}, \texttt{ItemKNN}, \texttt{ALS}, \texttt{LightFM}) chạy trên vi xử lý Intel Core i5-13450HX với giới hạn đơn luồng BLAS ở các thuật toán cần tái lập tất định theo seed.
+\end{itemize}
+
+\section{Ánh xạ nguồn dữ liệu của các bảng và hình trong báo cáo}
+\label{sec:app-anh-xa}
+
+Bảng~\ref{tab:app-nguon-bang-hinh} liệt kê tệp nguồn tổng hợp và mô-đun sinh tương ứng cho toàn bộ bảng số liệu và hình thực nghiệm trong Chương~3, Chương~4 và Phụ lục~\ref{app:phan-tich-bo-sung}.
+
+\begin{table}[htbp]
+  \centering
+  \caption[Ánh xạ nguồn dữ liệu và mã sinh của các bảng, hình thực nghiệm]{Ánh xạ nguồn dữ liệu tổng hợp và mô-đun kiểm chứng cho các bảng và hình trong báo cáo}
+  \label{tab:app-nguon-bang-hinh}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{tabularx}{\textwidth}{>{\bfseries\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{4.8cm} >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Bảng / Hình} & \textbf{Tệp dữ liệu tổng hợp nguồn} & \textbf{Mô-đun sinh / Quy tắc ghép} \\
+    \midrule
+    Bảng~\ref{tab:tong-quan-du-lieu}, \ref{tab:chia-du-lieu}; Hình~\ref{fig:h1-sao}--\ref{fig:h4-kcore} & \path{results/prep_summary.json} & \path{recsys/prep/build_interactions.py}, \path{split.py}, \path{kcore.py}, \path{recsys/notebooks/figures.py} \\
+    \addlinespace[2pt]
+    Bảng~\ref{tab:stage1_selection}, \ref{tab:stage1_all0core} & \path{results/stage1/stage1_summary.json}, \path{b2_bang.md} & $144$ lượt validation; bootstrap $1.000$ lần trên $6.447$ người dùng warm (\texttt{all\_0core}) \\
+    \addlinespace[2pt]
+    Bảng~\ref{tab:d2_denoise}, \ref{tab:hybrid_timing} & \path{results/stage2/d2_tuning_summary.json}, \path{timing_check_hybrid_val.json} & Chọn tham số R-CE/T-CE trên validation sạch seed~$0$; đo thời gian thăm dò \\
+    \addlinespace[2pt]
+    Bảng~\ref{tab:quy-tac-gan-co}, \ref{tab:b1_e1}, \ref{tab:app-b1-kappa} & \path{results/b45/all_0core/b45_tables.json}, tệp nhãn B1 nội bộ & \path{recsys/mitigation/flags.py}, \path{label_sample.py}, \path{scripts/label_time_audit.py} \\
+    \addlinespace[2pt]
+    Bảng~\ref{tab:pilot_rq3}; Hình~\ref{fig:h5_pilot} & \path{results/pilot/pilot_summary.json} & \path{recsys/experiments/pilot.py} (cờ toàn kỳ trên validation, trước khóa \path{train_window}) \\
+    \addlinespace[2pt]
+    Bảng~\ref{tab:b45_branch1}--\ref{tab:b45_branch2} & \path{results/b45/all_0core/b45_tables.json}, \path{b45_mechanism.json} & \path{recsys/experiments/b45_tables.py} (cửa sổ $< t_{\text{val}}$, không huấn luyện mô hình) \\
+    \addlinespace[2pt]
+    Bảng~\ref{tab:stage2a_t1}--\ref{tab:t5}; Hình~\ref{fig:h6_stage2a} & \path{results/stage2/stage2a_summary.json}, \path{stage2a_tables.md} & \path{recsys/experiments/stage2_report.py} ($102$ lượt duy nhất: $90$ lượt 2a $+ 12$ lượt M0 bổ sung) \\
+    \addlinespace[2pt]
+    Bảng~\ref{tab:stage2b_main}--\ref{tab:t6c}; Hình~\ref{fig:h7_stage2b} & \path{results/stage2/stage2b_summary.json}, \path{stage2b_subgroup.json} & \path{recsys/experiments/stage2b_report.py} ($147$ lượt đọc từ danh sách chính; phân nhóm dùng \path{train.parquet}) \\
+    \addlinespace[2pt]
+    Bảng~\ref{tab:stage2m_mech}, \ref{tab:t7b} & \path{results/stage2/stage2m_summary.json}, \path{stage2m_tables.md} & \path{recsys/experiments/stage2b_report.py} (\texttt{-{}-mode mechanism}; $84$ lượt đọc: $72$ lượt 2m $+ 12$ lượt sạch M0--M3) \\
+    \addlinespace[2pt]
+    Bảng~\ref{tab:app-loso-m1}--\ref{tab:app-loso-m4} & $300$ tệp \path{results/stage2/*/summary.json} & Trích \path{per_seed}, \path{per_target_hits} và \path{paired_bootstrap} ($B=1.000$, seed $12345$) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Phân định phạm vi kiểm chứng từ Git công khai và dữ liệu nội bộ}
+\label{sec:app-pham-vi-tai-lap}
+
+Để đảm bảo minh bạch khả năng tái lập mà không vi phạm nguyên tắc bảo vệ quyền riêng tư, cần phân biệt hai mức kiểm chứng:
+\begin{enumerate}
+  \item \textbf{Mức 1 --- Kiểm chứng trực tiếp từ kho Git công khai:} Kho Git lưu đầy đủ mã nguồn tiền xử lý, mô hình, bộ sinh tấn công, công cụ kiểm toán, $300$ tệp \path{results/stage2/<run_id>/summary.json} và toàn bộ tệp JSON/Markdown tổng hợp. Chỉ từ kho Git công khai, người đọc độc lập có thể đối chiếu mã commit \texttt{f64702b}, kiểm tra đủ $300$ cấu hình, tính lại trung bình ba seed, độ nhạy LOSO, LOPO, kiểm tra số mục tiêu \path{n_targets_in_train_fit} và tái lập chính xác bảng phân tích hậu nghiệm $59$ cặp mục tiêu cùng có mặt cũng như $59$ sản phẩm phân biệt từ mảng \path{per_target_hits} trong \path{summary.json}.
+  \item \textbf{Mức 2 --- Tái lập bootstrap cấp người dùng, kiểm toán toàn phần và huấn luyện lại:} Theo quy định bảo mật, kho Git không lưu dữ liệu JSONL thô, các bảng Parquet tương tác (\path{data/clean/}, \path{data/splits/}), hai tệp CSV nhãn thủ công có chứa văn bản bình luận và các bảng Parquet cấp người dùng của từng lượt (\path{per_user.parquet}, \path{per_user_targets.parquet}, \path{per_target_hits.parquet}). Do đó, để chạy lại lệnh kiểm toán đầy đủ \texttt{python} \path{scripts/stage2_audit.py} \texttt{-{}-results-dir} \path{results/stage2} \texttt{-{}-official-300}, tính lại khoảng tin cậy bootstrap ghép cặp trên $3.329$ \path{user_hash}, hoặc xuất lại bảng phân nhóm độ dài lịch sử \path{stage2b_subgroup.json} (vốn cần đọc thêm \path{data/splits/all_0core/train.parquet} để phân tách $2.208$ người dùng có $1$--$2$ tương tác và $1.121$ người dùng có $\ge 3$ tương tác), cần giải nén gói dữ liệu đã ẩn danh lưu trữ nội bộ của nhóm vào đúng cây thư mục trước khi chạy lệnh tổng hợp.
+\end{enumerate}
+
+\par\endgroup
