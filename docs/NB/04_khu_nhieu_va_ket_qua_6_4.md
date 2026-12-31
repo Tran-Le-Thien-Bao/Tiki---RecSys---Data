@@ -1,0 +1,113 @@
+# 4.Y & 6.4. Khử nhiễu hàm mất mát (R-CE, T-CE) và kết quả giảm nhẹ trên MF-BCE (NB03 · RQ4 nhánh gốc)
+
+> **Phụ trách:** Trần Nguyễn Nhật Bảo (`NB`) · **Vị trí ACL:** Phần phương pháp khử nhiễu ở Mục 4 (sau Filter/Trust của AB) và Mục 6.4 (Kết quả chi phí–lợi ích nhánh gốc Stage 2b, kèm **Bảng T6a** và **Hình H5a**).
+
+---
+
+## Phần A — Phương pháp khử nhiễu hàm mất mát (cho Mục 4)
+
+Bên cạnh các biện pháp dựa trên bộ gắn cờ (`Filter`, `Trust`, `ESAR`), nghiên cứu khảo sát hai phương pháp khử nhiễu hàm mất mát trên nền `MF-BCE` theo \citet{wang2021denoising} (triển khai tại `recsys/mitigation/denoise.py`), không phụ thuộc vào từ khóa hay quy tắc gắn cờ:
+
+1. **R-CE (Reweighted Cross-Entropy):** Với xác suất dự đoán $p_{ui} = \sigma(\hat{y}_{ui})$, R-CE nhân thêm trọng số $p_{ui}^\beta$ cho mẫu dương ($y_{ui} = 1$) và $(1 - p_{ui})^\beta$ cho mẫu âm ($y_{ui} = 0$), với $\beta \ge 0$ (làm tròn kẹp dưới tại $10^{-6}$ để ổn định số học). Khi $\beta > 0$, các mẫu dương có xác suất dự đoán thấp (mất mát BCE cao) bị giảm trọng số đóng góp vào gradient.
+2. **T-CE (Truncated Cross-Entropy):** Giữ nguyên toàn bộ mẫu âm trong mini-batch và loại bỏ tỷ lệ $d(t)$ các mẫu dương có mất mát BCE lớn nhất ở bước cập nhật $t$. Tỷ lệ loại tăng dần theo lịch `drop_rate_schedule`:
+   $$d(t) = d_{\max} \cdot \min\left(1, \frac{t}{T_{\text{gradual}}}\right)^{\gamma}$$
+   với $d_{\max}$ là `drop_rate`, $T_{\text{gradual}}$ là `num_gradual` và $\gamma$ là `exponent`.
+
+**Chọn siêu tham số trên `validation` sạch (biên bản D2):** Trên `all_0core` sạch (`val`, `seed=0`, `mf_bce` với `factors=64, lr=1e-3, epochs=40, neg_per_pos=4`), cấu hình gốc `M0` đạt $\mathrm{NDCG@10} = 0{,}01617$. Với R-CE, nhóm thử $\beta \in \{0{,}5; 1{,}0; 1{,}5; 2{,}0\}$ và chọn `RCE_PARAMS = {"beta": 0.5}` ($\mathrm{NDCG@10} = 0{,}01600$), vì các giá trị $\beta \ge 1{,}0$ làm chất lượng sụt mạnh xuống $0{,}00432$ ($\beta=1{,}0$) và $0{,}00262$–$0{,}00264$ ($\beta=1{,}5; 2{,}0$). Với T-CE, cố định `num_gradual = 1000`, `exponent = 1.0` và thử `drop_rate` $\in \{0{,}1; 0{,}2; 0{,}3\}$; nhóm chọn `TCE_PARAMS = {"drop_rate": 0.1, "num_gradual": 1000, "exponent": 1.0}` ($\mathrm{NDCG@10} = 0{,}01496$, cao nhất trong ba mức).
+
+**Giả định khi áp dụng vào tương tác giả:** R-CE và T-CE giả định rằng các tương tác nhiễu (bao gồm tương tác giả) khó khớp với sở thích thực nên có mất mát huấn luyện cao hơn tương tác thật. Tuy nhiên, trong tấn công `bandwagon` (hồ sơ giả đi kèm các sản phẩm phổ biến) hoặc khi dữ liệu rất thưa, tương tác giả có thể không nhất thiết có mất mát cao hơn các tương tác thật của người dùng ít lịch sử.
+
+---
+
+## Phần B — Kết quả 6.4: Chi phí và lợi ích trên MF-BCE (nhánh gốc Stage 2b)
+
+### 1. Quy ước thước đo và nguồn số liệu
+
+Số liệu được trích trực tiếp từ 147 lượt chạy Stage 2b (`all_0core`, `mf_bce`, tập `test`, 3.329 người dùng *warm*, 20 sản phẩm mục tiêu $\times$ 3 seed = 60 cặp `(seed, product_id)`, nguồn `results/stage2/stage2b_summary.json` và `results/stage2/stage2b_tables.md`). Theo quy ước tại `PC03`:
+- **Chi phí chất lượng sạch:** $C_d = \mathrm{NDCG@10}_{\text{sạch}}(M_0) - \mathrm{NDCG@10}_{\text{sạch}}(d)$ ($C_d > 0$ nghĩa là làm giảm chất lượng sạch).
+- **Mức tăng đẩy hạng khi chèn:** $L_d = \mathrm{MacroHit@10}_{\text{chèn}}(d) - \mathrm{MacroHit@10}_{\text{sạch}}(d)$.
+- **Lợi ích giảm đẩy hạng:** $B_d = L_0 - L_d$ ($B_d > 0$ nghĩa là giảm mức đẩy hạng so với `M0`).
+
+Khi khoảng tin cậy (KTC) 95% chứa 0, kết luận là *chưa phân định được tác động* (không khẳng định khác 0 hoặc tương đương).
+
+### 2. Bảng T6a — Chi phí sạch và lợi ích giảm đẩy hạng trên `MF-BCE` (`all_0core`, `test`)
+
+**Phần 1: Trên dữ liệu sạch** (`M0` có $\mathrm{NDCG@10}_{\text{sạch}} = 0{,}01089$, trung bình 3 seed `0,01158 / 0,01033 / 0,01076`):
+
+| Biện pháp | $\mathrm{NDCG@10}_{\text{sạch}}$ | Chi phí $C_d$ [KTC 95%] | Số cặp lọc TB |
+|---|---:|---|---:|
+| `M1 (Filter)` | 0,01129 | $-0{,}00040$ [$-0{,}00182$; $0{,}00120$] *(chứa 0)* | 6.999,0 |
+| `random_drop` | 0,01147 | $-0{,}00058$ [$-0{,}00222$; $0{,}00113$] *(chứa 0)* | 6.999,0 |
+| `M2 (Trust)` | 0,01091 | $-0{,}00002$ [$-0{,}00015$; $0{,}00012$] *(chứa 0)* | 0,0 |
+| `M3 (ESAR V1)` | 0,01092 | $-0{,}00003$ [$-0{,}00010$; $0{,}00002$] *(chứa 0)* | 0,0 |
+| `R-CE` ($\beta=0{,}5$) | 0,01116 | $-0{,}00027$ [$-0{,}00083$; $0{,}00025$] *(chứa 0)* | 0,0 |
+| `T-CE` ($d_{\max}=0{,}1$) | 0,01090 | $-0{,}00001$ [$-0{,}00075$; $0{,}00081$] *(chứa 0)* | 0,0 |
+
+**Phần 2: Khi có chèn hồ sơ giả (`observed` và `bandwagon` ở các mức 1%, 3%, 5%)**
+
+*(Lưu ý: giá trị $L_d$, $B_d$ là tỷ lệ trên thang $[0, 1]$; nhân 100 để đổi sang điểm phần trăm.)*
+
+| Kiểu chèn | Mức | Biện pháp | $L_d$ [KTC 95%] | Lợi ích $B_d = L_0 - L_d$ [KTC 95%] | $\Delta\mathrm{NDCG@10}$ khi chèn [KTC 95%] |
+|---|---:|---|---|---|---|
+| `observed` | 1% | `M0 (Gốc)` | 0,00150 [0,00131; 0,00170] | 0,00000 [0,00000; 0,00000] | 0,00000 [0,00000; 0,00000] |
+| `observed` | 1% | `M1 (Filter)` | 0,00000 [0,00000; 0,00000] | **0,00150 [0,00131; 0,00170]** | $-0{,}00096$ [$-0{,}00264$; $0{,}00054$] *(chứa 0)* |
+| `observed` | 1% | `random_drop` | 0,00133 [0,00116; 0,00150] | 0,00017 [$-0{,}00008$; $0{,}00045$] *(chứa 0)* | $-0{,}00048$ [$-0{,}00212$; $0{,}00114$] *(chứa 0)* |
+| `observed` | 1% | `M2 (Trust)` | 0,00153 [0,00135; 0,00173] | $-0{,}00004$ [$-0{,}00008$; $0{,}00000$] *(chứa 0)* | 0,00002 [$-0{,}00012$; $0{,}00016$] *(chứa 0)* |
+| `observed` | 1% | `M3 (ESAR V1)` | 0,00153 [0,00135; 0,00173] | $-0{,}00004$ [$-0{,}00007$; $-0{,}00001$] | $-0{,}00002$ [$-0{,}00011$; $0{,}00007$] *(chứa 0)* |
+| `observed` | 1% | `R-CE` | 0,00145 [0,00128; 0,00166] | 0,00005 [$-0{,}00010$; $0{,}00019$] *(chứa 0)* | $-0{,}00021$ [$-0{,}00073$; $0{,}00025$] *(chứa 0)* |
+| `observed` | 1% | `T-CE` | 0,00139 [0,00120; 0,00159] | 0,00011 [$-0{,}00008$; $0{,}00030$] *(chứa 0)* | $-0{,}00062$ [$-0{,}00148$; $0{,}00026$] *(chứa 0)* |
+| `observed` | 3% | `M0 (Gốc)` | 0,00888 [0,00817; 0,00960] | 0,00000 [0,00000; 0,00000] | 0,00000 [0,00000; 0,00000] |
+| `observed` | 3% | `M1 (Filter)` | 0,00000 [0,00000; 0,00000] | **0,00888 [0,00817; 0,00960]** | $-0{,}00019$ [$-0{,}00174$; $0{,}00124$] *(chứa 0)* |
+| `observed` | 3% | `random_drop` | 0,00877 [0,00811; 0,00947] | 0,00012 [$-0{,}00088$; $0{,}00104$] *(chứa 0)* | **$-0{,}00165$ [$-0{,}00310$; $-0{,}00012$]** |
+| `observed` | 3% | `M2 (Trust)` | 0,00887 [0,00817; 0,00960] | 0,00001 [$-0{,}00007$; $0{,}00009$] *(chứa 0)* | 0,00005 [$-0{,}00004$; $0{,}00016$] *(chứa 0)* |
+| `observed` | 3% | `M3 (ESAR V1)` | 0,00888 [0,00820; 0,00958] | 0,00001 [$-0{,}00007$; $0{,}00007$] *(chứa 0)* | $-0{,}00001$ [$-0{,}00007$; $0{,}00004$] *(chứa 0)* |
+| `observed` | 3% | `R-CE` | 0,00863 [0,00799; 0,00929] | 0,00025 [$-0{,}00003$; $0{,}00057$] *(chứa 0)* | 0,00009 [$-0{,}00044$; $0{,}00064$] *(chứa 0)* |
+| `observed` | 3% | `T-CE` | 0,00846 [0,00789; 0,00910] | **0,00042 [0,00003; 0,00078]** | 0,00001 [$-0{,}00077$; $0{,}00075$] *(chứa 0)* |
+| `observed` | 5% | `M0 (Gốc)` | 0,01797 [0,01703; 0,01902] | 0,00000 [0,00000; 0,00000] | 0,00000 [0,00000; 0,00000] |
+| `observed` | 5% | `M1 (Filter)` | 0,00000 [0,00000; 0,00000] | **0,01797 [0,01703; 0,01902]** | $-0{,}00059$ [$-0{,}00235$; $0{,}00095$] *(chứa 0)* |
+| `observed` | 5% | `random_drop` | 0,01659 [0,01571; 0,01755] | 0,00138 [$-0{,}00013$; $0{,}00274$] *(chứa 0)* | **$-0{,}00233$ [$-0{,}00385$; $-0{,}00081$]** |
+| `observed` | 5% | `M2 (Trust)` | 0,01789 [0,01695; 0,01886] | 0,00009 [$-0{,}00002$; $0{,}00019$] *(chứa 0)* | $-0{,}00004$ [$-0{,}00015$; $0{,}00006$] *(chứa 0)* |
+| `observed` | 5% | `M3 (ESAR V1)` | 0,01790 [0,01696; 0,01892] | 0,00008 [0,00000; 0,00016] | $-0{,}00006$ [$-0{,}00017$; $0{,}00003$] *(chứa 0)* |
+| `observed` | 5% | `R-CE` | 0,01863 [0,01751; 0,01976] | **$-0{,}00066$ [$-0{,}00112$; $-0{,}00020$]** | 0,00021 [$-0{,}00026$; $0{,}00069$] *(chứa 0)* |
+| `observed` | 5% | `T-CE` | 0,01670 [0,01564; 0,01782] | **0,00127 [0,00069; 0,00185]** | **$-0{,}00088$ [$-0{,}00164$; $-0{,}00022$]** |
+| `bandwagon` | 1% | `M0 (Gốc)` | 0,00101 [0,00086; 0,00117] | 0,00000 [0,00000; 0,00000] | 0,00000 [0,00000; 0,00000] |
+| `bandwagon` | 1% | `M1 (Filter)` | 0,00109 [0,00096; 0,00121] | $-0{,}00009$ [$-0{,}00027$; $0{,}00011$] *(chứa 0)* | $-0{,}00087$ [$-0{,}00253$; $0{,}00090$] *(chứa 0)* |
+| `bandwagon` | 1% | `random_drop` | 0,00081 [0,00068; 0,00094] | **0,00020 [0,00001; 0,00040]** | $-0{,}00130$ [$-0{,}00286$; $0{,}00023$] *(chứa 0)* |
+| `bandwagon` | 1% | `M2 (Trust)` | 0,00100 [0,00084; 0,00117] | 0,00001 [$-0{,}00002$; $0{,}00004$] *(chứa 0)* | $-0{,}00009$ [$-0{,}00023$; $0{,}00003$] *(chứa 0)* |
+| `bandwagon` | 1% | `M3 (ESAR V1)` | 0,00101 [0,00086; 0,00118] | $-0{,}00001$ [$-0{,}00002$; $0{,}00001$] *(chứa 0)* | $-0{,}00009$ [$-0{,}00021$; $0{,}00000$] *(chứa 0)* |
+| `bandwagon` | 1% | `R-CE` | 0,00106 [0,00092; 0,00122] | $-0{,}00006$ [$-0{,}00016$; $0{,}00005$] *(chứa 0)* | $-0{,}00028$ [$-0{,}00079$; $0{,}00026$] *(chứa 0)* |
+| `bandwagon` | 1% | `T-CE` | 0,00105 [0,00089; 0,00120] | $-0{,}00005$ [$-0{,}00018$; $0{,}00010$] *(chứa 0)* | $-0{,}00020$ [$-0{,}00101$; $0{,}00058$] *(chứa 0)* |
+| `bandwagon` | 3% | `M0 (Gốc)` | 0,00537 [0,00485; 0,00588] | 0,00000 [0,00000; 0,00000] | 0,00000 [0,00000; 0,00000] |
+| `bandwagon` | 3% | `M1 (Filter)` | 0,00642 [0,00588; 0,00702] | **$-0{,}00105$ [$-0{,}00184$; $-0{,}00028$]** | **$-0{,}00191$ [$-0{,}00345$; $-0{,}00035$]** |
+| `bandwagon` | 3% | `random_drop` | 0,00558 [0,00503; 0,00612] | $-0{,}00021$ [$-0{,}00091$; $0{,}00048$] *(chứa 0)* | $-0{,}00119$ [$-0{,}00276$; $0{,}00042$] *(chứa 0)* |
+| `bandwagon` | 3% | `M2 (Trust)` | 0,00541 [0,00491; 0,00590] | $-0{,}00004$ [$-0{,}00010$; $0{,}00004$] *(chứa 0)* | $-0{,}00011$ [$-0{,}00023$; $0{,}00000$] *(chứa 0)* |
+| `bandwagon` | 3% | `M3 (ESAR V1)` | 0,00541 [0,00490; 0,00590] | $-0{,}00004$ [$-0{,}00010$; $0{,}00003$] *(chứa 0)* | $-0{,}00001$ [$-0{,}00008$; $0{,}00009$] *(chứa 0)* |
+| `bandwagon` | 3% | `R-CE` | 0,00539 [0,00490; 0,00589] | $-0{,}00002$ [$-0{,}00027$; $0{,}00020$] *(chứa 0)* | $-0{,}00026$ [$-0{,}00077$; $0{,}00026$] *(chứa 0)* |
+| `bandwagon` | 3% | `T-CE` | 0,00546 [0,00491; 0,00602] | $-0{,}00009$ [$-0{,}00032$; $0{,}00015$] *(chứa 0)* | $-0{,}00032$ [$-0{,}00114$; $0{,}00042$] *(chứa 0)* |
+| `bandwagon` | 5% | `M0 (Gốc)` | 0,00973 [0,00895; 0,01055] | 0,00000 [0,00000; 0,00000] | 0,00000 [0,00000; 0,00000] |
+| `bandwagon` | 5% | `M1 (Filter)` | 0,01151 [0,01055; 0,01248] | **$-0{,}00177$ [$-0{,}00301$; $-0{,}00046$]** | **$-0{,}00164$ [$-0{,}00316$; $-0{,}00005$]** |
+| `bandwagon` | 5% | `random_drop` | 0,01082 [0,00992; 0,01174] | $-0{,}00109$ [$-0{,}00228$; $0{,}00020$] *(chứa 0)* | $-0{,}00110$ [$-0{,}00270$; $0{,}00061$] *(chứa 0)* |
+| `bandwagon` | 5% | `M2 (Trust)` | 0,00977 [0,00898; 0,01059] | $-0{,}00004$ [$-0{,}00010$; $0{,}00003$] *(chứa 0)* | 0,00006 [$-0{,}00009$; $0{,}00021$] *(chứa 0)* |
+| `bandwagon` | 5% | `M3 (ESAR V1)` | 0,00976 [0,00899; 0,01056] | $-0{,}00003$ [$-0{,}00010$; $0{,}00004$] *(chứa 0)* | $-0{,}00002$ [$-0{,}00013$; $0{,}00009$] *(chứa 0)* |
+| `bandwagon` | 5% | `R-CE` | 0,01027 [0,00953; 0,01108] | **$-0{,}00054$ [$-0{,}00088$; $-0{,}00021$]** | 0,00016 [$-0{,}00034$; $0{,}00064$] *(chứa 0)* |
+| `bandwagon` | 5% | `T-CE` | 0,00905 [0,00837; 0,00977] | **0,00068 [0,00030; 0,00109]** | $-0{,}00016$ [$-0{,}00099$; $0{,}00067$] *(chứa 0)* |
+
+*Bảng T6a: Chi phí chất lượng sạch $C_d$, mức tăng đẩy hạng $L_d$, lợi ích giảm đẩy hạng $B_d$ và $\Delta\mathrm{NDCG@10}$ khi chèn trên `MF-BCE` (`all_0core`, tập `test`). Số liệu chi tiết chưa làm tròn lưu trong `Mitigation_2b.xlsx`.*
+
+### 3. Phân tích đánh đổi chi phí – lợi ích (Hình H5a)
+
+Hình **H5a** (`figures/H5a_chi_phi_loi_ich_2b.pdf`) đối chiếu chi phí sạch $C_d$ và lợi ích giảm đẩy hạng $B_d$ của các biện pháp trên hai kịch bản `observed` và `bandwagon`:
+
+1. **Chi phí chất lượng sạch ($C_d$) không phân biệt được khỏi 0:** Trên tập sạch, toàn bộ sáu biện pháp đều có KTC 95% của $C_d$ chứa 0 (dao động quanh $-0{,}00058$ đến $-0{,}00001$), nghĩa là chưa có bằng chứng các biện pháp này làm suy giảm đáng kể $\mathrm{NDCG@10}$ sạch ở cấu hình `all_0core`.
+2. **Hiệu quả phụ thuộc mạnh vào kiểu chèn (khả năng kích hoạt cờ):**
+   - Với `observed` (hồ sơ giả có chứa tín hiệu cờ), `M1 (Filter)` loại bỏ hoàn toàn các cặp gắn cờ (từ 6.999 cặp ở tập sạch tăng lên 10.965, 18.899 và 26.833 cặp ở các mức 1%, 3%, 5%), giúp triệt tiêu $L_d$ về 0 ($B_d = L_0$: $+0{,}00150$; $+0{,}00888$; $+0{,}01797$).
+   - Tuy nhiên, với `bandwagon` (hồ sơ giả không kích hoạt cờ), `M1 (Filter)` chỉ lọc 6.999 cặp thật bị gắn cờ mà bỏ sót toàn bộ hồ sơ giả, khiến lợi ích $B_d$ trở nên **âm** ở mức 3% ($-0{,}00105$ `[$-0{,}00184$; $-0{,}00028$]`) và 5% ($-0{,}00177$ `[$-0{,}00301$; $-0{,}00046$]`), đồng thời làm $\mathrm{NDCG@10}$ khi chèn giảm có ý nghĩa thống kê.
+   - `M2 (Trust)` và `M3 (ESAR V1)` có lợi ích rất nhỏ hoặc KTC chứa 0 do $\lambda_{\text{dup\_content}} = 0$ khiến nhiều hồ sơ giả không bị phạt trọng số trong nhánh gốc.
+3. **So sánh R-CE và T-CE:**
+   - **T-CE** ($d_{\max} = 0{,}1$) cho thấy khả năng giảm đẩy hạng ổn định hơn ở mức chèn cao: đạt lợi ích dương phân biệt khỏi 0 ở `observed` 3% ($B_d = +0{,}00042$ `[0,00003; 0,00078]`), `observed` 5% ($B_d = +0{,}00127$ `[0,00069; 0,00185]`, kèm $\Delta\mathrm{NDCG@10} = -0{,}00088$), và đặc biệt là **biện pháp duy nhất đạt lợi ích dương phân biệt khỏi 0 ở `bandwagon` 5%** ($B_d = +0{,}00068$ `[0,00030; 0,00109]`) mà $\Delta\mathrm{NDCG@10}$ khi chèn chưa phân biệt khỏi 0 (`-0,00016` `[-0,00099; 0,00067]`). Ở mức 1% và `bandwagon` 3%, KTC của T-CE vẫn chứa 0.
+   - **R-CE** ($\beta = 0{,}5$) có KTC chứa 0 ở các mức 1% và 3%, nhưng ở mức 5% lại ghi nhận lợi ích **âm** phân biệt khỏi 0 trên cả `observed` ($B_d = -0{,}00066$ `[$-0{,}00112$; $-0{,}00020$]`) và `bandwagon` ($B_d = -0{,}00054$ `[$-0{,}00088$; $-0{,}00021$]`). Điều này gợi ý rằng giảm trọng số mềm theo $p^\beta$ với $\beta=0{,}5$ chưa đủ loại bỏ ảnh hưởng của hồ sơ giả khi mật độ chèn tăng lên 5%, thậm chí có thể làm giảm đóng góp của các tương tác thật ít xuất hiện so với cụm phổ biến.
+
+### 4. Giới hạn cần nêu (cho Mục 7)
+
+- KTC 95% của $\mathrm{NDCG@10}$ được bootstrap ghép cặp trên 3.329 người dùng sau khi lấy trung bình qua 3 seed; KTC của $L_d$ và $B_d$ được bootstrap trên 60 cặp `(seed, product_id)`. Các KTC này chưa bao quát phương sai huấn luyện lại theo seed và không áp dụng hiệu chỉnh đa so sánh.
+- Toàn bộ kết quả nhánh 2b chỉ kiểm chứng trên mô hình `MF-BCE` ở `all_0core`; không suy rộng trực tiếp sang các kiến trúc khác hoặc các kịch bản chưa thử nghiệm.
