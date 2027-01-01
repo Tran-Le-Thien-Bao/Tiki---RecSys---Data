@@ -37,7 +37,7 @@ Mỗi quy tắc tự động đều có nguy cơ bắt nhầm các đánh giá h
 
 ## 3. Tiêu chí gán nhãn thủ công và ví dụ minh họa
 
-Do bộ gắn cờ chỉ là luật heuristic, nhóm tiến hành gán nhãn thủ công trên mẫu 300 đánh giá chính (100 mẫu mỗi cờ) và 90 mẫu gán chéo độc lập theo hướng dẫn gốc trong `DO_AN.md`:
+Do bộ gắn cờ chỉ là luật heuristic, nhóm tiến hành gán nhãn thủ công trên **300 mẫu đánh giá chính** (100 mẫu mỗi cờ; 230 nhãn hợp lệ và 70 ô trống thuộc `burst`), trong đó **90 mẫu gán chéo độc lập là tập con thuộc 300 mẫu chính** (30 mẫu đầu mỗi cờ; 68 cặp đủ hai nhãn hợp lệ, đạt $\kappa = 0{,}626$) theo hướng dẫn gốc trong `DO_AN.md`:
 - **`1` (rác):** nội dung quảng cáo, kêu gọi liên hệ (Zalo, inbox…), văn mẫu dán hàng loạt để nhận xu/quà, hoặc nội dung không liên quan sản phẩm.
 - **`0` (bình thường):** nhận xét thật về trải nghiệm hoặc chất lượng sản phẩm, kể cả khi ngắn hoặc có nội dung phổ biến.
 - **Không đủ thông tin (để trống):** đánh giá thiếu bình luận hoặc không đủ bằng chứng nội dung để kết luận.
@@ -55,4 +55,4 @@ Nhằm bảo mật dữ liệu gốc của người dùng, Bảng NB3 trình bà
 
 *Bảng NB3: Ví dụ tự tạo minh họa tiêu chí gán nhãn đánh giá rác.*
 
-**Nguyên tắc diễn giải:** Không sử dụng riêng lẻ số sao, từ khóa, độ dài văn bản hay trạng thái gắn cờ để kết luận một đánh giá là gian lận ngoài thực tế. Trong mẫu kiểm toán thủ công (xem Mục 4.X của Phúc Bảo), độ chính xác (precision) của ba cờ lần lượt là $\lambda_{\text{dup\_content}} = 0/100 = 0{,}000$, $\lambda_{\text{promo}} = 13/100 = 0{,}130$ và $\lambda_{\text{burst}} = 1/30 \approx 0{,}033$ (70/100 mẫu `burst` không có bình luận nên giữ trạng thái không đủ thông tin). Điều này cho thấy phần lớn các đánh giá bị gắn cờ tự động trên tập dữ liệu thực tế vẫn có thể là nhận xét thông thường, củng cố nhu cầu đối chứng tác động lọc cứng với loại ngẫu nhiên (RQ3) và các phương pháp giảm trọng số hoặc khử nhiễu hàm mất mát (RQ4).
+**Nguyên tắc diễn giải:** Không sử dụng riêng lẻ số sao, từ khóa, độ dài văn bản hay trạng thái gắn cờ để kết luận một đánh giá là gian lận ngoài thực tế. Trong mẫu kiểm toán thủ công toàn kỳ B1 (xem Mục 4.X của Phúc Bảo), độ chính xác (precision) của ba cờ lần lượt là $\lambda_{\text{dup\_content}} = 0/100 = 0{,}000$, $\lambda_{\text{promo}} = 13/100 = 0{,}130$ và $\lambda_{\text{burst}} = 1/30 \approx 0{,}033$ (70/100 mẫu `burst` không có bình luận nên giữ trạng thái không đủ thông tin; lưu ý kiểm toán E1 xác định 64/230 nhãn hợp lệ — 27,83% — thuộc các đánh giá đăng từ mốc `validation` trở đi, nên các hệ số $\lambda_k$ đã khóa còn mang hạn chế thời gian của mẫu toàn kỳ). Điều này cho thấy phần lớn các đánh giá bị gắn cờ tự động trên tập dữ liệu thực tế vẫn có thể là nhận xét thông thường, củng cố nhu cầu đối chứng tác động lọc cứng với loại ngẫu nhiên (RQ3) và các phương pháp giảm trọng số hoặc khử nhiễu hàm mất mát (RQ4).

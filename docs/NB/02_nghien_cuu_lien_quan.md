@@ -10,7 +10,7 @@ Trong các hệ khuyến nghị thương mại điện tử, dữ liệu thườ
 
 ### 2.2. Thao túng hệ khuyến nghị và đánh giá rác
 
-Các cuộc tấn công thao túng (shilling / data poisoning) chèn các hồ sơ giả gồm sản phẩm mục tiêu và các sản phẩm đệm (filler) nhằm đẩy hạng sản phẩm mục tiêu \cite{lam2004shilling,burke2015robust}. Các chiến lược phổ biến như `random`, `average` và `bandwagon` được tổng hợp trong các khảo sát gần đây về hệ khuyến nghị bền vững \cite{zhang2023robust,wang2024poisoning}. Gần với bối cảnh của nghiên cứu này nhất, \citet{shrestha2021empirical} khảo sát tác động của đánh giá rác trên dữ liệu Yelp và Amazon qua việc giữ lại hoặc loại bỏ nhóm người dùng bị coi là spammer, ghi nhận mức dịch chuyển dự đoán (prediction shift) 0,087–0,160 trên dữ liệu thực so với 0,5–1,5 khi mô phỏng. Tuy nhiên, nghiên cứu đó dùng chia 5-fold ngẫu nhiên (khiến tập kiểm tra thay đổi khi lọc) và gán nhãn rác gián tiếp qua điểm 4–5 sao có độ hữu ích $\le 0{,}4$ trên bài toán dự đoán điểm sao. Ngược lại, nghiên cứu của chúng tôi cố định tập kiểm tra theo mốc thời gian toàn cục, đo lường xếp hạng Top-$K$ trên phản hồi ngầm và kết hợp kiểm toán nhãn thủ công với cả bốn kịch bản chèn có kiểm soát.
+Các cuộc tấn công thao túng (shilling / data poisoning) chèn các hồ sơ giả gồm sản phẩm mục tiêu và các sản phẩm đệm (filler) nhằm đẩy hạng sản phẩm mục tiêu \cite{lam2004shilling,burke2015robust}. Các chiến lược phổ biến như `random`, `average` và `bandwagon` được tổng hợp trong các khảo sát gần đây về hệ khuyến nghị bền vững \cite{zhang2023robust,wang2024poisoning}. Gần với bối cảnh của nghiên cứu này nhất, \citet{shrestha2021empirical} khảo sát tác động của đánh giá bị gắn cờ trên bốn bộ dữ liệu Yelp và Amazon qua việc giữ lại hoặc loại bỏ các tài khoản liên quan, ghi nhận độ dịch chuyển dự đoán tuyệt đối trung bình 0,087–0,160 trên dữ liệu thực (và dẫn lại mốc mô phỏng 0,5–1,5 từ \citet{lam2004shilling} để đối chiếu, không phải phép đo trực tiếp trên cùng bốn bộ dữ liệu). Tuy nhiên, nghiên cứu đó dùng kiểm định chéo 5-fold (khiến tập kiểm tra thay đổi khi loại tài khoản bị gắn cờ), gán nhãn đáng ngờ bằng bộ lọc nền tảng trên Yelp và tiêu chí 4–5 sao có tỷ lệ hữu ích $\le 0{,}4$ trên Amazon, đánh giá dự đoán điểm sao cùng xếp hạng Top-5. Ngược lại, nghiên cứu của chúng tôi cố định tập kiểm tra theo mốc thời gian toàn cục, đo lường xếp hạng Top-$K$ ($K \in \{10, 20\}$) trên phản hồi ngầm và kết hợp kiểm toán nhãn thủ công với cả bốn kịch bản chèn có kiểm soát.
 
 ### 2.3. Độ lệch phân bố sao, thiên lệch chọn mẫu và dữ liệu MNAR
 
@@ -18,17 +18,17 @@ Phân bố điểm đánh giá trên các sàn thương mại điện tử thư�
 
 ### 2.4. Khử nhiễu trong hệ khuyến nghị
 
-\citet{wang2021denoising} chỉ ra rằng phản hồi ngầm chứa nhiều tương tác nhiễu (false positive) thường biểu hiện qua giá trị hàm mất mát lớn trong quá trình huấn luyện, từ đó đề xuất hai phương pháp khử nhiễu hàm mất mát là **T-CE** (Truncated Cross-Entropy — loại dần một tỷ lệ mẫu dương có mất mát cao) và **R-CE** (Reweighted Cross-Entropy — giảm trọng số của các mẫu có xác suất dự đoán thấp). Các hướng tiếp cận tiếp theo như tự hướng dẫn khử nhiễu \cite{gao2022selfguided} hoặc hiệu chỉnh kép \cite{he2024double} tiếp tục khai thác tín hiệu mất mát và trọng số mẫu. Nghiên cứu này kiểm tra trực tiếp khả năng chuyển giao của R-CE và T-CE từ bài toán nhiễu tự nhiên sang bối cảnh có chèn hồ sơ giả trên dữ liệu thưa.
+\citet{wang2021denoising} chỉ ra rằng phản hồi ngầm chứa nhiều tương tác nhiễu (false positive) thường biểu hiện qua giá trị hàm mất mát lớn trong quá trình huấn luyện, từ đó đề xuất hai phương pháp khử nhiễu hàm mất mát là **T-CE** (Truncated Cross-Entropy — loại dần một tỷ lệ mẫu dương có mất mát cao) và **R-CE** (Reweighted Cross-Entropy — giảm trọng số mềm của các mẫu có xác suất dự đoán ít phù hợp với nhãn quan sát, theo $p^\beta$ cho mẫu dương và $(1-p)^\beta$ cho mẫu âm). Các hướng tiếp cận tiếp theo như tự hướng dẫn khử nhiễu \cite{gao2022selfguided} hoặc hiệu chỉnh kép \cite{he2024double} tiếp tục khai thác tín hiệu mất mát và trọng số mẫu. Nghiên cứu này kiểm tra trực tiếp khả năng chuyển giao của R-CE và T-CE từ bài toán nhiễu tự nhiên sang bối cảnh có chèn hồ sơ giả trên dữ liệu thưa.
 
 ### 2.5. Độ đồng thuận gán nhãn và rò rỉ thời gian
 
-Khi xây dựng bộ dữ liệu kiểm toán đánh giá rác thủ công, độ tin cậy giữa các người gán được đo bằng hệ số Cohen's Kappa ($\kappa$) nhằm hiệu chỉnh phần đồng thuận ngẫu nhiên theo phân bố biên \cite{mchugh2012interrater}. Về giao thức chia dữ liệu, \citet{meng2020splitting} và \citet{ji2023critical} chứng minh rằng việc chia ngẫu nhiên gây rò rỉ thông tin tương lai và làm sai lệch thứ hạng mô hình, đòi hỏi chia theo mốc thời gian toàn cục. Gần đây, \citet{gusak2026fivecore} lưu ý thêm rằng lọc $k$-core và chia theo thời gian không giao hoán; do đó, nhóm thực hiện chia thời gian trước rồi mới kiểm tra lọc $k$-core trên tập huấn luyện, và chọn `all_0core` để bảo toàn quy mô người dùng *warm*.
+Khi xây dựng bộ dữ liệu kiểm toán đánh giá rác thủ công, độ tin cậy giữa các người gán được đo bằng hệ số Cohen's Kappa ($\kappa$) nhằm hiệu chỉnh phần đồng thuận ngẫu nhiên theo phân bố biên \cite{cohen1960coefficient,mchugh2012interrater}. Về giao thức chia dữ liệu, \citet{meng2020splitting} và \citet{ji2023critical} chứng minh rằng việc chia ngẫu nhiên gây rò rỉ thông tin tương lai và làm sai lệch thứ hạng mô hình, đòi hỏi chia theo mốc thời gian toàn cục. Gần đây, \citet{gusak2026fivecore} lưu ý thêm rằng lọc $k$-core và chia theo thời gian không giao hoán; do đó, nhóm thực hiện chia thời gian trước rồi mới kiểm tra lọc $k$-core trên tập huấn luyện, và chọn `all_0core` để bảo toàn quy mô người dùng *warm*.
 
 ---
 
 ## Bảng rà soát nguồn trích dẫn (`references.bib`)
 
-Tất cả các khóa trích dẫn trên đều đã được đối chiếu từ `report_ds300/references.bib` (24 mục) và `docs/AB/references_AB.bib` (4 mục MNAR/J-shaped):
+Tất cả 25 khóa trích dẫn trên đều đã được đối chiếu từ `report_ds300/references.bib` (20 khóa trong tổng 25 mục), `docs/AB/references_AB.bib` (4 khóa MNAR/J-shaped) và `docs/NB/references_NB.bib` (1 khóa bổ sung `cohen1960coefficient`):
 
 | Khóa BibTeX | Tác giả & Năm | Chủ đề trong NB04 | Nguồn tệp | Trạng thái |
 |---|---|---|---|---|
@@ -52,7 +52,8 @@ Tất cả các khóa trích dẫn trên đều đã được đối chiếu t�
 | `wang2021denoising` | Wang và cs. (2021) | R-CE, T-CE | `report_ds300/references.bib` | Đã có DOI |
 | `gao2022selfguided` | Gao và cs. (2022) | Khử nhiễu tự hướng dẫn | `report_ds300/references.bib` | Đã có DOI |
 | `he2024double` | He và cs. (2024) | Hiệu chỉnh kép | `report_ds300/references.bib` | Đã có DOI |
-| `mchugh2012interrater` | McHugh (2012) | Cohen's Kappa | `report_ds300/references.bib` | Đã có DOI |
+| `cohen1960coefficient` | Cohen (1960) | Định nghĩa gốc Cohen's Kappa | `docs/NB/references_NB.bib` | Đã có DOI |
+| `mchugh2012interrater` | McHugh (2012) | Diễn giải Cohen's Kappa | `report_ds300/references.bib` | Đã có DOI |
 | `meng2020splitting` | Meng và cs. (2020) | Chia dữ liệu | `report_ds300/references.bib` | Đã có DOI |
 | `ji2023critical` | Ji và cs. (2023) | Rò rỉ thời gian | `report_ds300/references.bib` | Đã có DOI |
 | `gusak2026fivecore` | Gusak & Frolov (2026) | k-core và chia thời gian | `report_ds300/references.bib` | Đã có DOI |

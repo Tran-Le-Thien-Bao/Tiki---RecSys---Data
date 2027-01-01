@@ -41,9 +41,10 @@
 | Dịch chuyển điểm dự đoán | Prediction Shift | $\Delta \hat{y}$ |
 | Hệ số tương quan hạng Kendall | Kendall's $\tau$ | Độ ổn định thứ hạng 6 mô hình |
 | Tỷ lệ cặp mục tiêu tăng tỷ lệ trúng | Share of target-seed pairs with increased hit | $P_{\mathrm{increase}}@K$ |
-| Chi phí chất lượng sạch | Clean-quality cost | $C_d = \mathrm{NDCG}@10_{\text{clean}}(M_0) - \mathrm{NDCG}@10_{\text{clean}}(d)$ ($C_d > 0$: giảm chất lượng sạch) |
-| Mức tăng đẩy hạng khi chèn | Attack lift | $L_d = \mathrm{MacroHit}@10_{\text{attack}}(d) - \mathrm{MacroHit}@10_{\text{clean}}(d)$ |
-| Lợi ích giảm đẩy hạng | Mitigation benefit | $B_d = L_0 - L_d$ ($B_d > 0$: giảm đẩy hạng) |
+| Chi phí chất lượng sạch | Clean-quality cost | $C_d = \mathrm{NDCG}@10_{\text{clean}}(M_0) - \mathrm{NDCG}@10_{\text{clean}}(d)$ ($C_d > 0$: giảm chất lượng sạch so với $M_0$) |
+| Chênh lệch chất lượng khi chèn (so với $M_0$, Stage 2b) | Attack-condition NDCG difference (vs. $M_0$) | $\Delta\mathrm{NDCG}@10_{\text{attack}}(d) = \mathrm{NDCG}@10_{\text{attack}}(d) - \mathrm{NDCG}@10_{\text{attack}}(M_0)$ (đối chứng với $M_0$ cùng điều kiện chèn, phân biệt với $\Delta\mathrm{NDCG}@K = \mathrm{chèn} - \mathrm{sạch}$ ở Stage 2a) |
+| Mức tăng đẩy hạng khi chèn | Attack lift | $L_d = \mathrm{MacroHit}@10_{\text{attack}}(d) - \mathrm{MacroHit}@10_{\text{clean}}(d)$ (hiệu có dấu trên $[-1, 1]$; $\times 100$ đổi sang điểm %) |
+| Lợi ích giảm đẩy hạng | Mitigation benefit | $B_d = L_0 - L_d$ (hiệu có dấu trên $[-2, 2]$; $B_d > 0$: giảm mức đẩy hạng so với $M_0$; $\times 100$ đổi sang điểm %) |
 | Khoảng tin cậy 95% | 95% Confidence Interval (CI) | Paired bootstrap (1.000 resamples) |
 | Chưa phân định được tác động | Indistinguishable from zero | Khi KTC 95% chứa 0 |
 | Lọc cứng | Hard filtering (`Filter`) | $M_1$ |
