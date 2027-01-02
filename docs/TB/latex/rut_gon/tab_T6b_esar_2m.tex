@@ -1,0 +1,28 @@
+% BẢN RÚT GỌN của Bảng T6b: chỉ 9 đối sánh đã khóa, một cột. Phần A ở app_G_T6b_phan_A.tex. Cần \usepackage{multirow}
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+\textbf{Đối sánh} & \textbf{Chỉ số} & \textbf{Hiệu} & \textbf{KTC 95\%} \\
+\midrule
+\multirow{4}{*}{\texttt{M4}$-$\texttt{M3}} & $\Delta C$ sạch & $-37{,}09$ & $[-120{,}37;\, +20{,}91]$ \\
+ & $\Delta B$ 1\% & $-5{,}01$ & $[-40{,}06;\, +30{,}04]$ \\
+ & $\Delta B$ 3\% & $-155{,}22^*$ & $[-235{,}32;\, -74{,}98]$ \\
+ & $\Delta B$ 5\% & $-220{,}30^*$ & $[-390{,}68;\, -50{,}07]$ \\
+\midrule
+\multirow{4}{*}{\texttt{M4}$-$\texttt{M5}} & $\Delta C$ sạch & $+12{,}82^*$ & $[+1{,}28;\, +28{,}32]$ \\
+ & $\Delta B$ 1\% & $+5{,}01$ & $[0{,}00;\, +15{,}02]$ \\
+ & $\Delta B$ 3\% & $-5{,}01$ & $[-40{,}06;\, +30{,}04]$ \\
+ & $\Delta B$ 5\% & $-30{,}05$ & $[-85{,}12;\, +25{,}03]$ \\
+\midrule
+\multirow{4}{*}{\texttt{M4}$-$\texttt{M6}} & $\Delta C$ sạch & $+1{,}23$ & $[-1{,}66;\, +6{,}53]$ \\
+ & $\Delta B$ 1\% & $+10{,}01$ & $[0{,}00;\, +25{,}03]$ \\
+ & $\Delta B$ 3\% & $+5{,}00$ & $[-35{,}06;\, +45{,}06]$ \\
+ & $\Delta B$ 5\% & $-15{,}03$ & $[-75{,}11;\, +45{,}06]$ \\
+\bottomrule
+\end{tabular}
+\caption{Chín đối sánh đã khóa của ESAR V2 (\texttt{M4}) ở Stage~2m, thang $\times10^{-6}$. $\Delta B>0$: \texttt{M4} giảm đẩy hạng tốt hơn (\texttt{Macro Hit@10}, $60$ cặp seed--mục tiêu). $\Delta C>0$: \texttt{M4} tốn chất lượng sạch hơn ($\mathrm{NDCG}@10$, $3.329$ người dùng; dùng chung cho ba mức). Dấu $^*$: KTC không chứa~$0$.}
+\label{tab:tb_t6b}
+\end{table}

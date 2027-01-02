@@ -1,0 +1,27 @@
+% BẢN RÚT GỌN cho thân bài 9 trang. Bản đầy đủ: ../sec4_giam_nhe_esar.tex (chỉ dùng một trong hai, nhãn trùng nhau)
+% Chủ trì: Trần Lê Thiên Bảo (TB) | Giải quyết: GV06 (phần phương pháp)
+
+\subsection{ESAR V2 và các đối chứng}
+\label{sec:tb_esar_method}
+
+\paragraph{Động cơ.}
+\texttt{M2} (Trust) phạt mọi người dùng như nhau: $w_{ui}=\max(\varepsilon,1-s_{ui})$ với $s_{ui}=\min(1,\sum_k f_{uik}\lambda_k)$. \texttt{M3} (ESAR V1) nhân mức phạt với $g_u$ để bảo vệ người có ít lịch sử~\cite{bell2007improved}, nhưng cũng làm nhẹ mức phạt lên hồ sơ giả ngắn ($n_u=2$). \texttt{M4} (ESAR V2, \emph{Evidence-Aware Sparsity-Adaptive Reweighting}) chỉ giữ phần bảo vệ đó khi cờ có ít nhãn hỗ trợ.
+
+\paragraph{Công thức.}
+Gọi $n_u$ là số sản phẩm phân biệt của $u$ trong tập huấn luyện và $m_k$ là số nhãn hợp lệ của cờ $k$ trước $t_{\mathrm{val}}$:
+\begin{equation}
+  g_u = \frac{n_u}{n_u + \tau}, \qquad r_k = \frac{m_k}{m_k + \kappa},
+  \label{eq:tb_esar_gu_rk}
+\end{equation}
+\begin{equation}
+  c_{ui} = \frac{\sum_k f_{uik}\lambda_k r_k}{\sum_k f_{uik}\lambda_k},
+  \label{eq:tb_esar_cui}
+\end{equation}
+\begin{equation}
+  w_{ui} = \max\!\left(\varepsilon,\ 1 - \alpha s_{ui}\bigl[c_{ui} + (1 - c_{ui})g_u\bigr]\right).
+  \label{eq:tb_esar_wui}
+\end{equation}
+Nếu mẫu số của~\eqref{eq:tb_esar_cui} bằng~$0$ thì $c_{ui}=s_{ui}=0$ và $w_{ui}=1$. Tham số được khóa trước khi chạy kiểm tra chính thức: $\alpha=1$, $\tau=5$, $\kappa=40$, $\varepsilon=0{,}05$, $m_{\mathrm{promo}}=79$, $m_{\mathrm{burst}}=21$. Hệ số $c_{ui}$ đo mức hỗ trợ từ số lượng nhãn, không phải xác suất gian lận; $\kappa$ ở đây cũng không phải Cohen's Kappa. Hình~\ref{fig:tb_h3} so sánh ba đường trọng số.
+
+\paragraph{Đối chứng cùng ngân sách.}
+\texttt{M4} phạt tổng cộng ít hơn \texttt{M2} và nhiều hơn \texttt{M3}, nên so trực tiếp sẽ lẫn cường độ phạt với cách phân bổ. \texttt{M5} ($w_{ui}=\max(\varepsilon,1-\beta s_{ui})$) và \texttt{M6} (thay $c_{ui}$ bằng hằng số $c_0$) được khớp cùng tổng mức phạt với \texttt{M4} trên từng tập huấn luyện để tách hai yếu tố này (Phụ lục~\ref{app:tb_esar_deriv}).

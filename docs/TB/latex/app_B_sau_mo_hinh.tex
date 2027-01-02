@@ -1,0 +1,64 @@
+% Phụ lục B: Công thức chi tiết và siêu tham số sáu mô hình khuyến nghị
+% Chủ trì: Trần Lê Thiên Bảo (TB)
+
+\section{Công thức, chi tiết triển khai và siêu tham số sáu mô hình}
+\label{app:tb_sau_mo_hinh}
+
+Toàn bộ sáu mô hình kế thừa giao diện thống nhất \texttt{Recommender} (\texttt{recsys/models/base.py}) tại mã khóa \texttt{f64702b}. Với tập huấn luyện gồm $|\mathcal{U}|$ người dùng và $|\mathcal{I}|$ sản phẩm phân biệt đã sắp xếp tăng dần theo định danh, ma trận thưa $R \in \mathbb{R}_{\ge 0}^{|\mathcal{U}|\times|\mathcal{I}|}$ lưu $r_{ui} = w_{ui}$ ở các cặp quan sát. Khi xếp hạng Top-$K$, sản phẩm không thuộc $\mathcal{I}$ hoặc nằm trong lịch sử huấn luyện sạch gốc $\mathcal{H}_u$ nhận điểm $-\infty$; trường hợp hòa điểm được phân định tất định theo mã \texttt{product\_id} nhỏ hơn.
+
+\paragraph{1. Popular (\texttt{popular.py}).}
+Điểm dự đoán bằng tổng trọng số tương tác của sản phẩm:
+\begin{equation}
+  \hat{y}_{ui}^{\mathrm{Pop}} = \sum_{v \in \mathcal{U}} r_{vi}.
+\end{equation}
+
+\paragraph{2. ItemKNN (\texttt{itemknn.py}).}
+Độ tương đồng cosine có trọng số giữa hai cột sản phẩm $j \ne i$ (với $\gamma_{\mathrm{shrink}} = 0$, đường chéo đặt bằng $0$):
+\begin{equation}
+  \mathrm{sim}(j, i) = \frac{\mathbf{r}_{\cdot j}^\top \mathbf{r}_{\cdot i}}{\|\mathbf{r}_{\cdot j}\|_2 \|\mathbf{r}_{\cdot i}\|_2 + \gamma_{\mathrm{shrink}}}.
+\end{equation}
+Bản triển khai giữ lại tập $\mathcal{N}_k(j)$ gồm $k=100$ giá trị lớn nhất trên \emph{mỗi hàng sản phẩm đã tương tác $j$} để tạo ma trận thưa $\mathrm{sim}_k$, rồi tính $\hat{y}_{ui}^{\mathrm{KNN}} = \sum_{j \in \mathcal{I}_u} r_{uj}\,\mathrm{sim}_k(j, i)$.
+
+\paragraph{3. ALS (\texttt{als.py}).}
+Sử dụng \texttt{implicit.cpu.als.AlternatingLeastSquares} trong chế độ đơn luồng (\texttt{num\_threads=1}, giới hạn BLAS $1$ luồng). Do mã truyền trực tiếp ma trận CSR $R$ và hệ số $\alpha$ vào thư viện \texttt{implicit} (không cộng $1$ lên ô dương), trọng số tin cậy thực tế là $c_{ui}^{\mathrm{ALS}} = \alpha w_{ui}$ khi $r_{ui} > 0$ ($p_{ui}=1$) và $c_{ui}^{\mathrm{ALS}} = 1$ khi $r_{ui} = 0$ ($p_{ui}=0$), khác với quy ước $1 + \alpha r_{ui}$ trong bài báo gốc~\cite{hu2008collaborative}:
+\begin{equation}
+  \min_{\mathbf{X}, \mathbf{Y}} \sum_{u \in \mathcal{U}}\sum_{i \in \mathcal{I}} c_{ui}^{\mathrm{ALS}}\!\left(p_{ui} - \mathbf{x}_u^\top \mathbf{y}_i\right)^2 + \lambda_{\mathrm{reg}}\!\left(\|\mathbf{X}\|_F^2 + \|\mathbf{Y}\|_F^2\right),
+\end{equation}
+với điểm dự đoán $\hat{y}_{ui}^{\mathrm{ALS}} = \mathbf{x}_u^\top \mathbf{y}_i$.
+
+\paragraph{4. BPR (\texttt{bpr.py}, \texttt{\_torch\_mf.py}).}
+Sử dụng kiến trúc nhúng $\hat{y}_{ui} = \mathbf{p}_u^\top \mathbf{q}_i + b_i$ với $\mathbf{p}_u, \mathbf{q}_i \sim \mathcal{N}(\mathbf{0}, 0{,}01^2\mathbf{I}_d)$ và $b_i \sim \mathcal{N}(0, 0{,}01^2)$. Mỗi cặp dương $(u, i)$ rút ngẫu nhiên đều $1$ mẫu âm $j \in \mathcal{I}$ (lấy lại tối đa $10$ vòng nếu trùng ô dương trong $R$) và cực tiểu hóa bằng Adam:
+\begin{equation}
+  \mathcal{L}_{\mathrm{BPR}} = -\frac{1}{|\mathcal{B}|}\sum_{(u, i, j) \in \mathcal{B}} w_{ui}\ln\sigma(\hat{y}_{ui} - \hat{y}_{uj}).
+\end{equation}
+
+\paragraph{5. MF-BCE (\texttt{mf\_bce.py}).}
+Dùng cùng kiến trúc nhúng và bộ lấy mẫu âm như BPR với tỷ lệ $n_{\mathrm{neg}} = 4$ mẫu âm cho mỗi mẫu dương. Trên lô mở rộng gồm $m = |\mathcal{B}|(1 + n_{\mathrm{neg}})$ mẫu, trọng số $w_t$ chỉ nhân vào mẫu dương ($y_t = 1$), còn mẫu âm ($y_t = 0$) giữ hệ số $1$:
+\begin{equation}
+  \mathcal{L}_{\mathrm{BCE}} = \frac{1}{m}\sum_{t=1}^{m}\bigl[y_t w_t + (1 - y_t)\bigr]\ell_{\mathrm{BCE}}(\hat{y}_t, y_t),
+\end{equation}
+với $\ell_{\mathrm{BCE}}(\hat{y}, y) = -y\ln\sigma(\hat{y}) - (1-y)\ln(1-\sigma(\hat{y}))$.
+
+\paragraph{6. LightFM với mất mát WARP (\texttt{lightfm\_model.py}).}
+Để khắc phục lỗi tràn số nguyên 32-bit của gói C \texttt{lightfm 1.17} trên Windows 64-bit (LLP64) và bảo đảm tính tất định theo \texttt{seed}, mô hình được cài đặt lại bằng PyTorch theo đúng công thức của Kula~\cite{kula2015metadata}: $\mathbf{q}_i = \sum_{f \in \mathcal{F}_i}\mathbf{e}_f^I$, $b_i = \sum_{f \in \mathcal{F}_i}b_f^I$, $\hat{y}_{ui}^{\mathrm{LFM}} = \mathbf{p}_u^\top \mathbf{q}_i + b_i$, với đặc trưng nhị phân $\mathcal{F}_i$ gồm định danh sản phẩm, mã hóa \emph{one-hot} danh mục (\texttt{category}) và thương hiệu (\texttt{brand\_name}, gán \texttt{"unknown"} nếu khuyết). Trên tương tác nhị phân $\mathbb{I}(r_{ui}>0)$, bộ lấy mẫu WARP~\cite{weston2011wsabie} rút tối đa $K_{\mathrm{neg}} = 10$ mẫu âm để tìm mẫu vi phạm lề $m_{uij} = 1 - \hat{y}_{ui} + \hat{y}_{uj} > 0$ đầu tiên tại lượt thử $t_v$, ước lượng thứ hạng $\hat{r}_{ui} = \max(1, \lfloor(|\mathcal{I}|-1)/t_v\rfloor)$ và cập nhật theo trung bình của $\mathrm{sg}(1 + \ln\hat{r}_{ui})\max(0, m_{uij_v})$. Lưu ý bảng thuộc tính sản phẩm được thu thập tại thời điểm tháng 10/2026 (sau $t_{\mathrm{val}}$), trong khi năm mô hình còn lại không sử dụng thuộc tính này.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}lp{4.0cm}rr@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Siêu tham số đã khóa} & \textbf{Val 2c} & \textbf{Test 0c} \\
+\midrule
+\texttt{Popular} & Không tham số, tất định (CPU) & --- & $0{,}00171$ \\
+\texttt{ItemKNN} & $k=100$, $\gamma_{\mathrm{shrink}}=0$ (CPU) & --- & $0{,}01522$ \\
+\texttt{ALS} & $d=64$, $\lambda_{\mathrm{reg}}=0{,}01$, $\alpha=1{,}0$, $15$ vòng, $1$ luồng (CPU) & --- & $0{,}01008$ \\
+\texttt{BPR} & $d=64$, $\eta=10^{-3}$, $40$ epoch, lô $1.024$, $1$ âm/dương, Adam (GPU) & $0{,}02859$ & $0{,}01294$ \\
+\texttt{MF-BCE} & $d=64$, $\eta=10^{-3}$, $40$ epoch, lô $1.024$, $4$ âm/dương, Adam (GPU) & $0{,}02447$ & $0{,}01089$ \\
+\texttt{LightFM} & $d=32$, \texttt{WARP}, $10$ epoch, $\eta=0{,}01$, lô $1.024$, $K_{\mathrm{neg}}=10$ (CPU) & $0{,}02351$ & $0{,}01235$ \\
+\bottomrule
+\end{tabular}
+\caption{Siêu tham số chốt trên tập xác thực \texttt{all\_2core} (seed~$0$, cột \emph{Val 2c} ghi $\mathrm{NDCG}@10$ trong \texttt{b2\_tuning\_summary.json}) và $\mathrm{NDCG}@10$ trung bình ba seed trên tập kiểm tra sạch \texttt{all\_0core} ($3.329$ người dùng \emph{warm}, cột \emph{Test 0c}). Ở đợt chạy chính thức $300$ lượt, \texttt{BPR}/\texttt{MF-BCE} chạy trên GPU RTX 4050 Laptop, bốn mô hình còn lại chạy trên CPU Intel Core i5-13450HX.}
+\label{tab:tb_app_b_hyper}
+\end{table}

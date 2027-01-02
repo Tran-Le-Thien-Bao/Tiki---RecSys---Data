@@ -1,0 +1,27 @@
+% TB05: Động cơ, hệ thống đối chứng và công thức ESAR V2 (ghép vào cuối Mục 4 — Phương pháp của bài ACL)
+% Chủ trì: Trần Lê Thiên Bảo (TB) | Giải quyết: GV06 (phần phương pháp)
+
+\subsection{Tái trọng số thích nghi độ thưa có xét bằng chứng nhãn (ESAR V2) và các đối chứng}
+\label{sec:tb_esar_method}
+
+\paragraph{Động cơ và hệ thống đối chứng trên MF-BCE.}
+Trên dữ liệu Tiki nơi $75{,}7\%$ người dùng chỉ có một tương tác, các biện pháp dựa trên cờ trên nền \texttt{MF-BCE} (mốc gốc \texttt{M0}: $w_{ui}=1$) gặp thế lưỡng nan giữa bảo toàn người dùng thật và kìm hãm hồ sơ giả. Lọc cứng (\texttt{M1}) xóa mọi cặp có $\bigvee_k f_{uik}=1$ nên có thể làm người dùng ít tương tác mất toàn bộ lịch sử; để tách hiệu ứng của quy tắc cờ khỏi việc mất dữ liệu đơn thuần, nhánh chính Stage~2b đặt \texttt{M1} cạnh đối chứng \emph{loại ngẫu nhiên cùng số cặp} (\texttt{random\_drop}) và hai phương pháp khử nhiễu tự học trên hàm mất mát BCE là \texttt{R-CE} ($\beta=0{,}5$) và \texttt{T-CE} (tỷ lệ cắt tối đa $0{,}1$)~\cite{wang2021denoising}. Ở nhóm trọng số mềm, \texttt{M2} (\texttt{trust}) phạt đồng nhất $w_{ui}=\max(\varepsilon, 1-s_{ui})$ với $s_{ui}=\min(1,\sum_k f_{uik}\lambda_k)$, trong khi \texttt{M3} (\texttt{esar\_v1}) nhân mức phạt với hệ số co kích thước mẫu $g_u = n_u/(n_u+\tau)$~\cite{bell2007improved} để giảm phạt cho người ít lịch sử ($n_u$ nhỏ), nhưng vì thế cũng làm nhẹ mức phạt trên các hồ sơ giả ngắn ($n_u=2$).
+
+\paragraph{Công thức cốt lõi của ESAR V2 (\texttt{M4}).}
+Để hạn chế việc bảo vệ nhầm hồ sơ giả ngắn khi quy tắc cờ có cơ sở nhãn vững hơn, \texttt{M4} (\emph{Evidence-Aware Sparsity-Adaptive Reweighting}) kết hợp độ dài lịch sử $n_u$ (số sản phẩm phân biệt của $u$ trong tập huấn luyện trước lọc) với số lượng nhãn thủ công hợp lệ trước mốc xác thực $m_k$ của từng cờ $k$ ($m_{\mathrm{promo}}=79$, $m_{\mathrm{burst}}=21$, $m_{\mathrm{dup}}=66$):
+\begin{equation}
+  g_u = \frac{n_u}{n_u + \tau}, \qquad r_k = \frac{m_k}{m_k + \kappa},
+  \label{eq:tb_esar_gu_rk}
+\end{equation}
+\begin{equation}
+  c_{ui} = \frac{\sum_k f_{uik}\lambda_k r_k}{\sum_k f_{uik}\lambda_k},
+  \label{eq:tb_esar_cui}
+\end{equation}
+\begin{equation}
+  w_{ui} = \max\!\left(\varepsilon,\ 1 - \alpha s_{ui}\bigl[c_{ui} + (1 - c_{ui})g_u\bigr]\right).
+  \label{eq:tb_esar_wui}
+\end{equation}
+Trong đó $f_{uik}\in\{0,1\}$ chỉ báo cờ $k$ kích hoạt trên cặp $(u,i)$ trong cửa sổ $<t_{\mathrm{val}}$ (không đọc nhãn nguồn giả), và $w_{ui}$ là trọng số nhân vào mẫu dương của \texttt{MF-BCE}. Nếu mẫu số của~\eqref{eq:tb_esar_cui} bằng~$0$ ($\sum_k f_{uik}\lambda_k = 0$), đặt $c_{ui}=0$, khi đó $s_{ui}=0$ và $w_{ui}=1$. Tham số được khóa cố định theo chẩn đoán B4.5 (không dò trên test): $\alpha=1$, $\tau=5$, $\kappa=40$, $\varepsilon=0{,}05$. Cần lưu ý hai điểm: (i)~hệ số $c_{ui}\in[0,1]$ phản ánh \emph{mức hỗ trợ cỡ mẫu nhãn theo quy tắc cờ}, không phải xác suất gian lận của từng đánh giá; và (ii)~tham số làm trơn số nhãn $\kappa$ của ESAR hoàn toàn khác với hệ số đồng thuận gán nhãn Cohen's Kappa ($\hat{\kappa}_{\mathrm{Cohen}}=0{,}626$). Hình~\ref{fig:tb_h3} minh họa đường trọng số công thức của \texttt{M2}, \texttt{M3} và \texttt{M4} theo $n_u$.
+
+\paragraph{Hai đối chứng đồng ngân sách phạt (\texttt{M5}, \texttt{M6}).}
+Vì $w_{ui}^{\mathrm{M2}} \le w_{ui}^{\mathrm{M4}} \le w_{ui}^{\mathrm{M3}}$, tổng mức giảm trọng số $B_4 = \sum_{(u,i)}(1 - w_{ui}^{\mathrm{M4}})$ của \texttt{M4} khác với cả \texttt{M2} lẫn \texttt{M3}. Trong nhánh thử cơ chế Stage~2m, nhóm bổ sung hai đối chứng khớp đúng ngân sách $B_4$ trên từng tập huấn luyện: \textbf{M5} ($w_{ui}=\max(\varepsilon, 1-\beta s_{ui})$, bỏ chiều lịch sử $g_u$) và \textbf{M6} (thay $c_{ui}$ trong~\eqref{eq:tb_esar_wui} bằng hằng số $c_0$ chung, bỏ sự phân biệt hỗ trợ nhãn giữa các cờ) nhằm cô lập thuần túy hiệu quả phân bổ trọng số (dẫn xuất đầy đủ tại Phụ lục~\ref{app:tb_esar_deriv}).

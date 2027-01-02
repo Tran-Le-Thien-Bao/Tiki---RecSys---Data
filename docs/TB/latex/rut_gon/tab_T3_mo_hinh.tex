@@ -1,0 +1,20 @@
+% BẢN RÚT GỌN của Bảng T3. Bản đầy đủ: ../tab_T3_mo_hinh.tex
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lp{7.0cm}cp{4.5cm}@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Cơ chế học} & \textbf{Dùng $w_{ui}$} & \textbf{Vai trò} \\
+\midrule
+\texttt{Popular}~\cite{ferraridacrema2019progress} & Tổng trọng số tương tác của sản phẩm & Có & Mốc không cá nhân hóa \\
+\texttt{ItemKNN}~\cite{sarwar2001item,deshpande2004item} & Tương đồng cosine giữa các sản phẩm, $k=100$ & Có & Ảnh hưởng của đồng xuất hiện \\
+\texttt{ALS}~\cite{hu2008collaborative} & Phân rã ma trận trên mọi ô, kể cả ô trống ($d=64$) & Có & Biểu diễn ẩn học từ toàn ma trận \\
+\texttt{BPR}~\cite{rendle2009bpr} & Xếp hạng theo cặp, $1$ mẫu âm mỗi mẫu dương ($d=64$) & Có & Mô hình tối ưu thứ hạng theo cặp \\
+\texttt{MF-BCE} & Phân loại từng cặp, $4$ mẫu âm mỗi mẫu dương ($d=64$) & Có & \textbf{Nền của nhánh giảm nhẹ} \\
+\texttt{LightFM}~\cite{kula2015metadata} & WARP~\cite{weston2011wsabie}, thêm danh mục và thương hiệu ($d=32$) & Không & Mô hình lai trên dữ liệu thưa \\
+\bottomrule
+\end{tabular}
+\caption{Sáu mô hình khuyến nghị và vai trò trong nghiên cứu.}
+\label{tab:tb_t3}
+\end{table*}

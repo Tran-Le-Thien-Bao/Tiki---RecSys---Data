@@ -1,0 +1,22 @@
+% TB01–TB03: Phát biểu bài toán và Sáu mô hình khuyến nghị (ghép vào Mục 4 — Phương pháp của bài ACL)
+% Chủ trì: Trần Lê Thiên Bảo (TB) | Giải quyết: GV03
+
+\subsection{Phát biểu bài toán và sáu mô hình khuyến nghị}
+\label{sec:tb_bai_toan_mo_hinh}
+
+\paragraph{Bài toán xếp hạng Top-$K$ từ phản hồi ngầm.}
+Từ nhật ký đánh giá đã khử trùng ($353.035$ đánh giá), dữ liệu được gộp thành các cặp người dùng--sản phẩm phân biệt $(u,i)$ theo dấu thời gian đánh giá sớm nhất và chia theo hai mốc thời gian toàn cục $t_{\mathrm{val}}, t_{\mathrm{test}}$~\cite{meng2020splitting,ji2023critical,gusak2026fivecore}. Trên cấu hình chính \texttt{all\_0core}, mọi sự kiện có đánh giá ở bất kỳ mức sao nào ($1$--$5$ sao) đều đánh dấu một tương tác đã quan sát, biểu diễn qua ma trận thưa $R \in \mathbb{R}_{\ge 0}^{|\mathcal{U}|\times|\mathcal{I}|}$ với $r_{ui} = w_{ui} \in [\varepsilon, 1]$ cho cặp quan sát được ($w_{ui}=1$ khi không giảm trọng số; sàn $\varepsilon=0{,}05$) và $r_{ui}=0$ cho cặp chưa quan sát~\cite{hu2008collaborative}. Với mỗi người dùng thật thuộc tập đánh giá \emph{warm} $\mathcal{U}_{\mathrm{warm}}$ ($3.329$ người trên tập kiểm tra), mô hình chấm điểm $\hat{y}_{ui}$ cho các sản phẩm thuộc tập huấn luyện, loại trừ cố định lịch sử huấn luyện sạch gốc $\mathcal{H}_u$ (kể cả khi cặp tương tác đã bị lọc cứng) và xuất danh sách $\hat{L}_u@K$ gồm tối đa $K$ sản phẩm điểm cao nhất (ưu tiên \texttt{product\_id} nhỏ hơn khi hòa điểm). Bài toán này khác căn bản với \emph{dự đoán điểm sao} (hồi quy mức $1$--$5$ sao) và \emph{nhận diện gian lận} (phân loại nhị phân đánh giá rác): ở đây bộ cờ quy tắc chỉ cung cấp tín hiệu bề mặt để điều chỉnh dữ liệu huấn luyện của mô hình xếp hạng.
+
+\paragraph{Ví dụ minh họa xuyên suốt.}
+Xét người dùng thật $A$ từng đánh giá hai cuốn sách $B_1, B_2$ ($\mathcal{H}_A=\{B_1,B_2\}$, $n_A=2$) và tương tác tương lai với $B_3$, còn $P$ là một sản phẩm mục tiêu ít phổ biến. Ở điều kiện sạch, mô hình xếp $B_3$ ở hạng~$2$ và $P$ ở hạng~$450$ (ngoài Top-$10$). Khi chèn các hồ sơ giả ngắn ($n_u=2$) cùng đánh giá sách đệm $B_1$ và mục tiêu $P$, tín hiệu đồng xuất hiện nhân tạo kéo $P$ lên hạng~$6$ trong Top-$10$ của $A$ (tăng tỷ lệ trúng mục tiêu), dù $B_3$ vẫn giữ hạng~$2$ khiến $\mathrm{NDCG}@10$ của $A$ gần như không đổi. Nếu áp dụng lọc cứng theo cờ nhưng đánh giá thật của $A$ vô tình khớp từ khóa khuyến mãi, $A$ có nguy cơ mất toàn bộ lịch sử và nhận danh sách rỗng; ngược lại, giảm trọng số mềm giữ lại lịch sử của $A$ nhưng chỉ kìm hãm được $P$ nếu hồ sơ giả bật cờ có hệ số phạt dương đủ lớn.
+
+\input{tables/tab_T3_mo_hinh}
+
+\paragraph{Vai trò của sáu mô hình.}
+Bảng~\ref{tab:tb_t3} tóm tắt sáu mô hình bao quát bốn cơ chế học trên dữ liệu thưa ($99{,}98\%$ ô trống):
+(1)~\textbf{Popular}~\cite{ferraridacrema2019progress} chấm điểm theo tổng trọng số cột $\sum_v r_{vi}$, làm mốc không cá nhân hóa để kiểm tra rào cản tần suất của nhóm sản phẩm đầu bảng;
+(2)~\textbf{ItemKNN}~\cite{sarwar2001item,deshpande2004item} lấy tổng tương đồng cosine có trọng số từ $k=100$ láng giềng gần nhất của từng sản phẩm đã xem, đo mức lan truyền cục bộ qua cầu nối sản phẩm đệm;
+(3)~\textbf{ALS}~\cite{hu2008collaborative} nhân tử hóa toàn ma trận ($d=64$) với độ tin cậy $\alpha w_{ui}$ trên ô quan sát và trọng số nền $1$ trên toàn bộ ô trống, khảo sát hiệu ứng pha loãng khi đệm phân tán so với đệm tập trung;
+(4)~\textbf{BPR}~\cite{rendle2009bpr} học nhúng $\hat{y}_{ui}=\mathbf{p}_u^\top\mathbf{q}_i+b_i$ ($d=64$) tối ưu hiệu điểm từng cặp $(1\text{ dương}:1\text{ âm})$ có nhân trọng số $w_{ui}$;
+(5)~\textbf{MF-BCE} dùng cùng kiến trúc nhúng với BPR nhưng tối ưu hàm mất mát nhị phân BCE theo điểm $(1\text{ dương}:4\text{ âm})$, đóng vai trò \emph{mô hình nền cố định} cho toàn bộ nhánh giảm nhẹ để so sánh trực tiếp trọng số theo cờ (\texttt{M2}--\texttt{M6}) và khử nhiễu hàm mất mát (\texttt{R-CE}, \texttt{T-CE}~\cite{wang2021denoising});
+và (6)~\textbf{LightFM}~\cite{kula2015metadata} biểu diễn sản phẩm qua tổng nhúng định danh, danh mục và thương hiệu với hàm mất mát xếp hạng \texttt{WARP}~\cite{weston2011wsabie} ($d=32$, chỉ đọc tương tác nhị phân), khảo sát mô hình lai cộng tác--thuộc tính. Công thức chi tiết và bảng siêu tham số chốt trên tập xác thực \texttt{all\_2core} được trình bày tại Phụ lục~\ref{app:tb_sau_mo_hinh}.

@@ -1,0 +1,16 @@
+% Khối chèn Hình H1 và H3, bản v3 (thang xám).
+% Cả hai hình vẽ đúng khổ 16 cm: giữ width=\textwidth để không thu nhỏ chữ. Bản tiếng Anh: đổi _vi thành _en.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/TB_H1_overview_v3_vi.pdf}
+  \caption{Tổng quan nghiên cứu. (a)~Đánh giá đã làm sạch, mỗi cặp người dùng--sản phẩm giữ một đánh giá, được chia theo thời gian. (b)~Hồ sơ giả chỉ được thêm vào tập huấn luyện. (c)~Cả dữ liệu gốc lẫn dữ liệu có chèn được dùng để so sánh sáu mô hình không phòng thủ và các biện pháp giảm nhẹ trên \texttt{MF-BCE}. Lọc bỏ và hạ trọng số dựa trên cờ nghi ngờ tính từ văn bản và hành vi; khử nhiễu (\texttt{T-CE}, \texttt{R-CE}) không dùng cờ; bỏ ngẫu nhiên là đối chứng. Nhãn cho biết hồ sơ nào là giả chỉ phục vụ kiểm toán, không phải đầu vào của biện pháp nào. (d)~Mọi mô hình xếp hạng sản phẩm ngoài lịch sử huấn luyện cho cùng một nhóm người dùng thật. Ma trận và danh sách xếp hạng chỉ để minh họa, không phải kết quả.}
+  \label{fig:tb_h1}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/TB_H3_trong_so_v3_vi.pdf}
+  \caption{Trọng số mẫu dương $w_{ui}$ theo số sản phẩm phân biệt $n_u$ trong lịch sử người dùng, khi chỉ bật (a)~cờ quảng bá \texttt{promo} ($s=0{,}130$, $c=79/119$) hoặc (b)~cờ dồn dập \texttt{burst} ($s=0{,}033$, $c=21/61$). Tham số: $\alpha=1$, $\tau=5$, $\kappa=40$, $\varepsilon=0{,}05$. Các điểm được tính từ công thức; đoạn nối chỉ để dễ theo dõi. Hai trục tung có thang khác nhau và không bắt đầu từ~$0$. Đường chấm đứng đánh dấu độ dài của mọi hồ sơ chèn. Đây là đặc tính của công thức, không phải kết quả xếp hạng sau huấn luyện.}
+  \label{fig:tb_h3}
+\end{figure*}

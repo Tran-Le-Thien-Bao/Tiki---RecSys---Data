@@ -1,0 +1,180 @@
+% Hình H1: sơ đồ tổng quan, thang xám, không số liệu. Khổ thật 16 cm, chèn với width=\textwidth (không thu nhỏ).
+% Tiếng Anh:  lualatex -jobname=TB_H1_overview_v3_en TB_H1_overview_v3_tikz.tex
+% Tiếng Việt: lualatex -jobname=TB_H1_overview_v3_vi "\def\VI{1}\input{TB_H1_overview_v3_tikz.tex}"
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage{amsmath,fontspec,unicode-math}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+  ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmathfont{texgyretermes-math.otf}
+\usetikzlibrary{arrows.meta,shapes.geometric,decorations.pathreplacing}
+\ifdefined\VI \newcommand{\T}[2]{#2}\else \newcommand{\T}[2]{#1}\fi
+
+\newcommand{\hd}{\fontsize{9.6}{11}\selectfont\bfseries}
+\newcommand{\ttl}{\fontsize{8.8}{10.4}\selectfont\bfseries}
+\newcommand{\body}{\fontsize{8.4}{9.8}\selectfont}
+\newcommand{\ital}{\fontsize{8.4}{9.8}\selectfont\itshape}
+\newcommand{\bart}{\fontsize{7.8}{9}\selectfont\bfseries}
+
+\tikzset{
+  every node/.style={inner sep=0pt,outer sep=0pt,font=\body},
+  frame/.style={draw=black!65,line width=.6pt,rounded corners=2.5pt},
+  flow/.style={draw=black,line width=.8pt,-{Stealth[length=4.6pt,width=4pt]}},
+  thinl/.style={draw=black,line width=.55pt},
+  hair/.style={draw=black!45,line width=.45pt},
+  tag/.style={draw=black!65,line width=.5pt,rounded corners=1.5pt,
+    minimum height=.44cm,minimum width=1.48cm,text height=5.9pt,text depth=.9pt},
+  star5/.style={star,star points=5,star point ratio=2.3,fill=black,minimum size=.13cm},
+  br/.style={thinl,decorate,decoration={brace,amplitude=2.6pt}},
+  cross/.style={draw=black,line width=.8pt},
+}
+\newcommand{\person}[2]{\begin{scope}[shift={(#1)}]
+  \path[#2] (0,.17) circle (.075);
+  \path[#2] (-.14,-.11) .. controls (-.14,.1) and (.14,.1) .. (.14,-.11) -- cycle;\end{scope}}
+% ma trận người dùng x sản phẩm (minh họa); cột mục tiêu = 6
+\newcommand{\realrows}{%
+  \foreach \r in {0,...,4}\foreach \c in {0,...,8}\fill[black!10] (\c*.2,-\r*.2) rectangle +(.17,-.17);
+  \foreach \c/\r in {1/0,4/0,0/1,5/1,2/2,7/2,4/3,8/3,1/4,6/4}\fill[black!50] (\c*.2,-\r*.2) rectangle +(.17,-.17);
+  \fill (1.285,.05) -- +(-.08,.13) -- +(.08,.13) -- cycle;}
+% biểu tượng nhỏ 4x3, gốc ở góc trên trái, rộng .77
+\newcommand{\mini}{%
+  \foreach \r in {0,1,2}\foreach \c in {0,...,3}\fill[black!10] (\c*.2,-\r*.2) rectangle +(.17,-.17);
+  \foreach \c/\r in {0/0,2/0,1/1,3/1}\fill[black!50] (\c*.2,-\r*.2) rectangle +(.17,-.17);}
+
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\path[use as bounding box] (0,.08) rectangle (15.79,7.36);
+
+\foreach \x/\l/\t in {0/a/{\T{Split by time}{Chia thời gian}},3.28/b/{\T{Inject fake profiles}{Chèn hồ sơ giả}},
+  6.95/c/{\T{Train recommenders}{Huấn luyện mô hình}},12.45/d/{\T{Evaluate}{Đánh giá}}}
+  {\node[anchor=base west,font=\hd] at (\x,7.06) {(\l)\, \t};}
+
+% ================= (a) =================
+\draw[frame,fill=white] (.26,6.06) rectangle +(1.36,.66);
+\draw[frame,fill=white] (.14,5.94) rectangle +(1.36,.66);
+\draw[frame,fill=white] (.02,5.82) rectangle +(1.36,.66);
+\foreach \i in {0,...,4}{\node[star5] at (.20+\i*.17,6.30) {};}
+\draw[black!45,line width=.9pt] (.14,6.11)--(1.24,6.11) (.14,5.96)--(.92,5.96);
+\node[anchor=north west,align=left,font=\ttl] at (.02,5.68) {\T{Product\\reviews}{Đánh giá\\sản phẩm}};
+\draw[flow] (1.62,6.33) -- (2.10,6.33);
+\begin{scope}
+\clip[rounded corners=2.5pt] (2.10,.10) rectangle (2.66,6.75);
+\fill[black!8] (2.10,2.75) rectangle (2.66,6.75);
+\fill[black!22] (2.10,1.30) rectangle (2.66,2.75);
+\fill[black!75] (2.10,.10) rectangle (2.66,1.30);
+\end{scope}
+\draw[frame] (2.10,.10) rectangle (2.66,6.75);
+\draw[thinl] (2.10,2.75)--(2.66,2.75) (2.10,1.30)--(2.66,1.30);
+\node[rotate=90,font=\ttl] at (2.38,4.75) {\T{Training}{Huấn luyện}};
+\node[rotate=90,font=\bart] at (2.38,2.025) {\T{Validation}{Xác thực}};
+\node[rotate=90,font=\bart,text=white] at (2.38,.70) {\T{Test}{Kiểm tra}};
+\draw[thinl,-{Stealth[length=4pt,width=3.4pt]}] (1.82,4.55) -- (1.82,3.05);
+\node[rotate=90,font=\ital] at (1.61,3.80) {\T{time}{thời gian}};
+\draw[flow] (2.10,2.025) -- (1.60,2.025);
+\node[anchor=east,align=right] at (1.50,2.025) {\T{choose\\data\\version}{chọn bản\\dữ liệu}};
+
+% ================= (b) =================
+\node[anchor=base west,font=\ttl] at (3.28,6.45) {\T{Clean data}{Dữ liệu gốc}};
+\begin{scope}[shift={(3.72,5.90)}]\realrows\end{scope}
+\node[anchor=base west,font=\ital] at (5.14,6.00) {\T{target}{mục tiêu}};
+\person{3.44,5.38}{fill=black!50}
+\draw[br] (5.56,5.90) -- (5.56,4.93);
+\node[anchor=west] at (5.74,5.415) {\T{real}{thật}};
+\draw[flow] (4.61,4.80) -- (4.61,4.30);
+\node[anchor=west,font=\ital] at (4.75,4.56) {\T{add fakes}{thêm giả}};
+\node[anchor=base west,font=\ttl] at (3.28,3.97) {\T{Injected data}{Dữ liệu có chèn}};
+\begin{scope}[shift={(3.72,3.55)}]\realrows
+  \foreach \r in {0,1}{
+    \foreach \c in {0,...,8}\fill[black!10] (\c*.2,-1.07-\r*.2) rectangle +(.17,-.17);
+    \fill (1.2,-1.07-\r*.2) rectangle +(.17,-.17);}
+  \fill (.4,-1.07) rectangle +(.17,-.17) (.8,-1.27) rectangle +(.17,-.17);
+  \draw[thinl,dash pattern=on 1.8pt off 1.3pt] (-.045,-1.025) rectangle (1.815,-1.485);
+\end{scope}
+\person{3.44,3.03}{fill=black!50}
+\person{3.44,2.27}{draw=black,line width=.65pt,fill=white}
+\draw[br] (5.56,3.55) -- (5.56,2.58);
+\node[anchor=west] at (5.74,3.065) {\T{real}{thật}};
+\draw[br] (5.56,2.52) -- (5.56,2.07);
+\node[anchor=west,font=\ttl] at (5.74,2.295) {\T{fake}{giả}};
+\node[anchor=base west,font=\ital] at (3.28,1.68) {\T{fake labels: audit only}{nhãn giả: chỉ kiểm toán}};
+
+% ---------- (b) -> (c) ----------
+\draw[flow] (6.42,5.415) -- (6.95,5.415);
+\draw[flow] (6.42,3.065) -- (6.95,3.065);
+\draw[line width=.8pt] (6.62,5.415) -- (6.62,3.065);
+\fill (6.62,5.415) circle (.05) (6.62,3.065) circle (.05);
+
+% ================= (c) =================
+\draw[frame] (6.95,4.95) rectangle (12.00,6.75);
+\node[anchor=base west,font=\ttl] at (7.10,6.42) {\T{Six models, no defense}{Sáu mô hình, không phòng thủ}};
+\foreach \x/\y/\t in {7.84/5.95/Popular,9.475/5.95/ItemKNN,11.11/5.95/ALS,7.84/5.37/BPR,9.475/5.37/MF-BCE,11.11/5.37/LightFM}
+  {\node[tag] at (\x,\y) {\t};}
+\draw[frame] (6.95,1.62) rectangle (12.00,4.70);
+\node[anchor=base west,font=\ttl] at (7.10,4.37) {\T{One model (MF-BCE), defended}{MF-BCE, có phòng thủ}};
+% lọc bỏ
+\begin{scope}[shift={(7.265,4.10)}]\mini
+\foreach \x in {.2,.6}{\fill[white] (\x-.015,-.385) rectangle +(.2,-.2);
+  \draw[thinl,dash pattern=on 1.1pt off .9pt] (\x+.01,-.41) rectangle +(.15,-.15);}
+\draw[cross] (-.07,-.485)--(.84,-.485);\end{scope}
+% hạ trọng số
+\begin{scope}[shift={(8.515,4.10)}]\mini
+\foreach \x in {.2,.6}{\fill[white] (\x-.015,-.385) rectangle +(.2,-.2);
+  \draw[thinl] (\x+.01,-.41) rectangle +(.15,-.15);\fill (\x+.055,-.455) rectangle +(.06,-.06);}\end{scope}
+% khử nhiễu: phần loss lớn bị cắt hoặc giảm
+\begin{scope}[shift={(9.84,3.53)}]
+\draw[thinl,-{Stealth[length=3.2pt,width=2.8pt]}] (0,0) -- (0,.62);
+\draw[thinl,-{Stealth[length=3.2pt,width=2.8pt]}] (0,0) -- (.80,0);
+\draw[line width=1pt] (.05,.05) .. controls (.26,.07) and (.34,.15) .. (.43,.32);
+\draw[line width=.8pt,dash pattern=on 1.5pt off 1.2pt] (.43,.32) -- (.57,.60);\end{scope}
+% bỏ ngẫu nhiên
+\begin{scope}[shift={(10.995,4.10)}]\mini\fill[black!50] (.2,-.4) rectangle +(.17,-.17);
+\foreach \x/\y in {.085/-.085,.685/-.285}{\fill[white] (\x-.095,\y-.095) rectangle +(.19,.19);
+  \draw[cross] (\x-.065,\y-.065)--+(.13,.13) (\x-.065,\y+.065)--+(.13,-.13);}\end{scope}
+\foreach \x/\u/\v in {7.65/{\T{filter}{lọc}}/{\T{out}{bỏ}},8.90/{\T{down-}{hạ}}/{\T{weight}{trọng số}},10.24/{\T{denoise}{khử}}/{\T{loss}{nhiễu}},11.38/{\T{random}{bỏ ngẫu}}/{\T{drop}{nhiên}}}
+  {\node[anchor=base] at (\x,3.20) {\u};\node[anchor=base] at (\x,2.86) {\v};}
+\draw[br] (9.50,2.70) -- (7.10,2.70);
+\draw[line width=.8pt] (7.16,2.17)--(7.16,2.47);\fill (7.16,2.47)--(7.36,2.395)--(7.16,2.32)--cycle;
+\node[anchor=base west,font=\ttl] at (7.43,2.22) {\T{suspicion flags}{cờ nghi ngờ}};
+\node[anchor=base west] at (7.43,1.86) {\T{text, behavior}{văn bản, hành vi}};
+\draw[br] (10.72,2.70) -- (9.76,2.70);
+\node[anchor=base] at (10.24,2.22) {\T{no flags}{không}};
+\node[anchor=base] at (10.24,1.86) {\T{}{dùng cờ}};
+\draw[br] (11.88,2.70) -- (10.90,2.70);
+\node[anchor=base] at (11.38,2.22) {\T{control}{đối}};
+\node[anchor=base] at (11.38,1.86) {\T{}{chứng}};
+
+% ================= dải đánh giá =================
+\draw[frame,fill=black!5] (3.28,.10) rectangle (12.00,1.30);
+\foreach \x in {3.68,4.06,4.44}{\person{\x,.67}{fill=black!75}}
+\node[anchor=base west,font=\ttl] at (4.90,.80) {\T{Real users, later interactions}{Người dùng thật, tương tác về sau}};
+\node[anchor=base west] at (4.90,.40) {\T{no fake profiles, never filtered, same for all models}{không hồ sơ giả, không lọc, chung cho mọi mô hình}};
+\draw[flow] (2.66,.70) -- (3.28,.70);
+
+% ================= (d) =================
+\draw[frame] (12.45,.10) rectangle (15.77,6.75);
+\node[anchor=base,font=\ttl] at (14.11,6.42) {\T{Top-$K$ lists}{Danh sách top-$K$}};
+\node[anchor=base,font=\ital] at (13.225,6.05) {\T{clean}{gốc}};
+\node[anchor=base,font=\ital] at (14.995,6.05) {\T{injected}{có chèn}};
+\foreach \i in {0,...,4}\foreach \x in {12.60,14.37}
+  \draw[draw=black!55,line width=.5pt,rounded corners=1pt,fill=black!8] (\x,5.90-\i*.30) rectangle +(1.25,-.245);
+\fill[rounded corners=1pt] (12.60,4.70) rectangle +(1.25,-.245);
+\fill[rounded corners=1pt] (14.37,5.60) rectangle +(1.25,-.245);
+\node[anchor=base,text=white,font=\bart] at (13.225,4.505) {\T{target}{mục tiêu}};
+\node[anchor=base,text=white,font=\bart] at (14.995,5.405) {\T{target}{mục tiêu}};
+\draw[flow] (13.89,4.60) -- (14.33,5.42);
+\draw[hair] (12.60,4.26) -- (15.62,4.26);
+\node[anchor=base west,font=\ttl] at (12.60,3.88) {\T{List quality}{Chất lượng gợi ý}};
+\node[anchor=base west] at (12.60,3.52) {NDCG, Recall,};
+\node[anchor=base west] at (12.60,3.18) {Kendall's $\tau$};
+\draw[hair] (12.60,2.97) -- (15.62,2.97);
+\node[anchor=base west,font=\ttl] at (12.60,2.59) {\T{Target promotion}{Mức đẩy mục tiêu}};
+\node[anchor=base west] at (12.60,2.23) {Hit, MacroHit,};
+\node[anchor=base west] at (12.60,1.89) {Prediction Shift};
+\draw[hair] (12.60,1.68) -- (15.62,1.68);
+\node[anchor=base west,font=\ttl] at (12.60,1.30) {\T{Worth of a defense}{Giá trị phòng thủ}};
+\node[anchor=base west] at (12.60,.94) {\T{benefit: less promotion}{lợi: bớt đẩy hạng}};
+\node[anchor=base west] at (12.60,.60) {\T{cost: lower quality}{mất: giảm chất lượng}};
+\draw[flow] (12.00,5.415) -- (12.45,5.415);
+\draw[flow] (12.00,3.065) -- (12.45,3.065);
+\draw[flow] (12.00,.70) -- (12.45,.70);
+\end{tikzpicture}
+\end{document}

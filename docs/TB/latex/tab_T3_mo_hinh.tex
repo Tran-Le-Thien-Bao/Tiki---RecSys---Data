@@ -1,0 +1,23 @@
+% Bảng TB_T3 (T3 trong bài ACL): Sáu mô hình khuyến nghị và vai trò trong nghiên cứu
+% Chủ trì: Trần Lê Thiên Bảo (TB)
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}llp{4.05cm}ccp{3.80cm}@{}}
+\toprule
+\textbf{Mô hình} & \textbf{Họ cơ chế} & \textbf{Tín hiệu học \& quy tắc chấm điểm $\hat{y}_{ui}$} & \textbf{Dùng $w_{ui}$} & \textbf{Cold} & \textbf{Vai trò trong nghiên cứu} \\
+\midrule
+\texttt{Popular} & Không cá nhân hóa & Tổng trọng số cột $\sum_{v \in \mathcal{U}} r_{vi}$ (mọi người dùng chung bảng điểm gốc) & Có & Có & Mốc cơ sở kiểm tra rào cản tần suất trên phân bố đuôi dài \\
+\texttt{ItemKNN} & Lân cận sản phẩm & Cosine giữa các cột của $R$, giữ top-$100$ láng giềng mỗi hàng sản phẩm đã xem & Có & Không & Đo mức lan truyền cục bộ qua cấu trúc đồng xuất hiện với sản phẩm đệm \\
+\texttt{ALS} & Phân rã toàn ma trận & Bình phương tối thiểu luân phiên ($d=64$); độ tin cậy $\alpha w_{ui}$ (ô dương) và $1$ (ô trống) & Có & Không & Khảo sát biểu diễn ẩn khi toàn bộ ô chưa quan sát tham gia hàm mục tiêu \\
+\texttt{BPR} & Xếp hạng theo cặp & $\mathbf{p}_u^\top\mathbf{q}_i+b_i$ ($d=64$); tối ưu $-w_{ui}\ln\sigma(\hat{y}_{ui}-\hat{y}_{uj})$ với $1$ mẫu âm/dương & Có & Không & Đánh giá độ nhạy của mô hình học thứ hạng cặp dùng lấy mẫu âm ngẫu nhiên \\
+\texttt{MF-BCE} & Phân rã theo điểm & $\mathbf{p}_u^\top\mathbf{q}_i+b_i$ ($d=64$); mất mát BCE nhân $w_{ui}$ ở mẫu dương ($4$ mẫu âm/dương) & Có & Không & \textbf{Mô hình nền nhánh giảm nhẹ} (hỗ trợ cả trọng số \texttt{M2}--\texttt{M6} và \texttt{R-CE}/\texttt{T-CE}) \\
+\texttt{LightFM} & Lai (cộng tác + thuộc tính) & Tổng nhúng \texttt{id}, \texttt{category}, \texttt{brand\_name} ($d=32$); tối ưu mất mát xếp hạng \texttt{WARP} & Không & Có & Khảo sát mô hình lai chia sẻ tham số đặc trưng sản phẩm trên dữ liệu thưa \\
+\bottomrule
+\end{tabular}
+\caption{Sáu mô hình khuyến nghị Top-$K$ được khảo sát trên biến thể \texttt{all\_0core} ($|\mathcal{U}|=198.339$, $|\mathcal{I}|=3.915$ trên tập huấn luyện sạch; đánh giá trên $3.329$ người dùng thật thuộc nhóm \emph{warm}). Cột \emph{Cold} cho biết khả năng sinh điểm khi người dùng không còn tương tác huấn luyện.}
+\label{tab:tb_t3}
+\end{table*}

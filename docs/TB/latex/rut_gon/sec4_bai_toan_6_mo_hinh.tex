@@ -1,0 +1,16 @@
+% BẢN RÚT GỌN cho thân bài 9 trang. Bản đầy đủ: ../sec4_bai_toan_6_mo_hinh.tex (chỉ dùng một trong hai, nhãn trùng nhau)
+% Chủ trì: Trần Lê Thiên Bảo (TB) | Giải quyết: GV03
+
+\subsection{Phát biểu bài toán và sáu mô hình khuyến nghị}
+\label{sec:tb_bai_toan_mo_hinh}
+
+\paragraph{Bài toán.}
+Mỗi cặp người dùng--sản phẩm $(u,i)$ có ít nhất một đánh giá, ở bất kỳ mức sao nào, được xem là một tương tác đã quan sát~\cite{hu2008collaborative}. Ma trận huấn luyện $R$ có $r_{ui}=w_{ui}\in[\varepsilon,1]$ ở cặp đã quan sát ($w_{ui}=1$ khi không giảm trọng số) và $r_{ui}=0$ ở các cặp còn lại. Với mỗi người dùng \emph{warm}, mô hình chấm điểm $\hat{y}_{ui}$ cho các sản phẩm trong tập huấn luyện, bỏ lịch sử huấn luyện gốc $\mathcal{H}_u$ và trả về tối đa $K$ sản phẩm điểm cao nhất. Đây là bài toán xếp hạng, không phải dự đoán số sao hay phân loại đánh giá gian lận.
+
+\paragraph{Ví dụ tự tạo.}
+Người dùng $A$ từng đánh giá sách $B_1$, $B_2$ và về sau tương tác với $B_3$. Ban đầu mô hình xếp $B_3$ hạng~$2$, còn sản phẩm mục tiêu $P$ hạng~$450$. Khi nhiều hồ sơ giả cùng đánh giá $B_1$ và $P$, $P$ có thể lên hạng~$6$ trong khi $B_3$ vẫn ở hạng~$2$: $\mathrm{NDCG}@10$ của $A$ không đổi dù $P$ đã vào Top-$10$. Lọc đúng các cặp giả đưa $P$ ra khỏi danh sách, nhưng lọc nhầm đánh giá của $A$ có thể làm $A$ mất lịch sử.
+
+\input{tables/tab_T3_mo_hinh}
+
+\paragraph{Sáu mô hình.}
+Bảng~\ref{tab:tb_t3} nêu cơ chế và vai trò của từng mô hình. \texttt{MF-BCE} là nền chung của mọi biện pháp giảm nhẹ vì hàm mất mát BCE nhận được cả trọng số theo cờ lẫn \texttt{R-CE}, \texttt{T-CE}~\cite{wang2021denoising}. Công thức và siêu tham số nằm ở Phụ lục~\ref{app:tb_sau_mo_hinh}.

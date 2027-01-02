@@ -1,0 +1,54 @@
+% Phụ lục E: Công thức chi tiết ESAR V1, V2 và hai đối chứng đồng ngân sách M5, M6
+% Chủ trì: Trần Lê Thiên Bảo (TB)
+
+\section{Công thức chi tiết ESAR V1, V2 và đối chứng đồng ngân sách M5, M6}
+\label{app:tb_esar_deriv}
+
+Phụ lục này trình bày đặc tả đại số của bốn biến thể trọng số \texttt{M3}--\texttt{M6} theo đúng mã đã khóa \texttt{recsys/mitigation/esar.py} (\texttt{f64702b}). Trên tập huấn luyện $\mathcal{D}$ của điều kiện đang xét (đã gắn cờ trong cửa sổ $< t_{\mathrm{val}}$ và không đọc cột \texttt{is\_fake}), đặt $n_u$ là số sản phẩm phân biệt của tài khoản $u$, $g_u = n_u / (n_u + \tau)$ và $s_{ui} = \min(1, \sum_k f_{uik}\lambda_k)$.
+
+\paragraph{1. Tính chất nội suy giữa M2, M3 và M4.}
+Với dạng chung $w_{ui} = \max(\varepsilon, 1 - \alpha s_{ui} a_{ui})$:
+\begin{itemize}
+  \item \textbf{M2 (\texttt{trust}, $\alpha=1$):} $a_{ui}^{\mathrm{M2}} = 1$.
+  \item \textbf{M3 (\texttt{esar\_v1}):} $a_{ui}^{\mathrm{M3}} = g_u$.
+  \item \textbf{M4 (\texttt{esar\_v2}):} $a_{ui}^{\mathrm{M4}} = c_{ui} + (1 - c_{ui})g_u = \dfrac{n_u + c_{ui}\tau}{n_u + \tau}$, với $c_{ui}$ xác định theo~\eqref{eq:tb_esar_cui} khi $\sum_k f_{uik}\lambda_k > 0$ và $c_{ui}=0$ khi tổng này bằng~$0$.
+\end{itemize}
+Trước khi chặn sàn $\varepsilon$, trọng số chưa cắt của \texttt{M4} thỏa đẳng thức tổ hợp lồi $w_{\mathrm{raw}}^{\mathrm{M4}} = c_{ui} w_{\mathrm{raw}}^{\mathrm{M2}} + (1 - c_{ui}) w_{\mathrm{raw}}^{\mathrm{M3}}$ (tương tự dạng đại số của PAD nhưng điều tiết theo lịch sử người dùng $g_u$ và hỗ trợ nhãn $c_{ui}$ thay vì độ phổ biến sản phẩm). Phép cắt sàn $\varepsilon = 0{,}05$ thực hiện sau bước nội suy. Do $\alpha=1$ và $s_{ui} \le 0{,}130 + 0{,}033 = 0{,}163$, mọi trọng số trong cấu hình đã khóa đều nằm trong $[0{,}837;\, 1{,}000]$, không chạm sàn $\varepsilon$, và thỏa $w_{ui}^{\mathrm{M2}} \le w_{ui}^{\mathrm{M4}} \le w_{ui}^{\mathrm{M3}} \le 1$. Với $\kappa = 40$ (gần điểm cực đại giải tích $\sqrt{79 \times 21} \approx 40{,}73$ của hiệu $r_{\mathrm{promo}} - r_{\mathrm{burst}}$), ba mức $c_{ui}$ hữu hiệu trên các cặp $s_{ui} > 0$ là: $79/119 \approx 0{,}6639$ (chỉ \texttt{promo}), $21/61 \approx 0{,}3443$ (chỉ \texttt{burst}) và $\approx 0{,}5992$ (cả hai cờ).
+
+\paragraph{2. Đối chứng M5 (\texttt{esar\_m5} --- Trust đồng ngân sách).}
+Gọi ngân sách giảm trọng số mục tiêu của \texttt{M4} trên $\mathcal{D}$ (tính ở \texttt{float64}) là:
+\begin{equation}
+  B_4(\mathcal{D}) = \sum_{(u, i) \in \mathcal{D}}\bigl(1 - w_{ui}^{\mathrm{M4}}\bigr).
+\end{equation}
+Phương pháp \texttt{M5} đặt $w_{ui}^{\mathrm{M5}} = \max(\varepsilon, 1 - \beta s_{ui})$ với $\beta \ge 0$ sao cho $\sum_{(u,i)\in\mathcal{D}}\min(1-\varepsilon, \beta s_{ui}) = B_4(\mathcal{D})$. Khi không có cặp nào chạm sàn ($\beta \max s_{ui} \le 1 - \varepsilon$), nghiệm đóng là $\beta = B_4(\mathcal{D}) / \sum_{(u,i)\in\mathcal{D}} s_{ui}$; nếu công thức tuyến tính vượt ngưỡng chạm sàn, mã giải bằng chia đôi $200$ bước trên đoạn $[0, \alpha]$.
+
+\paragraph{3. Đối chứng M6 (\texttt{esar\_m6} --- Nội suy hằng số $c_0$ đồng ngân sách).}
+Phương pháp \texttt{M6} giữ nguyên cấu trúc theo $g_u$ nhưng thay $c_{ui}$ bằng hằng số chung $c_0 \in [0, 1]$ trên toàn tập huấn luyện $\mathcal{D}$:
+\begin{equation}
+  c_0(\mathcal{D}) = \frac{\sum_{(u, i) \in \mathcal{D}} s_{ui}(1 - g_u)c_{ui}}{\sum_{(u, i) \in \mathcal{D}} s_{ui}(1 - g_u)},
+\end{equation}
+\begin{equation}
+  w_{ui}^{\mathrm{M6}} = \max\!\left(\varepsilon,\ 1 - \alpha s_{ui}\bigl[c_0 + (1 - c_0)g_u\bigr]\right),
+\end{equation}
+với quy ước $c_0 = 0$ nếu mẫu số bằng~$0$. Bảng~\ref{tab:tb_app_e_budget} liệt kê các tham số ngân sách thực tế đã ghi nhận trong $24$ lượt chạy \texttt{M5} và \texttt{M6} của nhánh Stage~2m.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{1.12}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Điều kiện (\texttt{all\_0core})} & \textbf{Cặp $|\mathcal{D}|$} & \textbf{Ngân sách $B_4$} & \textbf{$\beta$ (\texttt{M5})} & \textbf{$c_0$ (\texttt{M6})} \\
+\midrule
+Sạch (\texttt{clean}) & $278.320$ & $167{,}3923$ & $0{,}686476$ & $0{,}462521$ \\
+\texttt{mech\_random} $1\%$ & $282.286$ & $283{,}4249$ & $0{,}697606$ & $0{,}524302$ \\
+\texttt{mech\_random} $3\%$ & $290.220$ & $513{,}8828$ & $0{,}704670$ & $0{,}559535$ \\
+\texttt{mech\_random} $5\%$ & $298.154$ & $744{,}3407$ & $0{,}707398$ & $0{,}572179$ \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Thông số khớp ngân sách phạt của \texttt{M5} và \texttt{M6} theo từng điều kiện huấn luyện ở Stage~2m (trích từ \texttt{mitigation\_stats} trong \texttt{summary.json}; giá trị trùng khớp giữa ba seed $0, 1, 2$, sai lệch ngân sách $|\Delta B_4| \le 1{,}2 \times 10^{-13}$ ở \texttt{float64} và $\le 1{,}23 \times 10^{-4}$ sau khi ép trọng số sang \texttt{float32}).}
+\label{tab:tb_app_e_budget}
+\end{table}

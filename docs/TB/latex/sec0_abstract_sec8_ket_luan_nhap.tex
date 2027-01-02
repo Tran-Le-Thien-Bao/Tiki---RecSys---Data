@@ -1,0 +1,20 @@
+% TB08: Bản nháp Tiêu đề, Abstract (<= 200 từ) và Mục 8 Kết luận cho bài báo ACL tiếng Việt
+% Chủ trì: Trần Lê Thiên Bảo (TB) — rà lại lần cuối ở Ngày 4 khi ghép toàn bài
+
+% --- TIÊU ĐỀ GIỮ NGUYÊN THEO ĐĂNG KÝ ---
+% \title{Đánh giá độ bền vững của hệ khuyến nghị trước đánh giá rác và độ lệch đánh giá trên dữ liệu Tiki}
+
+% --- ABSTRACT (<= 200 từ đơn tiếng Việt; định nghĩa ngay "đánh giá rác" và "độ lệch đánh giá") ---
+\begin{abstract}
+Nghiên cứu khảo sát độ bền vững của hệ khuyến nghị Top-$K$ phản hồi ngầm trên $353.035$ đánh giá Tiki rất thưa ($99{,}98\%$ ô trống), trước \emph{đánh giá rác} (bình luận quảng bá, đăng lặp hoặc không phản ánh trải nghiệm thực nhằm tạo tương tác giả) và \emph{độ lệch đánh giá} (phân bố sao mất cân đối khi $88{,}0\%$ đạt $5$ sao). Qua $144$ lượt chọn dữ liệu theo thời gian và $300$ lượt kiểm tra trên $3.329$ người dùng \emph{warm} (\texttt{all\_0core}), nhóm so sánh sáu mô hình dưới bốn kiểu chèn hồ sơ và đánh giá các biện pháp giảm nhẹ cùng \texttt{ESAR V2} trên \texttt{MF-BCE}. Ở mức chèn $5\%$, $\mathrm{NDCG}@10$ ít đổi, nhưng mục tiêu vào Top-$10$ của $29{,}60\%$ người dùng (\texttt{MF-BCE}, \texttt{observed}) và tăng $2{,}28$ điểm phần trăm \texttt{Macro Hit@10} (\texttt{ALS}, \texttt{bandwagon}). Lọc cứng theo cờ chặn đẩy hạng khi khớp mẫu câu nhưng phản tác dụng khi hồ sơ giả tắt cờ; \texttt{T-CE} chỉ giảm khoảng $7\%$ mức đẩy hạng, còn \texttt{ESAR V2} không vượt \texttt{ESAR V1} hay hai đối chứng đồng ngân sách ở cả $9$ đối sánh. Kết quả giới hạn trên người dùng \emph{warm} và kịch bản mô phỏng.
+\end{abstract}
+
+% --- MỤC 8: KẾT LUẬN (~0,25 trang hai cột ACL) ---
+\section{Kết luận}
+\label{sec:tb_ket_luan}
+
+Qua $144$ lượt chọn cấu hình dữ liệu, chẩn đoán trước huấn luyện B4.5 và $300$ lượt kiểm tra trên \texttt{all\_0core} ($3.329$ người dùng \emph{warm}), nghiên cứu trả lời bốn câu hỏi đã khóa:
+(1)~\textbf{RQ1:} chèn $5\%$ hồ sơ giả chưa làm giảm rõ rệt $\mathrm{NDCG}@10$ chung (\texttt{ItemKNN} dẫn đầu ở mọi điều kiện), nhưng làm đổi thứ hạng các mô hình phía sau dưới \texttt{bandwagon} ($\tau = 0{,}733$);
+(2)~\textbf{RQ2:} sản phẩm mục tiêu vẫn tăng mạnh hiện diện trong Top-$K$, với nhóm mô hình lấy mẫu âm nhạy cảm trên mọi kiểu chèn còn \texttt{ALS} bị đẩy mạnh dưới \texttt{bandwagon} ($+2{,}28$ điểm phần trăm \texttt{Macro Hit@10});
+(3)~\textbf{RQ3:} lọc cứng $6.999$ cặp có cờ trên dữ liệu sạch chưa cho thấy lợi thế $\mathrm{NDCG}@10$ so với loại ngẫu nhiên cùng số cặp;
+và (4)~\textbf{RQ4:} lọc cứng phản tác dụng khi hồ sơ giả không mang dấu hiệu cờ, \texttt{T-CE} chỉ giảm khoảng $7\%$ mức đẩy hạng ở mức $5\%$, còn \texttt{ESAR V2} dù tạo khác biệt trọng số ở $12/12$ ô chẩn đoán đầu vào vẫn không vượt qua \texttt{ESAR V1} hay hai đối chứng đồng ngân sách ở cả $9$ đối sánh sau huấn luyện. Các kết luận giới hạn trên người dùng \emph{warm}, sản phẩm đã biết trong tập huấn luyện và bộ ba cờ bề mặt ($\lambda_k \le 0{,}130$); hướng tiếp theo là kết hợp tín hiệu đồ thị--thời gian cho đánh giá rỗng văn bản và kiểm định trên tập giữ kín độc lập.

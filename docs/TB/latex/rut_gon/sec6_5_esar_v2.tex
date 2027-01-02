@@ -1,0 +1,16 @@
+% BẢN RÚT GỌN cho thân bài 9 trang. Bản đầy đủ: ../sec6_5_esar_v2.tex (chỉ dùng một trong hai, nhãn trùng nhau)
+% Chủ trì: Trần Lê Thiên Bảo (TB) | Giải quyết: GV06, RQ4 (nhánh ESAR V2)
+
+\subsection{ESAR V2 ở nhánh thử cơ chế}
+\label{sec:tb_ket_qua_esar_v2}
+
+\paragraph{Vì sao cần nhánh riêng.}
+Ở bốn kiểu chèn gốc, mọi cặp giả đều có $s_{ui}=0$: ba kiểu không bật cờ nào, còn \texttt{observed} chỉ bật \texttt{dup\_content} với $\lambda_{\mathrm{dup}}=0$. \texttt{M2}--\texttt{M6} vì thế giữ nguyên trọng số $1$ cho cặp giả. Nhóm dựng thêm \texttt{mech\_random}, trong đó khoảng một nửa số cặp mục tiêu giả bật \texttt{promo} và nửa còn lại bật \texttt{burst}. Trước huấn luyện, cả $12/12$ ô chẩn đoán đạt Hướng~A, tức \texttt{M4} phân bổ mức phạt khác đối chứng \texttt{M6} ($4{,}46\%$--$4{,}98\%$ ngân sách phạt của \texttt{M2}).
+
+\input{tables/tab_T6b_esar_2m}
+
+\paragraph{Kết quả sau huấn luyện.}
+\texttt{M4} không vượt trội ở đối sánh nào trong $9$ đối sánh (Bảng~\ref{tab:tb_t6b}). So với \texttt{M3}, \texttt{M4} kém hơn $0{,}016$ và $0{,}022$ điểm phần trăm \texttt{Macro Hit@10} ở mức $3\%$ và $5\%$. So với \texttt{M5} và \texttt{M6}, chưa thấy khác biệt rõ về lợi ích; chi phí sạch của \texttt{M4} cao hơn \texttt{M5} một lượng rất nhỏ ($12{,}82\times10^{-6}$ $\mathrm{NDCG}@10$). Ở mức $3\%$ và $5\%$, \texttt{M2}, \texttt{M4}, \texttt{M5} và \texttt{M6} còn để mục tiêu xuất hiện nhiều hơn \texttt{M0} khoảng $0{,}02$--$0{,}03$ điểm phần trăm (Phụ lục, Bảng~\ref{tab:tb_t6b_a}).
+
+\paragraph{Giải thích.}
+Trọng số của cặp mục tiêu giả vẫn nằm trong $[0{,}870;\,0{,}991]$. Mức giảm $1\%$--$13\%$ có thể quá nhỏ so với khoảng $496$ hồ sơ giả cho mỗi mục tiêu ở mức $5\%$. Điều này giải thích vì sao lợi ích nhỏ, chưa giải thích vì sao lợi ích âm. Khác biệt trọng số ở đầu vào do đó chưa đủ để kết luận về thứ hạng đầu ra, và kết quả trên hồ sơ dựng sẵn cờ không suy rộng ra hành vi thao túng thực tế.
